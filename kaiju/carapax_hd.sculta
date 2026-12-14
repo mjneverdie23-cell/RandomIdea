@@ -30,19 +30,38 @@ _sternites = union([sphere(1.2, segs=32) | scale(0.42, 1.7 - 0.1 * abs(i - 2), 0
 belly = sphere(3.8, segs=SS) | scale(1.2, 1.0, 0.42) | subsurf(1) | move(0, 0, 4.6) | add(_sternites)
   | mat("belly", color=(0.58, 0.44, 0.31), roughness=0.7)
 
-# ================= LEGS (6, crab-jointed) =================
-# leg k: pair k // 2 (front, mid, rear), side ls(k) = +1 / -1
-def lx(k) = 2.4 - 2.7 * (k // 2)
-def ldx(k) = 1.6 - 1.6 * (k // 2)
+# ================= LEGS (6, crab-style: 5 armoured segments each, fanned front-to-back) =================
+# Each leg is built once in a local frame (hip at origin, leg in the Y-Z plane, reaching +Y),
+# then rotated about Z to fan it and moved to its hip on the body.
+# Joint points (y, z): hip (0,0) -> coxa (1.0,0.4) -> knee (3.4,2.4) -> carpus (4.6,1.8) -> ankle (6.3,-1.2) -> tip (7.6,-4.9)
 def ls(k) = 1 - 2 * (k % 2)
-def kx(k, a) = lx(k) + a * ldx(k)
-def femur(k) = sweep(circ(0.78, n=CS), bezier([(kx(k, 0), 3.6 * ls(k), 5.0), (kx(k, 0.2), 5.3 * ls(k), 6.9), (kx(k, 0.5), 6.6 * ls(k), 7.0)], segs=PS), scale_end=0.8)
-def tibia(k) = sweep(circ(0.64, n=CS), bezier([(kx(k, 0.5), 6.6 * ls(k), 7.0), (kx(k, 0.75), 8.1 * ls(k), 6.5), (kx(k, 0.9), 8.7 * ls(k), 4.3)], segs=PS), scale_end=0.8)
-def dactyl(k) = sweep(circ(0.52, n=CS), bezier([(kx(k, 0.9), 8.7 * ls(k), 4.3), (kx(k, 1.0), 9.4 * ls(k), 2.2), (kx(k, 1.1), 9.5 * ls(k), 0.0)], segs=PS), scale_end=0.06)
-def joints(k) = union([sphere(0.74, segs=48) | move(kx(k, 0.5), 6.6 * ls(k), 7.0), sphere(0.62, segs=48) | move(kx(k, 0.9), 8.7 * ls(k), 4.3), sphere(0.86, segs=48) | move(kx(k, 0), 3.7 * ls(k), 5.0)])
-legs = union([femur(k) for k in range(6)]) | add(union([tibia(k) for k in range(6)]))
-  | add(union([dactyl(k) for k in range(6)])) | add(union([joints(k) for k in range(6)]))
+def hx(k) = 2.2 - 2.4 * (k // 2)
+def fan(k) = 32 - 29 * (k // 2)
+def yaw(k) = 90 * (1 - ls(k)) - ls(k) * fan(k)
+# flattened armoured segment between two joints: thin sideways (t), tall (h), widest mid-segment
+def seg(ya, za, yb, zb, t, h) = sphere(1.0, segs=SS) | scale(t, 0.56 * sqrt((yb - ya) * (yb - ya) + (zb - za) * (zb - za)), h) | rot(atan2(zb - za, yb - ya) * 180 / pi, 0, 0) | move(0, (ya + yb) / 2, (za + zb) / 2)
+# straight point along a direction in the Y-Z plane (cone axis is +Z)
+def spike(y, z, dy, dz, r, h) = cone(r, 0.0, h, segs=16) | rot(atan2(-dy, dz) * 180 / pi, 0, 0) | move(0, y + 0.5 * h * dy, z + 0.5 * h * dz)
+def lerp(a, b, t) = a + (b - a) * t
+
+_coxa = seg(-0.3, -0.1, 1.0, 0.4, 0.62, 0.72)
+_merus = seg(1.0, 0.4, 3.4, 2.4, 0.42, 0.74)
+_carpus = seg(3.4, 2.4, 4.6, 1.8, 0.4, 0.56)
+_propodus = seg(4.6, 1.8, 6.3, -1.2, 0.4, 0.6)
+_dactyl = cone(0.42, 0.0, 4.0, segs=CS) | rot(atan2(-1.3, -3.7) * 180 / pi, 0, 0) | move(0, 6.95, -3.05)
+_knuckles = union([sphere(0.5, segs=40) | move(0, 1.0, 0.4), sphere(0.52, segs=40) | move(0, 3.4, 2.4), sphere(0.44, segs=40) | move(0, 4.6, 1.8), sphere(0.46, segs=40) | move(0, 6.3, -1.2)])
+_leg = union([_coxa, _merus, _carpus, _propodus, _dactyl]) | add(_knuckles)
+legs = union([_leg | rot(0, 0, yaw(k)) | move(hx(k), 3.5 * ls(k), 4.9) for k in range(6)])
   | mat("limb", color=(0.20, 0.08, 0.07), metallic=0.15, roughness=0.45)
+
+# leg armour spines (bone): 3 along the top of the merus, a knee spur, 2 on the propodus, 4 bristles on the dactyl
+_mspines = [spike(lerp(1.0, 3.4, 0.25 + 0.25 * i) - 0.64 * 0.62, lerp(0.4, 2.4, 0.25 + 0.25 * i) + 0.77 * 0.62, 0.35, 0.94, 0.17, 0.8) for i in range(3)]
+_kspur = [spike(3.25, 2.85, -0.25, 0.97, 0.26, 1.3)]
+_pspines = [spike(lerp(4.6, 6.3, 0.3 + 0.35 * i) + 0.87 * 0.38, lerp(1.8, -1.2, 0.3 + 0.35 * i) + 0.49 * 0.38, 0.9, -0.43, 0.14, 0.65) for i in range(2)]
+_bristles = [spike(lerp(6.3, 7.6, 0.12 + 0.17 * i) + 0.94 * 0.4 * (1 - 0.12 - 0.17 * i), lerp(-1.2, -4.9, 0.12 + 0.17 * i) + 0.33 * 0.4 * (1 - 0.12 - 0.17 * i), 0.85, -0.53, 0.07, 0.5) for i in range(4)]
+_leg_spines = union(_mspines + _kspur + _pspines + _bristles)
+leg_spines = union([_leg_spines | rot(0, 0, yaw(k)) | move(hx(k), 3.5 * ls(k), 4.9) for k in range(6)])
+  | mat("bone", color=(0.88, 0.83, 0.70), roughness=0.5)
 
 # ================= ARMS + CLAWS =================
 def upper(s) = sweep(circ(0.9, n=CS), bezier([(4.0, 3.2 * s, 5.0), (5.4, 5.4 * s, 7.2), (6.6, 5.6 * s, 6.8)], segs=PS), scale_end=0.85)
@@ -68,12 +87,6 @@ arms = union([upper(1), upper(-1), fore(1, 0.75), fore(-1, 1.0)]) | add(_elbows)
 _rim = [cone(0.42, 0.0, 1.7, segs=24) | rot(0, 78, 30 + 21.4 * i) | move(5.55 * cos(pi * (30 + 21.4 * i) / 180), 4.95 * sin(pi * (30 + 21.4 * i) / 180), 5.45) for i in range(15)]
 _rim_small = [cone(0.2, 0.0, 0.8, segs=16) | rot(0, 84, 40.7 + 21.4 * i) | move(5.3 * cos(pi * (40.7 + 21.4 * i) / 180), 4.7 * sin(pi * (40.7 + 21.4 * i) / 180), 5.5) for i in range(14)]
 _dorsal = [cone(0.34 - 0.02 * (k // 2), 0.0, 1.6 - 0.08 * (k // 2), segs=24) | rot(0, -22, 0) | move(2.6 - 1.15 * (k // 2), 1.3 * ls(k), 7.45 - 0.05 * (k // 2) * (k // 2)) for k in range(12)]
-_spurs = [cone(0.3, 0.0, 1.4, segs=24) | rot(0, -20, 0) | move(kx(k, 0.5), 6.6 * ls(k), 7.95) for k in range(6)]
-_hip_spurs = [cone(0.24, 0.0, 1.0, segs=16) | rot(-35 * ls(k), 0, 0) | move(kx(k, 0.15), 4.6 * ls(k), 6.45) for k in range(6)]
-# 3 spines along the top of each tibia (k = leg * 3 + n)
-_tib_spines = [cone(0.16, 0.0, 0.75, segs=16) | rot(-40 * ls(k // 3), 0, 0) | move(bz(kx(k // 3, 0.5), kx(k // 3, 0.75), kx(k // 3, 0.9), 0.25 + 0.22 * (k % 3)), ls(k // 3) * (bz(6.6, 8.1, 8.7, 0.25 + 0.22 * (k % 3)) + 0.3), bz(7.0, 6.5, 4.3, 0.25 + 0.22 * (k % 3)) + 0.42) for k in range(18)]
-# 5 bristles down the outside of each foot (k = leg * 5 + n)
-_bristles = [cone(0.07, 0.0, 0.5, segs=12) | rot(-110 * ls(k // 5), 0, 0) | move(bz(kx(k // 5, 0.9), kx(k // 5, 1.0), kx(k // 5, 1.1), 0.12 + 0.14 * (k % 5)), ls(k // 5) * (bz(8.7, 9.4, 9.5, 0.12 + 0.14 * (k % 5)) + 0.45 * (1 - 0.94 * (0.12 + 0.14 * (k % 5)))), bz(4.3, 2.2, 0.0, 0.12 + 0.14 * (k % 5))) for k in range(30)]
 _elbow_spikes = [cone(0.34, 0.0, 1.5, segs=24) | rot(0, -30, 0) | move(6.4, 5.6 * s, 7.95) for s in [1, -1]]
 _horns = [cone(0.4, 0.0, 2.0, segs=24) | rot(-15 * s, 60, 0) | move(5.5, 1.35 * s, 6.55) for s in [1, -1]]
 # crusher: 7 teeth on each pincer + 4 ridge spikes on top of the fixed finger
@@ -84,7 +97,7 @@ _ridge_r = [cone(0.22, 0.0, 0.9, segs=16) | rot(0, 25, 0) | move(bz(11.8, 13.6, 
 _serrations = [cone(0.09, 0.0, 0.36, segs=12) | move(bz(11.4, 13.7, 15.8, 0.1 + 0.075 * i), 4.45, bz(5.2, 4.4, 5.0, 0.1 + 0.075 * i) + 0.32 * (1 - 0.94 * (0.1 + 0.075 * i))) for i in range(11)]
 _tail_spikes = [cone(0.3 - 0.05 * i, 0.0, 1.2 - 0.18 * i, segs=16) | rot(0, -35, 0) | move(-5.4 - 1.1 * i, 0, 5.0 - 0.55 * i + 0.45 * (1.9 - 0.35 * i) - 0.05) for i in range(4)]
 _tusks = [sweep(circ(0.3, n=24), bezier([(6.3, 0.6 * s, 4.6), (7.5, 0.85 * s, 4.2), (7.8, 0.3 * s, 3.2)], segs=PS), scale_end=0.06) for s in [1, -1]]
-bone = union(_rim + _rim_small + _dorsal + _spurs + _hip_spurs + _tib_spines + _bristles + _elbow_spikes + _horns + _teeth_top + _teeth_low + _ridge_r + _serrations + _tail_spikes + _tusks)
+bone = union(_rim + _rim_small + _dorsal + _elbow_spikes + _horns + _teeth_top + _teeth_low + _ridge_r + _serrations + _tail_spikes + _tusks)
   | mat("bone", color=(0.88, 0.83, 0.70), roughness=0.5)
 
 # ================= HEAD DETAIL: eye stalks, antennae, pupils =================
