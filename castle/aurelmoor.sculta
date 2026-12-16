@@ -1,0 +1,116 @@
+# "Aurelmoor Castle" - original fairytale castle on a rocky hill, for 3D printing (Sculta-Pipe)
+# Units: millimetres. Z-up, the gate faces -Y. ~124 mm wide, ~141 mm tall.
+# Each named part is a colour region for the preview; the last line unions them into one
+# watertight solid `castle` for printing.
+units("mm")
+
+def d2r(a) = a * pi / 180
+# rocky, irregular ring for the hill layers
+def hill(r, ph, n=120) = [(r * (1 + 0.045 * sin(5 * 2 * pi * i / n + ph) + 0.03 * sin(13 * 2 * pi * i / n + 2 * ph)) * cos(2 * pi * i / n), r * (1 + 0.045 * sin(5 * 2 * pi * i / n + ph) + 0.03 * sin(13 * 2 * pi * i / n + 2 * ph)) * sin(2 * pi * i / n)) for i in range(n)]
+# regular octagon, one flat face toward -Y
+def oct(R) = [(R * cos(d2r(22.5 + 45 * k)), R * sin(d2r(22.5 + 45 * k))) for k in range(8)]
+# arched window / door cutter, depth along local X (rotate about Z to aim it)
+def arch_x(w, h, d) = union([box(d, w, h), cyl(w / 2, d, segs=24, axis="x", at=(0, 0, h / 2))])
+# arched cutter with depth along Y (for flat front/back faces)
+def arch_y(w, h, d) = union([box(w, d, h), cyl(w / 2, d, segs=24, axis="y", at=(0, 0, h / 2))])
+
+# ================= GROUND: plinth, rocky hill, boulders, trees, stairs, nameplate =================
+_plinth = cyl(62, 6, segs=128, z0=0) | bevel(top_rim, 1.5, segs=3)
+_hill = loft([(5.8, hill(58, 0)), (12, hill(52.5, 1)), (17, hill(47, 2)), (21, hill(43.5, 3)), (22, hill(42, 4))], segs=48)
+_boulders = union([icosphere(2.6 + 1.8 * rand(i, 51), subdiv=2) | scale(1.3, 1.0, 0.7) | rot(0, 0, 47 * i) | move((49 + 4 * rand(i, 52)) * cos(d2r(40 + 33 * i)), (49 + 4 * rand(i, 52)) * sin(d2r(40 + 33 * i)), 11.5 + 3 * rand(i, 53)) for i in range(9)])
+# grand staircase from the plinth up to the gate (13 solid steps) with sloped parapets
+_steps = union([box(9, 2.3, 6 + 16 * (k + 1) / 13 - 5.8, at=(0, -60 + 26 * k / 13 + 1.0, (6 + 16 * (k + 1) / 13 + 5.8) / 2)) for k in range(13)])
+_parapets = union([box(1.3, 28, 3.0) | rot(31.6, 0, 0) | move(5.2 * s, -47.5, 15.6) for s in [1, -1]])
+_plaque = box(46, 3.0, 4.6, at=(0, -61.6, 3.0)) | bevel(vertical, 0.8, segs=2)
+_name = text3d("AURELMOOR", height=3.2, depth=0.7) | rot(90, 0, 0) | move(0, -62.95, 3.0)
+ground = _plinth | add(_hill) | add(_boulders) | add(_steps) | add(_parapets) | add(_plaque) | add(_name)
+  | mat("rock", color=(0.52, 0.50, 0.46), roughness=0.85)
+
+# pine trees on the slopes, stepping out of the way of the stairs
+def tree(a, s) = union([cyl(0.9 * s, 4, segs=12, z0=10.5), cone(4.2 * s, 0, 6 * s, segs=20) | move(0, 0, 14.5 + 3 * s), cone(3.3 * s, 0, 5 * s, segs=20) | move(0, 0, 14.5 + 5.6 * s), cone(2.4 * s, 0, 4 * s, segs=20) | move(0, 0, 14.5 + 7.8 * s)]) | move(52.5 * cos(d2r(a)), 52.5 * sin(d2r(a)), 0)
+trees = union([tree(18 + 36 * i, 0.85 + 0.35 * rand(i, 61)) for i in range(10)])
+  | mat("pine", color=(0.20, 0.36, 0.24), roughness=0.8)
+
+# ================= CURTAIN WALL with battlements, gatehouse, 8 towers =================
+_wall = extrude2d(oct(34), z0=21.5, z1=36, holes=[oct(30.5)])
+# 5 merlons on each of the 8 wall faces (m = face * 5 + merlon)
+_merlons = union([box(3.0, 3.4, 3.4) | rot(0, 0, 45 * (m // 5) + 90) | move(29.8 * cos(d2r(45 * (m // 5))) - 5 * ((m % 5) - 2) * sin(d2r(45 * (m // 5))), 29.8 * sin(d2r(45 * (m // 5))) + 5 * ((m % 5) - 2) * cos(d2r(45 * (m // 5))), 37.6) for m in range(40)])
+_gatehouse = box(15, 7, 26, z0=21.5) | move(0, -31.4, 0)
+_gate_cut = arch_y(7.5, 9, 14) | move(0, -31.4, 25.0)
+_gh_window = arch_y(2.6, 4.2, 4) | move(0, -34.9, 38.0)
+walls = _wall | add(_merlons) | add(_gatehouse) | cut(_gate_cut) | cut(_gh_window)
+  | mat("ivory", color=(0.93, 0.89, 0.80), roughness=0.7)
+
+# towers sit on the octagon's corners; the two beside the gate (k = 5, 6) are bigger
+def g(k) = 1 - min(1, abs(k - 5.5) // 1)
+def tower(k, r, h) = cyl(r, h, segs=48, z0=21.5) | add(cone(r, r + 0.9, 1.6, segs=48) | move(0, 0, 21.5 + h - 2.0)) | add(cyl(r + 0.9, 2.2, segs=48, z0=20.3 + h)) | cut(arch_x(1.6, 3.6, 6) | move(r, 0, 21.5 + 0.55 * h) | rot(0, 0, 22.5 + 45 * k)) | cut(arch_x(1.4, 3.0, 6) | move(r, 0, 21.5 + 0.25 * h) | rot(0, 0, 22.5 + 45 * k)) | move(34 * cos(d2r(22.5 + 45 * k)), 34 * sin(d2r(22.5 + 45 * k)), 0)
+wall_towers = union([tower(k, 4.6 + 1.4 * g(k), 20 + 5 * rand(k, 7) + 7 * g(k)) for k in range(8)])
+  | mat("ivory", color=(0.93, 0.89, 0.80), roughness=0.7)
+
+# ================= PALACE: hall block, doors, windows, balcony, corner towers, great tower =================
+_hall = box(34, 24, 26, z0=21.5) | move(0, 4, 0)
+_front_windows = union([arch_y(2.4, 4.5, 4) | move(-12 + 6 * (m % 4) + 12 * ((m % 4) // 2) - 6 * ((m % 4) // 2), -8, 29 + 10 * (m // 4)) for m in range(8)])
+_side_windows = union([arch_x(2.4, 4.5, 4) | move(17 * (1 - 2 * (m // 4)), 8 * (m % 2), 29 + 10 * ((m // 2) % 2)) for m in range(8)])
+_door = arch_y(6, 8.5, 4) | move(0, -8, 25.5)
+_balcony_door = arch_y(3.2, 5.2, 4) | move(0, -8, 39.0)
+_balcony = box(11, 3.2, 1.0, at=(0, -9.4, 35.2)) | add(union([cyl(0.42, 2.4, segs=10, at=(-4.8 + 1.6 * i, -10.6, 36.9)) for i in range(7)])) | add(box(11, 0.9, 0.7, at=(0, -10.6, 38.4))) | add(union([cone(0.3, 1.4, 2.2, segs=16) | move(3.6 * s, -9.6, 33.6) for s in [1, -1]]))
+_hall_band = box(35, 25, 1.2, at=(0, 4, 34.0))
+hall = _hall | cut(_front_windows) | cut(_side_windows) | cut(_door) | cut(_balcony_door) | add(_balcony) | add(_hall_band)
+  | mat("ivory", color=(0.93, 0.89, 0.80), roughness=0.7)
+
+# corner towers of the palace: front pair lower, back pair taller
+def ctower(x, y, h) = cyl(5, h, segs=48, z0=21.5) | add(cone(5, 5.9, 1.6, segs=48) | move(0, 0, 21.5 + h - 2.0)) | add(cyl(5.9, 2.2, segs=48, z0=20.3 + h)) | cut(arch_x(1.6, 4, 6) | move(5, 0, 21.5 + 0.7 * h) | rot(0, 0, atan2(y - 4, x) * 180 / pi)) | move(x, y, 0)
+palace_towers = union([ctower(17 * (1 - 2 * (k % 2)), -8 + 24 * (k // 2), 50 + 8 * (k // 2)) for k in range(4)])
+  | mat("ivory", color=(0.93, 0.89, 0.80), roughness=0.7)
+
+# great tower: rises through the roof, rose window, tall windows, corbelled crown
+_gt = cyl(8, 72, segs=72, z0=21.5) | move(0, 4, 0)
+_gt_crown = cone(8, 9.2, 2.5, segs=72) | move(0, 4, 90.75) | add(cyl(9.2, 2.5, segs=72, z0=92) | move(0, 4, 0))
+_rose_cut = cyl(4.5, 2.6, segs=48, axis="y", at=(0, -4.0, 80))
+_gt_windows = union([arch_x(1.8, 6, 6) | move(8, 0, 64) | rot(0, 0, 90 * i) | move(0, 4, 0) for i in range(4)])
+_rose = union([box(0.6, 1.2, 8.6) | rot(0, 22.5 * i, 0) | move(0, -3.75, 80) for i in range(8)]) | add(sphere(1.1, segs=24, at=(0, -3.6, 80))) | intersect(cyl(4.6, 3, segs=48, axis="y", at=(0, -3.9, 80)))
+great_tower = _gt | add(_gt_crown) | cut(_rose_cut) | cut(_gt_windows) | add(_rose)
+  | mat("ivory", color=(0.93, 0.89, 0.80), roughness=0.7)
+
+# slender turrets clinging to the great tower above the roof
+turrets = union([cyl(2.6, 40, segs=32, z0=47) | add(cyl(3.1, 1.4, segs=32, z0=86.0)) | move(8.8 * s, -1.5, 0) for s in [1, -1]])
+  | mat("ivory", color=(0.93, 0.89, 0.80), roughness=0.7)
+
+# dormers on the front roof slope
+_dormers = union([box(4, 5, 4.5, at=(12 * s, -4.5, 51.0)) | cut(arch_y(1.6, 2.4, 3) | move(12 * s, -7.0, 50.4)) for s in [1, -1]])
+dormers = _dormers | mat("ivory", color=(0.93, 0.89, 0.80), roughness=0.7)
+
+# ================= ROOFS (deep teal) =================
+_main_roof = extrude2d([(-13, 0), (13, 0), (0, 13)], z0=-18.6, z1=18.6) | rot(90, 0, 90) | move(0, 4, 47.3)
+_dormer_roofs = union([extrude2d([(-2.7, 0), (2.7, 0), (0, 3.0)], z0=0, z1=5.6) | rot(90, 0, 0) | move(12 * s, -1.6, 53.2) for s in [1, -1]])
+_wall_tower_roofs = union([cone(4.6 + 1.4 * g(k) + 1.4, 0, 2.7 * (4.6 + 1.4 * g(k)), segs=48) | move(34 * cos(d2r(22.5 + 45 * k)), 34 * sin(d2r(22.5 + 45 * k)), 21.5 + 20 + 5 * rand(k, 7) + 7 * g(k) + 0.9 + 1.35 * (4.6 + 1.4 * g(k))) for k in range(8)])
+_palace_tower_roofs = union([cone(6.6, 0, 18, segs=48) | move(17 * (1 - 2 * (k % 2)), -8 + 24 * (k // 2), 21.5 + 50 + 8 * (k // 2) + 0.9 + 9) for k in range(4)])
+_gt_roof = cone(10.6, 0, 34, segs=72) | move(0, 4, 94.5 + 17)
+_turret_roofs = union([cone(3.6, 0, 14, segs=32) | move(8.8 * s, -1.5, 87.4 + 7) for s in [1, -1]])
+_gh_roof = cone(11.2, 0, 11, segs=4) | rot(0, 0, 45) | scale(1.0, 0.55, 1.0) | move(0, -31.4, 47.5 + 5.5)
+roofs = _main_roof | add(_dormer_roofs) | add(_wall_tower_roofs) | add(_palace_tower_roofs) | add(_gt_roof) | add(_turret_roofs) | add(_gh_roof)
+  | mat("roof", color=(0.09, 0.36, 0.40), roughness=0.45)
+
+# ================= GOLD: finials and spires, pennant poles =================
+def finial(x, y, z, s) = union([sphere(0.95 * s, segs=20, at=(x, y, z + 0.6 * s)), cone(0.5 * s, 0, 4.2 * s, segs=16) | move(x, y, z + 3.2 * s)])
+_wt_finials = union([finial(34 * cos(d2r(22.5 + 45 * k)), 34 * sin(d2r(22.5 + 45 * k)), 21.5 + 20 + 5 * rand(k, 7) + 7 * g(k) + 0.9 + 2.7 * (4.6 + 1.4 * g(k)) - 0.4, 1.0) for k in range(8)])
+_pt_finials = union([finial(17 * (1 - 2 * (k % 2)), -8 + 24 * (k // 2), 21.5 + 50 + 8 * (k // 2) + 0.9 + 18 - 0.4, 1.1) for k in range(4)])
+_tu_finials = union([finial(8.8 * s, -1.5, 87.4 + 14 - 0.4, 0.8) for s in [1, -1]])
+_gh_finial = finial(0, -31.4, 47.5 + 11 - 0.4, 1.0)
+_ridge = union([sphere(0.8, segs=16, at=(-18.6 + 6.2 * i, 4, 60.3)) for i in range(7)])
+_poles = union([cyl(0.45, 9, segs=12, z0=127.6) | move(0, 4, 0)] + [cyl(0.4, 7, segs=12, z0=21.5 + 58 + 0.9 + 18 + 2.0) | move(17 * s, 16, 0) for s in [1, -1]])
+gold = _wt_finials | add(_pt_finials) | add(_tu_finials) | add(_gh_finial) | add(_ridge) | add(_poles)
+  | mat("gold", color=(0.86, 0.68, 0.26), metallic=0.9, roughness=0.25)
+
+# ================= PENNANTS, PORTCULLIS, DOOR =================
+def pennant(x, y, z, s) = extrude2d([(0, 0), (6.5 * s, 1.5 * s), (0, 3.0 * s)], z0=-0.4, z1=0.4) | rot(90, 0, 0) | move(x + 0.3, y, z)
+pennants = union([pennant(0, 4, 132.4, 1.1), pennant(17, 16, 103.0, 0.85), pennant(-17, 16, 103.0, 0.85)])
+  | mat("crimson", color=(0.70, 0.12, 0.16), roughness=0.6)
+_bars = union([box(0.6, 0.6, 13, at=(-3 + 1.5 * i, -31.4, 27.5)) for i in range(5)] + [box(7.8, 0.6, 0.6, at=(0, -31.4, 23.8 + 3.2 * i)) for i in range(3)])
+portcullis = _bars | intersect(arch_y(7.6, 9, 1.0) | move(0, -31.4, 25.0))
+  | mat("iron", color=(0.20, 0.20, 0.22), metallic=0.7, roughness=0.5)
+doors = union([box(6, 1.4, 8.5, at=(0, -6.5, 25.5)), cyl(3, 1.4, segs=24, axis="y", at=(0, -6.5, 29.75))]) | add(union([box(0.4, 1.4, 11, at=(-2 + 2 * i, -7.1, 26.5)) for i in range(3)]) | intersect(arch_y(6, 8.5, 2) | move(0, -7, 25.5)))
+  | mat("wood", color=(0.42, 0.26, 0.15), roughness=0.7)
+
+# ================= PRINTABLE SOLID (last part: exported when --scene is not given) =================
+castle = union([ground, trees, walls, wall_towers, hall, palace_towers, great_tower, turrets, dormers, roofs, gold, pennants, portcullis, doors])
