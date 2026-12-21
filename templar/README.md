@@ -63,3 +63,8 @@ sed '/^figure = union(/d' templar.sculta > /tmp/templar_scene.sculta
 ```bash
 sculta eval --strict --scene --unit mm --out out/templar_color_preview.glb --render out/templar_preview.png /tmp/templar_scene.sculta
 ```
+
+## Realistic version
+
+`realistic/` holds a life-size display model of the same subject, with real linked mail and draped cloth.
+It is not a print file. This folder is the 3D-printable one.

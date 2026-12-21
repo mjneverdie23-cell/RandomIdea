@@ -1,0 +1,22 @@
+# The white mantle: a half-circle of heavy wool on a cord, thrown back off the arms.
+units("mm")
+def wool(m) = m | mat("wool_mantle", color=(0.84, 0.80, 0.72), roughness=0.95, double_sided=true)
+# Row = height, half width, half depth, centre y, how far each front edge reaches round from the back (deg), fold depth.
+_rows = [(1516, 128, 108, 4, 138, 1), (1520, 137, 116, 4, 137, 2), (1513, 152, 124, 5, 135, 2), (1497, 186, 134, 6, 132, 5), (1476, 220, 143, 8, 128, 8), (1448, 256, 152, 10, 123, 11), (1412, 279, 161, 12, 118, 15), (1365, 295, 170, 15, 112, 20), (1305, 307, 180, 19, 106, 25), (1235, 316, 190, 24, 101, 30), (1155, 330, 201, 30, 97, 34), (1065, 340, 213, 36, 94, 33), (965, 347, 226, 42, 92, 38), (855, 353, 240, 49, 90, 43), (740, 359, 254, 56, 89, 47), (620, 365, 268, 63, 88, 51), (500, 371, 281, 70, 87, 54), (385, 377, 293, 77, 86, 57), (280, 383, 304, 83, 85, 59), (200, 388, 312, 88, 85, 60), (150, 391, 317, 91, 85, 60), (128, 392, 319, 92, 85, 60)]
+_cols = [(2 * i / 200 - 1, 11.5 * (2 * i / 200 - 1) + 0.7 * sin(4.1 * (2 * i / 200 - 1) + 0.8) + 0.28 * sin(9.7 * (2 * i / 200 - 1) + 2.1), 0.66 + 0.34 * sin(6.3 * (2 * i / 200 - 1) + 0.5)) for i in range(201)]
+# The rows around the shoulder again, for cutting the cross from the same surface.
+_patch = [(1476, 220, 143, 8, 128, 8), (1448, 256, 152, 10, 123, 11), (1412, 279, 161, 12, 118, 15), (1365, 295, 170, 15, 112, 20), (1305, 307, 180, 19, 106, 25), (1235, 316, 190, 24, 101, 30), (1155, 330, 201, 30, 97, 34)]
+def cloak(g, t, rows) = sheet([[((a + g + (sqrt(pow(sin(p + 0.0006 * (1520 - z)), 2) + 0.05) - 0.62) * f * (q + 0.22 * sin(5.3 * u + 0.004 * z)) * 1.5 + 0.045 * f * sin(29 * u + 0.011 * z + 2 * sin(0.013 * z)) + 2.2 * sin(9 * u - 0.031 * z) * sin(4 * u + 0.012 * z)) * cos(pi / 2 - u * h * pi / 180 + 0.0004 * f * q * sin(2 * p + 0.0012 * (1520 - z))), y + (b + g + (sqrt(pow(sin(p + 0.0006 * (1520 - z)), 2) + 0.05) - 0.62) * f * (q + 0.22 * sin(5.3 * u + 0.004 * z)) * 1.5 + 0.045 * f * sin(29 * u + 0.011 * z + 2 * sin(0.013 * z)) + 2.2 * sin(9 * u - 0.031 * z) * sin(4 * u + 0.012 * z)) * sin(pi / 2 - u * h * pi / 180 + 0.0004 * f * q * sin(2 * p + 0.0012 * (1520 - z))), z - 0.12 * f * abs(u) * u * u + (9 * sin(p) + 14 * sin(2.6 * u + 1)) * f * f / 3600) for (u, p, q) in _cols] for (z, a, b, y, h, f) in rows], t=t) | subsurf(levels=2)
+mantle = wool(cloak(0, 4, _rows))
+
+def pattee(k) = [(0.42 * k, k), (0, 0.98 * k), (-0.42 * k, k), (-0.27 * k, 0.55 * k), (-0.12 * k, 0.12 * k), (-0.55 * k, 0.27 * k), (0 - k, 0.42 * k), (-0.98 * k, 0), (0 - k, -0.42 * k), (-0.55 * k, -0.27 * k), (-0.12 * k, -0.12 * k), (-0.27 * k, -0.55 * k), (-0.42 * k, 0 - k), (0, -0.98 * k), (0.42 * k, 0 - k), (0.27 * k, -0.55 * k), (0.12 * k, -0.12 * k), (0.55 * k, -0.27 * k), (k, -0.42 * k), (0.98 * k, 0), (k, 0.42 * k), (0.55 * k, 0.27 * k), (0.12 * k, 0.12 * k), (0.27 * k, 0.55 * k)]
+# Smaller cross on the left shoulder, where the Order's statutes placed it.
+cross_shoulder = cloak(0.45, 6.3, _patch) | intersect(extrude2d(pattee(50), 0, 300) | rot(90, 0, 0) | rot(1.3, 0, 77) | move(52.3, 14.7, 1382.3)) | mat("wool_red", color=(0.42, 0.03, 0.03), roughness=0.95)
+
+# Cord and clasps across the chest.
+def brs(m) = m | mat("brass", color=(0.6, 0.42, 0.18), metallic=1.0, roughness=0.35)
+clasp_right = brs(union([cyl(15, 5, segs=48, axis="y"), torus(12, 2, segs=40, rings=10) | rot(90, 0, 0) | move(0, -2.5, 0), sphere(5, segs=20) | move(0, -3, 0)]) | rot(-18, 0, -38) | move(-112, -90, 1494))
+clasp_left = brs(union([cyl(15, 5, segs=48, axis="y"), torus(12, 2, segs=40, rings=10) | rot(90, 0, 0) | move(0, -2.5, 0), sphere(5, segs=20) | move(0, -3, 0)]) | rot(-18, 0, 38) | move(112, -90, 1494))
+def strand(ph) = sweep([(2.6 * cos(pi * i / 5), 2.6 * sin(pi * i / 5)) for i in range(10)], [(-112 + 224 * i / 120, -97 - 52 * sin(pi * i / 120) + 2.3 * cos(ph + i * 0.55), 1493 - 46 * sin(pi * i / 120) + 2.3 * sin(ph + i * 0.55)) for i in range(121)])
+cord_a = strand(0) | mat("cord", color=(0.55, 0.42, 0.22), roughness=0.9)
+cord_b = strand(pi) | mat("cord", color=(0.55, 0.42, 0.22), roughness=0.9)

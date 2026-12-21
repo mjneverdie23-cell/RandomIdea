@@ -1,0 +1,46 @@
+# Flat-topped great helm, c.1240-1260: riveted plates, brass cross, sights and breaths.
+# Head centre x=0, y=-12. The skull tapers slightly to the crown, with a ridge down the face.
+units("mm")
+# fit() brings the whole helm to its final size: about 265 mm tall.
+def fit(m) = m | move(0, 12, -1540) | scale(0.92, 0.92, 0.92) | move(0, -12, 1553)
+def st(m) = fit(m) | mat("steel", color=(0.5, 0.5, 0.52), metallic=1.0, roughness=0.35)
+def br(m) = fit(m) | mat("brass", color=(0.6, 0.42, 0.18), metallic=1.0, roughness=0.35)
+
+# One band of plate from z0 to z1. The surface: an egg-shaped plan, a soft keel in front, and hammer dents.
+# g = offset outward, drop = how much further the front edge hangs than the back.
+def band(z0, z1, g, rows, drop, a0, a1, cols, t, ring) = sheet([[((113 + g - 0.0002 * pow(max(z0 + (z1 - z0) * j / rows - 1600, 0), 2) + 1.1 * sin(5 * (a0 + (a1 - a0) * i / cols) + 0.05 * j * (z1 - z0) / rows) * sin(0.045 * (z0 + (z1 - z0) * j / rows))) * cos(a0 + (a1 - a0) * i / cols), -12 + (133 + g - 0.00032 * pow(max(z0 + (z1 - z0) * j / rows - 1600, 0), 2) + 9 * pow(max(0 - sin(a0 + (a1 - a0) * i / cols), 0), 40) + 1.1 * sin(7 * (a0 + (a1 - a0) * i / cols)) * sin(0.06 * (z0 + (z1 - z0) * j / rows))) * sin(a0 + (a1 - a0) * i / cols), z0 + (z1 - z0) * j / rows - drop * (1 - j / rows) * (0.5 - 0.5 * sin(a0 + (a1 - a0) * i / cols))) for i in range(cols + 1)] for j in range(rows + 1)], t=t, closed=ring)
+_pi = pi
+# Back plate, then the front plates lapped over it at the sides, then the crown band over both.
+_back = band(1560, 1722, 0, 8, 8, -0.32, pi + 0.32, 34, 2.4, false)
+_face = band(1552, 1712, 2.7, 9, 30, 0 - pi - 0.06, 0.06, 46, 2.4, false)
+_brow = band(1704, 1826, 1.2, 8, 0, 0 - pi, pi - pi / 36, 71, 2.4, true)
+
+# Sights: two long slots. Breaths: a field of small drilled holes, more on the right than the left (sword side).
+_slot = [box(74, 90, 9.5) | move(-50, -125, 1713) | rot(0, 0, 0), box(74, 90, 9.5) | move(50, -125, 1713)]
+_breath_r = [cyl(2.9, 120, segs=14, axis="y") | move(0, -100, 0) | rot(0, 0, 0 - 16 - 9.5 * (k % 5)) | move(0, -12, 1585 + 17 * (k // 5) + 8.5 * (k % 2)) for k in range(25)]
+_breath_l = [cyl(2.9, 120, segs=14, axis="y") | move(0, -100, 0) | rot(0, 0, 16 + 9.5 * (k % 5)) | move(0, -12, 1585 + 17 * (k // 5) + 8.5 * (k % 2)) for k in range(25)]
+helm_back = st(_back)
+helm_face = st(_face | cut(_slot) | cut(_breath_r) | cut(_breath_l))
+helm_brow = st(_brow | cut(_slot))
+# Crown: a shallow dished plate whose rim folds down over the brow plate.
+helm_crown = st(sheet([[(r * 1.0 * a * cos(2 * pi * i / 72), -12 + r * b * sin(2 * pi * i / 72), z + 0.9 * sin(6 * pi * i / 72 + 9 * r) * r) for i in range(72)] for (r, a, b, z) in [(0.02, 105, 121, 1837), (0.3, 105, 121, 1836.5), (0.6, 105, 121, 1835), (0.85, 105, 121, 1832.5), (0.96, 105, 121, 1829), (1.0, 106.5, 123, 1823), (1.0, 107.5, 124, 1812)]], t=2.4, closed=true) | subsurf(levels=1))
+
+# Brass cross: a bar down the keel and arms framing the sights, with flared ends.
+_vert = band(1540, 1812, 6.0, 14, 18, 0 - pi / 2 - 0.115, 0 - pi / 2 + 0.115, 8, 2.6, false)
+_arms = band(1696, 1730, 6.0, 4, 0, 0 - pi + 0.42, -0.42, 40, 2.6, false)
+helm_cross_bar = br(_vert)
+helm_cross_arms = br(_arms | cut(_slot))
+helm_hem = st(band(1560, 1568, 5.0, 2, 31, 0 - pi - 0.04, 0.04, 46, 2.2, false))
+
+# Rivets: along the brow lap, down each side seam, round the crown and down the cross.
+_riv = sphere(2.9, segs=14) | scale(1, 0.62, 1)
+def rivets(z, n, a, b, w) = [(0.92 * a * cos(2 * pi * (i + w) / n), -12 + 0.92 * b * sin(2 * pi * (i + w) / n), 1553 + 0.92 * (z - 1540)) for i in range(n)]
+def rivrot(n, w) = [(0, 0, 90 + 360 * (i + w) / n) for i in range(n)]
+_rs = _riv | mat("steel", color=(0.5, 0.5, 0.52), metallic=1.0, roughness=0.35)
+_rb = _riv | mat("brass", color=(0.6, 0.42, 0.18), metallic=1.0, roughness=0.35)
+inst(_rs, at=rivets(1817, 28, 108.8, 125.2, 0.5), rot=rivrot(28, 0.5), name="rivets_crown")
+inst(_rs, at=[((2 * (k // 6) - 1) * 107.3, -14, 1582.4 + 21.2 * (k % 6)) for k in range(12)], rot=[(0, 0, 90) for k in range(12)], name="rivets_side")
+inst(_rb, at=[(0, -12 - 0.92 * (148.2 - 0.00032 * pow(max(27 * k - 40, 0), 2)), 1571.4 + 24.8 * k) for k in range(5)] + [(0, -145.2, 1744.4), (0, -140.8, 1778.4)], name="rivets_cross")
+
+# Arming cap and darkness inside, so the sights read as deep and empty.
+inside = sphere(80, segs=48) | scale(0.93, 1.07, 1.25) | move(0, -8, 1691) | mat("dark", color=(0.01, 0.01, 0.01), roughness=1)

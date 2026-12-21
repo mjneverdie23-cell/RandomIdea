@@ -1,0 +1,36 @@
+# White wool surcoat, belted and split in front for riding, with the red cross sewn on the breast.
+# Folds are |sin| pleats: round ridges with tight valleys, the way hanging cloth breaks. The phase is
+# warped and each pleat has its own depth, so no two match. subsurf then relaxes it into cloth.
+units("mm")
+def wool(m) = m | mat("wool_white", color=(0.80, 0.76, 0.67), roughness=0.95, double_sided=true)
+
+# ---------------------------------------------------------------- bodice, belt to neck
+# Row = height, half width, half depth, centre y, gather depth at the belt, drag-fold depth, corner squareness.
+_rows = [(1078, 163, 126, -2, 5, 0, 0.0), (1088, 168, 131, -3, 8, 1, 0.0), (1102, 181, 143, -5, 10, 2, 0.02), (1120, 190, 151, -7, 10, 4, 0.04), (1142, 193, 153, -7, 9, 6, 0.06), (1170, 193, 151, -7, 7, 7, 0.08), (1205, 195, 149, -6, 5, 7, 0.10), (1245, 200, 149, -5, 3, 6, 0.12), (1290, 206, 149, -4, 2, 5, 0.14), (1335, 212, 146, -3, 1, 4, 0.15), (1378, 216, 139, -1, 0, 4, 0.15), (1415, 215, 129, 0, 0, 3, 0.14), (1445, 204, 118, 0, 0, 3, 0.12), (1468, 184, 110, 0, 0, 2, 0.09), (1487, 158, 105, 0, 0, 1, 0.05), (1500, 136, 101, -1, 0, 1, 0.0), (1509, 124, 100, -3, 0, 0, 0.0)]
+_cols = [(2 * pi * i / 120, 13 * 2 * pi * i / 120 + 0.9 * sin(3 * 2 * pi * i / 120 + 0.7) + 0.5 * sin(7 * 2 * pi * i / 120), 0.6 + 0.4 * sin(5 * 2 * pi * i / 120 + 1.1)) for i in range(120)]
+def bodice(g, t) = sheet([[((a + g + (abs(sin(p + z * 0.004)) - 0.6) * k * q + 1.5 * e * sin(4 * c + z * 0.021 + 1.2 * sin(z * 0.012)) * (0.7 + 0.3 * sin(9 * c))) * cos(c) * pow(abs(cos(c)) + 0.0001, 0 - s), y + (b + g + (abs(sin(p + z * 0.004)) - 0.6) * k * q + e * (1.1 * sin(5 * c - z * 0.027) + 0.8 * sin(8 * c + z * 0.024 + 2))) * sin(c) * pow(abs(sin(c)) + 0.0001, 0 - s), z) for (c, p, q) in _cols] for (z, a, b, y, k, e, s) in _rows], t=t, closed=true) | subsurf(levels=2)
+surcoat_body = wool(bodice(0, 3))
+# Rolled hem at the neck.
+neck_hem = wool(tube([(125 * cos(2 * pi * i / 64), -3 + 101 * sin(2 * pi * i / 64), 1509.5 + 0.8 * sin(9 * 2 * pi * i / 64)) for i in range(65)], r=3.2))
+
+# ---------------------------------------------------------------- skirt, belt to mid shin
+# Row = height, half width, half depth, centre y, tight-gather depth, big-fold depth, split half angle, knee push.
+_srows = [(1086, 163, 126, -2, 4, 1, 0.02, 0), (1072, 168, 131, -3, 9, 3, 0.02, 0), (1050, 178, 140, -3, 11, 6, 0.02, 0), (1020, 188, 149, -3, 10, 11, 0.02, 1), (980, 198, 158, -3, 8, 15, 0.02, 3), (930, 208, 167, -3, 5, 19, 0.02, 7), (870, 219, 176, -2, 3, 23, 0.025, 14), (805, 230, 185, 0, 2, 27, 0.035, 24), (735, 241, 194, 2, 1, 30, 0.055, 34), (665, 251, 202, 4, 0, 33, 0.08, 42), (600, 260, 209, 6, 0, 35, 0.105, 44), (540, 267, 215, 8, 0, 37, 0.13, 38), (490, 273, 219, 10, 0, 38, 0.15, 29), (455, 277, 222, 11, 0, 39, 0.16, 23), (432, 280, 224, 11, 0, 39, 0.165, 20)]
+_scols = [(i / 168, 6.6 * 2 * pi * i / 168 + 0.75 * sin(2 * 2 * pi * i / 168 + 0.4) + 0.3 * sin(5 * 2 * pi * i / 168 + 1.9), 0.68 + 0.32 * sin(3 * 2 * pi * i / 168 + 2.2), 26 * 2 * pi * i / 168 + 1.4 * sin(4 * 2 * pi * i / 168)) for i in range(169)]
+# Angle runs from the split at the front (-90 deg) all the way round and back to it.
+surcoat_skirt = wool(sheet([[((a + (sqrt(pow(sin(p + 0.0011 * (1086 - z)), 2) + 0.05) - 0.62) * f * q * 1.5 + k * 0.6 * sin(v) + n * pow(2.718, 0 - pow((w + (2 * pi - 2 * w) * u - 5.76) / 0.42, 2))) * cos(0 - pi / 2 + w + (2 * pi - 2 * w) * u + 0.0011 * f * q * sin(2 * p + 0.002 * (1086 - z)) * 0.75), y + (b + (sqrt(pow(sin(p + 0.0011 * (1086 - z)), 2) + 0.05) - 0.62) * f * q * 1.5 + k * 0.6 * sin(v) + n * pow(2.718, 0 - pow((w + (2 * pi - 2 * w) * u - 5.76) / 0.42, 2))) * sin(0 - pi / 2 + w + (2 * pi - 2 * w) * u + 0.0011 * f * q * sin(2 * p + 0.002 * (1086 - z)) * 0.75), z + 0.03 * f * 6 * sin(p) * pow((1086 - z) / 654, 2)) for (u, p, q, v) in _scols] for (z, a, b, y, k, f, w, n) in _srows], t=3) | subsurf(levels=2))
+
+# ---------------------------------------------------------------- cross pattee on the breast
+# Cut from a slightly thicker copy of the same cloth, so it lies on every fold.
+def pattee(k) = [(0.42 * k, k), (0.2 * k, 0.985 * k), (0, 0.98 * k), (-0.2 * k, 0.985 * k), (-0.42 * k, k), (-0.27 * k, 0.55 * k), (-0.12 * k, 0.12 * k), (-0.55 * k, 0.27 * k), (0 - k, 0.42 * k), (-0.98 * k, 0), (0 - k, -0.42 * k), (-0.55 * k, -0.27 * k), (-0.12 * k, -0.12 * k), (-0.27 * k, -0.55 * k), (-0.42 * k, 0 - k), (0, -0.98 * k), (0.42 * k, 0 - k), (0.27 * k, -0.55 * k), (0.12 * k, -0.12 * k), (0.55 * k, -0.27 * k), (k, -0.42 * k), (0.98 * k, 0), (k, 0.42 * k), (0.55 * k, 0.27 * k), (0.12 * k, 0.12 * k), (0.27 * k, 0.55 * k)]
+cross_breast = bodice(0.3, 5.6) | intersect(extrude2d(pattee(92), 0, 240) | rot(90, 0, 0) | move(0, -40, 1322)) | mat("wool_red", color=(0.42, 0.03, 0.03), roughness=0.95)
+
+# ---------------------------------------------------------------- sword belt
+def lth(m) = m | mat("leather", color=(0.16, 0.08, 0.04), roughness=0.55)
+def brs(m) = m | mat("brass", color=(0.6, 0.42, 0.18), metallic=1.0, roughness=0.35)
+# Hangs lower on the left hip, where the scabbard pulls it.
+belt = lth(sheet([[((176 + 2 * j * (2 - j)) * cos(2 * pi * i / 96), -3 + (139 + 2 * j * (2 - j)) * sin(2 * pi * i / 96), 1066 + 19 * j - 13 * cos(2 * pi * i / 96) + 1.5 * sin(6 * pi * i / 96)) for i in range(96)] for j in range(3)], t=4.5, closed=true) | subsurf(levels=1))
+belt_tail = lth(sheet([[(x - 15 + 15 * i + 0.4 * sin(z), y - 0.15 * i, z) for i in range(3)] for (x, y, z) in [(-4, -146, 1096), (-2, -154, 1084), (0, -163, 1060), (2, -175, 1020), (3, -184, 975), (4, -191, 930), (5, -197, 885), (6, -201, 845), (6, -202, 838)]], t=4) | subsurf(levels=2))
+belt_buckle = brs(union([sweep([(3.6 * cos(pi * i / 6), 3 * sin(pi * i / 6)) for i in range(12)], [(26 * cos(2 * pi * i / 32) * pow(abs(cos(2 * pi * i / 32)) + 0.001, -0.35), 0, 27 * sin(2 * pi * i / 32) * pow(abs(sin(2 * pi * i / 32)) + 0.001, -0.35)) for i in range(32)], closed=true), cyl(3, 54, segs=14) | move(-10, 0, 0), box(38, 3.6, 5) | move(9, -3.4, 0)]) | move(20, -147, 1085))
+belt_chape = brs(box(33, 6.4, 30) | bevel("sharp", 1.2) | rot(-7, 0, 0) | move(6, -201, 850))
+inst(brs(sphere(3.4, segs=12) | scale(1, 0.5, 1)), at=[(3 + 0.021 * (1000 - z), y, z) for (z, y) in [(905, -196.8), (925, -194.2), (945, -191.6), (965, -188.4), (985, -184.8)]], name="belt_studs")

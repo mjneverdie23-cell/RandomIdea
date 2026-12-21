@@ -1,0 +1,90 @@
+# Mail hauberk sleeves, coif and chausses, c.1250. Life size, millimetres.
+# Knight faces -Y, ground at z=0. Every ring is a real torus. Rows alternate their lean
+# and sit half a ring round from each other, which is the European 4-in-1 weave.
+units("mm")
+
+def ringrow(n, r, lean, off) = union([torus(5.6, 0.95, segs=14, rings=6) | rot(90 + lean, 0, 0) | move(0, -r, 0) | rot(0, 0, 360 * (i + off) / n) for i in range(n)]) | mat("mail", color=(0.42, 0.42, 0.42), metallic=1.0, roughness=0.4)
+_ra = ringrow(32, 60, 27, 0)
+_rb = ringrow(32, 60, -27, 0.5)
+def pad(m) = m | mat("padding", color=(0.05, 0.04, 0.03), roughness=0.95)
+
+# ---------------------------------------------------------------- arms
+# Row = centre, unit vector back up the limb, radius. o=0 gives the even rows, o=1 the odd ones.
+def seg(px, py, pz, dx, dy, dz, r0, r1, n, o) = [(px + dx * 6.6 * (2 * j + o), py + dy * 6.6 * (2 * j + o), pz + dz * 6.6 * (2 * j + o), -dx, -dy, -dz, r0 + (r1 - r0) * (2 * j + o) / n + 1.8 * sin((2 * j + o) * 0.55 + r0)) for j in range(n // 2)]
+# Rounded elbow: a quadratic corner, 60 mm each side of the joint. Direction is normalised on use.
+def elbow(ex, ey, ez, ax, ay, az, bx, by, bz, r, n, o) = [(ex - 60 * ax * pow(1 - (2 * j + o) / n, 2) + 60 * bx * pow((2 * j + o) / n, 2), ey - 60 * ay * pow(1 - (2 * j + o) / n, 2) + 60 * by * pow((2 * j + o) / n, 2), ez - 60 * az * pow(1 - (2 * j + o) / n, 2) + 60 * bz * pow((2 * j + o) / n, 2), 0 - ax * (1 - (2 * j + o) / n) - bx * (2 * j + o) / n, 0 - ay * (1 - (2 * j + o) / n) - by * (2 * j + o) / n, 0 - az * (1 - (2 * j + o) / n) - bz * (2 * j + o) / n, r + 2.5 * sin((2 * j + o) * 0.9)) for j in range(n // 2)]
+
+# Rounded shoulder: rows close up like a dome and lean in towards the neck.
+def shoulder(x, y, z, dx, dz, r, o) = [(x + dx * 5.4 * (2 * j + o), y, z + dz * 5.4 * (2 * j + o), 0 - dx * 0.4, 0, -dz, r * sqrt(1 - pow((9 - 2 * j - o) / 10.6, 2))) for j in range(5)]
+
+# right: shoulder (-200,5,1445) elbow (-255,-15,1170) wrist (-174,-239,1015)
+def arm_r(o) = shoulder(-172, 0.5, 1427, -0.77, -0.84, 52, o) + seg(-212.3, 0.5, 1383.6, -0.1956, -0.0711, -0.978, 53, 57, 24, o) + elbow(-255, -15, 1170, -0.1956, -0.0711, -0.978, 0.2854, -0.7891, -0.5440, 56, 16, o) + seg(-237.9, -62.3, 1137.4, 0.2854, -0.7891, -0.5440, 57, 42, 30, o)
+# left: shoulder (200,5,1445) elbow (262,25,1168) wrist (228,-180,1015)
+def arm_l(o) = shoulder(174, 9.6, 1424, 0.77, -0.84, 52, o) + seg(214.4, 9.6, 1380.6, 0.2179, 0.0703, -0.9735, 53, 57, 24, o) + elbow(262, 25, 1168, 0.2179, 0.0703, -0.9735, -0.1317, -0.7939, -0.5926, 56, 16, o) + seg(254.1, -22.6, 1132.4, -0.1317, -0.7939, -0.5926, 57, 44, 26, o)
+
+_r0 = arm_r(0)
+_r1 = arm_r(1)
+_l0 = arm_l(0)
+_l1 = arm_l(1)
+# Tilting by X then Y (no Z spin) carries the ring pattern round the elbow without twisting it.
+def rows_at(q) = [(x, y, z) for (x, y, z, u, v, w, r) in q]
+def rows_rot(q) = [(asin(0 - v / sqrt(u * u + v * v + w * w)) * 180 / pi, atan2(u, w) * 180 / pi, 0) for (x, y, z, u, v, w, r) in q]
+def rows_scale(q) = [(r / 60, r / 60, 1) for (x, y, z, u, v, w, r) in q]
+inst(_ra, at=rows_at(_r0), rot=rows_rot(_r0), scale=rows_scale(_r0), name="mail_arm_right_a")
+inst(_rb, at=rows_at(_r1), rot=rows_rot(_r1), scale=rows_scale(_r1), name="mail_arm_right_b")
+inst(_ra, at=rows_at(_l0), rot=rows_rot(_l0), scale=rows_scale(_l0), name="mail_arm_left_a")
+inst(_rb, at=rows_at(_l1), rot=rows_rot(_l1), scale=rows_scale(_l1), name="mail_arm_left_b")
+
+# Quilted gambeson sleeve under the rings, so no daylight shows through the weave.
+def sleeve(q) = pad(sheet([[(x + (r * 0.96 - 7) * (cos(i * pi / 10) * cos(atan2(u, w)) + sin(i * pi / 10) * (0 - v / sqrt(u * u + v * v + w * w)) * sin(atan2(u, w))), y + (r * 0.96 - 7) * sin(i * pi / 10) * sqrt(1 - v * v / (u * u + v * v + w * w)), z + (r * 0.96 - 7) * (sin(i * pi / 10) * (0 - v / sqrt(u * u + v * v + w * w)) * cos(atan2(u, w)) - cos(i * pi / 10) * sin(atan2(u, w)))) for i in range(20)] for (x, y, z, u, v, w, r) in q], t=3, closed=true))
+gambeson_right = sleeve(_r0)
+gambeson_left = sleeve(_l0)
+
+# ---------------------------------------------------------------- legs
+# Worked out in the plane of each leg (forward, up), then turned to that foot's heading.
+# Shin rows, then the instep curve, then toe rows that close up. Row = forward, up, tilt, half width, half depth.
+def shin(o) = [((640 - 12 * k - 6 * o - 95) * 0.02 - 7 * sin(pi * clamp((640 - 12 * k - 6 * o - 200) / 300, 0, 1)), 640 - 12 * k - 6 * o, 1.2, 50 + 17 * sin(pi * clamp((640 - 12 * k - 6 * o - 175) / 330, 0, 1)) + 14 * clamp((640 - 12 * k - 6 * o - 440) / 90, 0, 1) + 1.6 * sin(k * 1.1), 53 + 22 * sin(pi * clamp((640 - 12 * k - 6 * o - 165) / 330, 0, 1)) + 14 * clamp((640 - 12 * k - 6 * o - 440) / 90, 0, 1) + 1.6 * sin(k * 1.1)) for k in range(43)]
+def foot(o) = [(190 * pow((2 * j + o) / 38, 2) - 8 * (2 * j + o) / 38, 124 * pow(1 - (2 * j + o) / 38, 2) + 2 * 56 * (2 * j + o) / 38 * (1 - (2 * j + o) / 38) + 33 * pow((2 * j + o) / 38, 2), atan2(2 * 190 * (2 * j + o) / 38, 2 * 68 * (1 - (2 * j + o) / 38) + 2 * 23 * (2 * j + o) / 38) * 180 / pi, 50 + 3 * sin(pi * (2 * j + o) / 38), 53 + 12 * sin(pi * clamp((2 * j + o) / 26, 0, 1)) - 27 * pow((2 * j + o) / 38, 1.4)) for j in range(19)]
+def toe(o) = [(182 + 5.0 * (2 * j + o), 33 - 0.5 * (2 * j + o), 88, 50 * sqrt(max(1.0 - pow((2 * j + o) / 13.4, 2), 0.02)), 26 * sqrt(max(1.0 - pow((2 * j + o) / 13.4, 2), 0.02))) for j in range(7)]
+_g0 = shin(0) + foot(0) + toe(0)
+_g1 = shin(1) + foot(1) + toe(1)
+_sh = [(f, z, t, a, b) for (f, z, t, a, b) in shin(0)]
+# ax,ay = ankle, lx,ly = how far the shin leans per mm of height, h = heading of the toes in degrees.
+def leg_at(q, ax, ay, lx, ly, h) = [(ax + sin(h * pi / 180) * f + lx * max(z - 130, 0), ay - cos(h * pi / 180) * f + ly * max(z - 130, 0), z) for (f, z, t, a, b) in q]
+def leg_rot(q, h) = [(0 - t, 0, h) for (f, z, t, a, b) in q]
+def leg_scale(q) = [(a / 60, b / 60, 1) for (f, z, t, a, b) in q]
+def legpad(q, ax, ay, lx, ly, h) = pad(sheet([[(ax + lx * max(z - 130, 0) + (a - 6) * cos(i * pi / 10) * cos(h * pi / 180) + sin(h * pi / 180) * (f - (b - 6) * sin(i * pi / 10) * cos(t * pi / 180)), ay + ly * max(z - 130, 0) + (a - 6) * cos(i * pi / 10) * sin(h * pi / 180) - cos(h * pi / 180) * (f - (b - 6) * sin(i * pi / 10) * cos(t * pi / 180)), z - (b - 6) * sin(i * pi / 10) * sin(t * pi / 180)) for i in range(20)] for (f, z, t, a, b) in q], t=3, closed=true))
+# right leg relaxed, knee forward, toes out 24 degrees. left leg takes the weight.
+inst(_ra, at=leg_at(_g0, -135, -30, 0.03, -0.16, -24), rot=leg_rot(_g0, -24), scale=leg_scale(_g0), name="mail_leg_right_a")
+inst(_rb, at=leg_at(_g1, -135, -30, 0.03, -0.16, -24), rot=leg_rot(_g1, -24), scale=leg_scale(_g1), name="mail_leg_right_b")
+inst(_ra, at=leg_at(_g0, 120, 40, -0.02, -0.02, 20), rot=leg_rot(_g0, 20), scale=leg_scale(_g0), name="mail_leg_left_a")
+inst(_rb, at=leg_at(_g1, 120, 40, -0.02, -0.02, 20), rot=leg_rot(_g1, 20), scale=leg_scale(_g1), name="mail_leg_left_b")
+hose_right = legpad(_sh, -135, -30, 0.03, -0.16, -24)
+hose_left = legpad(_sh, 120, 40, -0.02, -0.02, 20)
+
+def footpad(ax, ay, h) = pad(union([sphere(44, segs=32) | scale(1, 1.12, 1.45) | move(0, 2, 92), sphere(43, segs=32) | scale(1, 2.75, 0.72) | rot(9, 0, 0) | move(0, -108, 36)]) | rot(0, 0, h) | move(ax, ay, 0))
+foot_right = footpad(-135, -30, -24)
+foot_left = footpad(120, 40, 20)
+
+# Leather soles, garters under the knee and prick spurs.
+def leather(m) = m | mat("leather", color=(0.16, 0.08, 0.04), roughness=0.6)
+def sole(ax, ay, h) = leather(extrude2d([(42 * cos(2 * pi * i / 40) * (1 + 0.22 * sin(2 * pi * i / 40 + pi)) , 146 * sin(2 * pi * i / 40)) for i in range(40)], 0, 9) | bevel("top_rim", 2.5) | move(0, -100, 0) | rot(0, 0, h) | move(ax, ay, 0))
+sole_right = sole(-135, -30, -24)
+sole_left = sole(120, 40, 20)
+def garter(x, y, z, a, b, h) = leather(sheet([[((a + 3) * cos(2 * pi * i / 48), (b + 3) * sin(2 * pi * i / 48), 4 * sin(2 * pi * i / 48) + 7 * j - 10.5) for i in range(48)] for j in range(4)], t=3.4, closed=true) | rot(0, 0, h) | move(x, y, z))
+garter_right = garter(-124, -83, 440, 54, 57, -24)
+garter_left = garter(114, 34, 440, 54, 57, 20)
+def buckle(m) = m | mat("brass", color=(0.6, 0.42, 0.18), metallic=1.0, roughness=0.35)
+def spur(ax, ay, h) = union([sweep([(4 * cos(pi * i / 5), 2.6 * sin(pi * i / 5)) for i in range(10)], bezier([(-56, -62, 92), (-62, 55, 74), (-30, 78, 70), (0, 80, 70), (30, 78, 70), (62, 55, 74), (56, -62, 92)], segs=48)), sweep([(4 * cos(pi * i / 5), 4 * sin(pi * i / 5)) for i in range(10)], bezier([(0, 74, 70), (0, 92, 70), (0, 104, 76)], segs=8)), sphere(7, segs=20) | scale(1, 1.1, 1) | move(0, 106, 77), cone(4.4, 0.4, 20, segs=16) | rot(-75, 0, 0) | move(0, 120, 81)]) | rot(0, 0, h) | move(ax, ay, 0)
+spur_right = buckle(spur(-135, -30, -24))
+spur_left = buckle(spur(120, 40, 20))
+def spurstrap(ax, ay, h) = leather(sheet([[(57 * cos(pi * i / 24), 0 - 62 - 6 * j + 20 * (1 - sin(pi * i / 24)), 84 + 20 * sin(pi * i / 24) + 7 * j) for i in range(25)] for j in range(3)], t=3) | rot(0, 0, h) | move(ax, ay, 0))
+spurstrap_right = spurstrap(-135, -30, -24)
+spurstrap_left = spurstrap(120, 40, 20)
+
+# ---------------------------------------------------------------- coif skirt under the helm
+# It disappears inside the surcoat's neck. Rows widen downwards, so each gets its own ring count.
+def coifrow(z, a, b, y, tilt, n, off, lean) = union([torus(5.6, 0.95, segs=14, rings=6) | rot(90 + lean - tilt, 0, 0) | move(0, 0, 0) | rot(0, 0, 90 + 360 * (i + off) / n) | move(a * cos(2 * pi * (i + off) / n), y + b * sin(2 * pi * (i + off) / n), z + 2.5 * sin(4 * pi * i / n + z)) for i in range(n)]) | mat("mail", color=(0.42, 0.42, 0.42), metallic=1.0, roughness=0.4)
+coif_a = union([coifrow(z, a, b, y, t, n, 0, 27) for (z, a, b, y, t, n) in [(1592, 84, 96, -8, 0, 48), (1579, 84, 95, -7, 0, 48), (1566, 85, 94, -6, 0, 48), (1553, 87, 93, -6, 4, 48), (1541, 90, 93, -5, 13, 49), (1530, 95, 93, -5, 21, 50), (1520, 101, 94, -4, 26, 52), (1510, 107, 94, -4, 26, 54), (1500, 112, 95, -3, 26, 55)]])
+coif_b = union([coifrow(z, a, b, y, t, n, 0.5, -27) for (z, a, b, y, t, n) in [(1585, 84, 95, -7, 0, 48), (1572, 84, 94, -6, 0, 47), (1559, 86, 93, -6, 0, 48), (1547, 88, 93, -5, 9, 48), (1535, 92, 93, -5, 17, 49), (1525, 98, 93, -4, 24, 51), (1515, 104, 94, -4, 26, 53), (1505, 110, 94, -3, 26, 54), (1495, 114, 95, -3, 26, 56)]])
+coif_lining = pad(sheet([[(a * cos(pi * i / 24), y + b * sin(pi * i / 24), z) for i in range(48)] for (z, a, b, y) in [(1640, 77, 88, -8), (1560, 78, 86, -6), (1535, 84, 85, -5), (1515, 96, 86, -4), (1485, 106, 87, -3)]], t=3, closed=true))
