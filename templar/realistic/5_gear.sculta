@@ -11,7 +11,7 @@ def bladesec(w, d, f) = [(w, 0), (w * 0.62, d * 0.62), (8.5, d), (5.5, d - f), (
 _blade = loft([(0, bladesec(9.0, 1.0, 0.0)), (14, bladesec(12.5, 1.6, 0.0)), (45, bladesec(16, 2.1, 0.0)), (110, bladesec(18.5, 2.4, 0.0)), (230, bladesec(20.5, 2.6, 0.15)), (270, bladesec(21, 2.7, 1.2)), (500, bladesec(24, 3.0, 1.5)), (800, bladesec(27, 3.3, 1.7))])
 _guard = loft([(-94, [(8.5 * cos(pi * i / 8), 9.5 * sin(pi * i / 8)) for i in range(16)]), (-80, [(6.5 * cos(pi * i / 8), 7.5 * sin(pi * i / 8)) for i in range(16)]), (-20, [(7.5 * cos(pi * i / 8), 8 * sin(pi * i / 8)) for i in range(16)]), (0, [(10 * cos(pi * i / 8), 9 * sin(pi * i / 8)) for i in range(16)]), (20, [(7.5 * cos(pi * i / 8), 8 * sin(pi * i / 8)) for i in range(16)]), (80, [(6.5 * cos(pi * i / 8), 7.5 * sin(pi * i / 8)) for i in range(16)]), (94, [(8.5 * cos(pi * i / 8), 9.5 * sin(pi * i / 8)) for i in range(16)])]) | rot(0, 90, 0)
 _pommel = revolve([(0.01, -13), (13, -13), (16, -10.5), (25, -8), (28, -4), (28, 4), (25, 8), (16, 10.5), (13, 13), (0.01, 13)], segs=72) | rot(90, 0, 0)
-def sword(m) = m | rot(-1.5, 2.5, 0) | move(-196, -318, 3)
+def sword(m) = m | rot(-1.5, 2.5, 0) | move(-203, -338, 3)
 sword_blade = sword(stl(_blade))
 sword_guard = sword(stl(_guard | move(0, 0, 806)))
 sword_grip = sword(lth(loft([(812, [(14.5 * cos(pi * i / 16), 10.5 * sin(pi * i / 16)) for i in range(32)]), (860, [(15.5 * cos(pi * i / 16), 11.5 * sin(pi * i / 16)) for i in range(32)]), (912, [(12 * cos(pi * i / 16), 9.5 * sin(pi * i / 16)) for i in range(32)])])))
@@ -20,46 +20,68 @@ sword_pommel = sword(stl(_pommel | move(0, 0, 937)))
 sword_inlay = sword(brs(union([box(5, 27.4, 18), box(18, 27.2, 5)]) | move(0, 0, 937)))
 
 # ---------------------------------------------------------------- gloved hand
-# Built palm down with the wrist at the origin and fingers running to -Y, then fused and smoothed by remesh.
-def tip(p, r, e) = sweep([(r * cos(pi * i / 8), r * sin(pi * i / 8)) for i in range(16)], bezier(p, segs=20), scale_end=e)
-def finger(x, l, r) = union([tip([(x, -78, 4), (x * 1.05, -112 - l * 0.2, 12), (x * 1.06, -128 - l * 0.3, -14), (x * 1.0, -120 - l * 0.22, -38 - l * 0.3), (x * 0.95, -106 - l * 0.1, -56 - l * 0.55)], r, 0.82), sphere(r * 1.12, segs=24) | move(x, -92, 5), sphere(r * 0.84, segs=24) | move(x * 0.95, -106 - l * 0.1, -56 - l * 0.55)])
-# s = 1 for the right hand, -1 for the left.
-def palm(s) = union([sphere(1, segs=48) | scale(43, 58, 17) | rot(-4, 0, 0) | move(0, -50, 0), sphere(1, segs=48) | scale(30, 46, 24) | move(0, -8, 0), sphere(1, segs=32) | scale(20, 40, 17) | rot(0, 0, 24 * s) | move(30 * s, -40, -9)])
-def thumb(s) = union([tip([(24 * s, -22, -6), (47 * s, -48, -10), (55 * s, -78, -18), (44 * s, -102, -34)], 12.5, 0.82), sphere(10.4, segs=24) | move(44 * s, -102, -34)])
-def hand(s) = union([palm(s), finger(-31.5 * s, 0, 9.6), finger(-10.5 * s, 13, 10.6), finger(11 * s, 17, 11), finger(32 * s, 9, 10.6), thumb(s)]) | remesh(voxel_size=2.0)
-_cuff = sheet([[(r * cos(2 * pi * i / 48) * 1.05 + 1.2 * sin(8 * pi * i / 48), y, r * 0.98 * sin(2 * pi * i / 48)) for i in range(48)] for (y, r) in [(-10, 34), (0, 39), (12, 47), (32, 53), (60, 58), (66, 59)]], t=2.6, closed=true) | subsurf(levels=1)
-_strap = sheet([[((41 + 0.35 * y) * cos(2 * pi * i / 48), y, (38 + 0.35 * y) * sin(2 * pi * i / 48)) for i in range(48)] for y in [-6, 0, 6]], t=3, closed=true)
-def on_sword(m) = m | rot(22, 0, 9) | move(-174, -240, 1007)
+# Built palm down, wrist at the origin, fingers towards -Y, back of the hand up. s = 1 right, -1 left.
+# Each finger is three tapering bones between joints. a, b, c are how far each bone points below level.
+_disc = [(cos(pi * i / 10), sin(pi * i / 10)) for i in range(20)]
+def bone(x0, y0, z0, x1, y1, z1, r0, r1) = sweep([(r0 * u, r0 * v) for (u, v) in _disc], [(x0, y0, z0), (x0 * 0.5 + x1 * 0.5, y0 * 0.5 + y1 * 0.5, z0 * 0.5 + z1 * 0.5), (x1, y1, z1)], scale_end=r1 / r0)
+def ball(x, y, z, r) = sphere(r, segs=24) | move(x, y, z)
+def ca(a) = cos(a * pi / 180)
+def sa(a) = sin(a * pi / 180)
+# x, d, z = knuckle; l1..l3 = bone lengths; r = knuckle radius; w = sideways drift per mm.
+def finger(x, d, z, l1, l2, l3, r, w, a, b, c) = union([ball(x, 0 - d, z - 1, r * 1.04), bone(x, 0 - d, z - 1, x + w * l1, 0 - d - l1 * ca(a), z - 1 - l1 * sa(a), r * 0.99, r * 0.91), ball(x + w * l1 * 0.5, 0 - d - l1 * 0.5 * ca(a) + 3 * sa(a), z - 1 - l1 * 0.5 * sa(a) - 3 * ca(a), r * 0.90), ball(x + w * l1, 0 - d - l1 * ca(a), z - 1 - l1 * sa(a), r * 0.93), bone(x + w * l1, 0 - d - l1 * ca(a), z - 1 - l1 * sa(a), x + w * (l1 + l2), 0 - d - l1 * ca(a) - l2 * ca(b), z - 1 - l1 * sa(a) - l2 * sa(b), r * 0.91, r * 0.83), ball(x + w * (l1 + l2), 0 - d - l1 * ca(a) - l2 * ca(b), z - 1 - l1 * sa(a) - l2 * sa(b), r * 0.84), bone(x + w * (l1 + l2), 0 - d - l1 * ca(a) - l2 * ca(b), z - 1 - l1 * sa(a) - l2 * sa(b), x + w * (l1 + l2 + l3 * 0.8), 0 - d - l1 * ca(a) - l2 * ca(b) - l3 * 0.8 * ca(c), z - 1 - l1 * sa(a) - l2 * sa(b) - l3 * 0.8 * sa(c), r * 0.83, r * 0.70), ball(x + w * (l1 + l2 + l3 * 0.8), 0 - d - l1 * ca(a) - l2 * ca(b) - l3 * 0.8 * ca(c), z - 1 - l1 * sa(a) - l2 * sa(b) - l3 * 0.8 * sa(c), r * 0.71)])
+# Palm: narrow deep wrist widening to a thin, arched row of knuckles. Row = distance, half width, half depth, height.
+_palm_rows = [(-16, 25, 19, 0), (4, 27, 19, 0), (22, 33, 18.5, 0.5), (44, 39, 17, 1.5), (66, 42, 15, 2), (82, 42, 12.5, 2), (92, 38, 9, 1)]
+def palm(s) = union([loft([(d, [(a * u, h + b * v - 3 * u * u) for (u, v) in _disc]) for (d, a, b, h) in _palm_rows]) | rot(90, 0, 0), sphere(1, segs=32) | scale(15, 31, 15) | rot(8, 0, 32 * s) | move(27 * s, -36, -9), sphere(1, segs=32) | scale(12, 32, 12) | move(-27 * s, -42, -8), sphere(1, segs=24) | scale(9, 20, 6) | move(35 * s, -64, -4)])
+def thumb(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4) = union([ball(x1, y1, z1, 12.5), bone(x1, y1, z1, x2, y2, z2, 12.5, 10.8), ball(x2, y2, z2, 11.6), bone(x2, y2, z2, x3, y3, z3, 10.8, 9.2), ball(x3, y3, z3, 10.2), bone(x3, y3, z3, x4, y4, z4, 9.4, 7.4), ball(x4, y4, z4, 7.5)])
+# Right hand: draped over the pommel, each finger curled a little more than the last.
+_right = union([palm(1), finger(31, 86, 1, 42, 26, 23, 10.6, 0.02, 20, 76, 116), finger(10.3, 91, 3.5, 46, 30, 24, 10.9, 0.0, 27, 86, 124), finger(-10.5, 87, 2.5, 43, 28, 23, 10.4, -0.02, 33, 93, 131), finger(-29.5, 78, -1, 34, 22, 20, 9.2, -0.05, 38, 99, 138), thumb(23, -20, -9, 41, -50, -18, 47, -79, -31, 42, -101, -45)]) | remesh(voxel_size=1.5)
+# Left hand: a fist closed round the shield's grip strap, thumb laid across the fingers.
+_left = union([palm(-1), finger(-31, 86, 1, 42, 26, 23, 10.6, 0, 66, 163, 250), finger(-10.3, 91, 3.5, 46, 30, 24, 10.9, 0, 70, 166, 252), finger(10.5, 87, 2.5, 43, 28, 23, 10.4, 0, 73, 168, 254), finger(29.5, 78, -1, 34, 22, 20, 9.2, 0, 76, 170, 256), thumb(-23, -20, -10, -39, -46, -30, -31, -72, -54, -10, -86, -60)]) | remesh(voxel_size=1.5)
+# Three lines of raised stitching down the back of a glove.
+_points = union([sweep([(1.1 * u, 1.1 * v) for (u, v) in _disc], [(x * (0.8 + 0.2 * d / 70), 0 - d, 0.55 + (d - 16) * 0.028 + (18.7 - 0.0009 * d * d) * sqrt(1 - x * x / 1500) - 3 * x * x / 1500) for d in [18, 26, 34, 42, 50, 58, 66]]) for x in [-17, 0, 17]])
+# Cuff: snug and oval at the wrist, flaring to swallow the end of the mail sleeve. q flattens it.
+_cuff = sheet([[(r * cos(2 * pi * i / 48) * 1.05 + 1.2 * sin(8 * pi * i / 48), y, r * q * sin(2 * pi * i / 48)) for i in range(48)] for (y, r, q) in [(-13, 27.5, 0.78), (-2, 30, 0.80), (9, 37, 0.88), (22, 49, 0.96), (40, 55, 0.98), (60, 58, 0.98), (66, 59, 0.98)]], t=2.6, closed=true) | subsurf(levels=1)
+_strap = sheet([[((31.8 + 0.1 * y) * 1.05 * cos(2 * pi * i / 48), y - 6, (25.8 + 0.1 * y) * sin(2 * pi * i / 48)) for i in range(48)] for y in [-5, 0, 5]], t=2.6, closed=true)
+def on_sword(m) = m | rot(22, 0, 9) | move(-174, -240, 1011)
 # Cuffs follow the forearms, over the ends of the mail sleeves.
 def on_wrist_r(m) = m | rot(33, 0, 19.9) | move(-174, -240, 1014)
-def on_wrist_l(m) = m | rot(36.3, 0, -9.4) | move(228, -181, 1015)
-hand_right = on_sword(glv(hand(1)))
+hand_right = on_sword(glv(_right))
+stitching_right = on_sword(lth(_points))
 cuff_right = on_wrist_r(glv(_cuff))
 strap_right = on_wrist_r(lth(_strap))
-def on_shield(m) = m | rot(30, 60, 0) | move(228, -180, 1012)
-hand_left = on_shield(glv(hand(-1)))
-cuff_left = on_wrist_l(glv(_cuff))
+# Back of the left hand to the board, fingers along the forearm, thumb up.
+def on_shield(m) = m | rot(110.6, 82.2, 72.5) | move(137.7, -207.1, 1134.6)
+hand_left = on_shield(glv(_left))
+cuff_left = on_shield(glv(_cuff))
+strap_left = on_shield(lth(_strap))
 
 # ---------------------------------------------------------------- heater shield on the left arm
 # v runs from the top edge to the point. The board is bowed round the body.
 def shieldgrid(g, t) = sheet([[(u * w, 0 - g + 62 * pow(u * w / 285, 2) - 10 * sin(pi * clamp((360 - z) / 720, 0, 1)), z - 12 * u * u * clamp((z - 250) / 110, 0, 1)) for u in [-1, -0.97, -0.88, -0.72, -0.54, -0.36, -0.18, 0, 0.18, 0.36, 0.54, 0.72, 0.88, 0.97, 1]] for (z, w) in [(360, 268), (354, 278), (330, 283), (285, 285), (230, 285), (170, 283), (105, 277), (40, 267), (-25, 251), (-90, 229), (-155, 201), (-215, 168), (-270, 130), (-315, 91), (-345, 57), (-364, 27), (-372, 8)]], t=t) | subsurf(levels=1)
-def place(m) = m | rot(7, 0, 0) | rot(0, 0, 38) | move(345, -205, 935)
+def place(m) = m | rot(3, 0, 0) | rot(0, 0, 50) | move(250.7, -147.8, 956.6)
 shield_board = place(shieldgrid(0, 13) | mat("paint_white", color=(0.80, 0.76, 0.66), roughness=0.6))
 _cross = union([extrude2d([(44, 0), (40, 120), (62, 380), (-62, 380), (-40, 120), (-44, 0), (-40, -150), (-48, -390), (48, -390), (40, -150)], 0, 200), extrude2d([(0, 132), (120, 128), (310, 150), (310, 26), (120, 48), (0, 44), (-120, 48), (-310, 26), (-310, 150), (-120, 128)], -1, 201)]) | rot(90, 0, 0) | move(0, 80, 0)
 shield_cross = place(shieldgrid(1.1, 12.7) | intersect(_cross) | mat("paint_red", color=(0.42, 0.03, 0.03), roughness=0.6))
 _edge = [(268, 360), (150, 366), (0, 366), (-150, 366), (-268, 360), (-279, 350), (-284, 325), (-286, 285), (-286, 230), (-284, 170), (-278, 105), (-268, 40), (-252, -25), (-230, -90), (-202, -155), (-169, -215), (-131, -270), (-92, -315), (-58, -345), (-28, -365), (0, -374), (28, -365), (58, -345), (92, -315), (131, -270), (169, -215), (202, -155), (230, -90), (252, -25), (268, 40), (278, 105), (284, 170), (286, 230), (286, 285), (284, 325), (279, 350)]
 shield_rim = place(lth(sweep([(4.5 * cos(pi * i / 6), 9 * sin(pi * i / 6)) for i in range(12)], [(x, 62 * pow(x / 285, 2) - 10 * sin(pi * clamp((360 - z) / 720, 0, 1)), z - 12 * pow(x / 285, 2) * clamp((z - 250) / 110, 0, 1)) for (x, z) in _edge], closed=true)))
-_nails = [(-150, 90), (-60, 90), (60, 90), (150, 90), (-120, -20), (-50, -20), (50, -20), (120, -20)]
+# Each nail holds one end of a strap on the inside.
+_nails = [(35, 272), (57, 272), (35, 122), (57, 122), (-215, 248), (-197, 248), (-215, 102), (-197, 102)]
 shield_nails = place(brs(union([sphere(6.5, segs=20) | scale(1, 0.5, 1) | move(x, -7.5 + 62 * pow(x / 285, 2) - 10 * sin(pi * (360 - z) / 720), z) for (x, z) in _nails])))
-shield_straps = place(lth(union([sheet([[(x + 14 * k, 8 + 62 * pow(x / 285, 2) - 10 + 62 * sin(pi * i / 16), 100 - 130 * i / 16) for k in range(3)] for i in range(17)], t=4) for x in [-60, 90]])))
+# Enarmes: a broad strap round the forearm and a grip strap through the fist.
+def enarme(x, w, z0, h, y0, y1) = sheet([[(x + w * k, y0 + (y1 - y0) * pow(sin(pi * i / 24), 0.65), z0 + h * cos(pi * i / 24)) for k in [-1, 0, 1]] for i in range(25)], t=4) | subsurf(levels=1)
+shield_straps = place(lth(union([enarme(46, 17, 197, 78, 1, 134), enarme(-206, 11, 175, 76, 27, 86)])))
 
-# ---------------------------------------------------------------- scabbard on the left hip
+# ---------------------------------------------------------------- scabbard at the left side
 def scabsec(a, b) = [(a * cos(pi * i / 16), b * sin(pi * i / 16)) for i in range(32)]
-def hang(m) = m | rot(-15.5, -4.5, 0) | rot(0, 0, 0) | move(222, -46, 1050)
+# Turned so its flat lies against the hip, hanging down the outside of the left leg and a little back.
+def hang(m) = m | rot(0, 0, 90) | rot(4.67, -12.16, 0) | move(203, -4, 1056)
 scabbard = hang(lth(loft([(-770, scabsec(12, 6)), (-740, scabsec(17, 8)), (-500, scabsec(24, 9.5)), (0, scabsec(31, 11))])))
-frog_upper = lth(sheet([[(200 + 47 * cos(pi * i / 24), -45 + 19 * sin(pi * i / 24), 1012 + 12 * j + 10 * cos(pi * i / 24)) for i in range(48)] for j in range(3)], t=3.4, closed=true) | subsurf(levels=1))
-frog_lower = lth(sheet([[(174 + 72 * i / 10 + 0.4 * j, -58 + 36 * i / 10 - 24 * sin(pi * i / 10), 1052 - 178 * i / 10 + 11 * j) for j in [0, 1, 2]] for i in range(11)], t=3.2) | subsurf(levels=1))
-scabbard_locket = hang(brs(union([loft([(-60, scabsec(32.2, 12.2)), (1, scabsec(33, 12.8))]), loft([(-214, scabsec(30.4, 11.8)), (-190, scabsec(30.8, 12))])])))
+# Two hangers from the belt: a short one to the mouth, a long one to the back edge lower down.
+def wrap(z) = sheet([[((33.5 + 0.007 * z) * cos(pi * i / 24), (13.6 + 0.0015 * z) * sin(pi * i / 24), z + 11 * j) for i in range(48)] for j in range(3)], t=3, closed=true) | subsurf(levels=1)
+hanger_wraps = hang(lth(union([wrap(-46), wrap(-196)])))
+hanger_front = lth(sheet([[(174 + 41 * i / 6 + 5 * sin(pi * i / 6), -12 + 3 * i / 6 + 11 * j, 1088 - 52 * i / 6) for j in [-1, 0, 1]] for i in range(7)], t=3.4) | subsurf(levels=1))
+hanger_back = lth(sheet([[(146 + 86 * i / 10 + 20 * sin(pi * i / 10), 84 - 22 * i / 10 + 14 * sin(pi * i / 10) - 5 * j, 1084 - 200 * i / 10 + 9 * j) for j in [-1, 0, 1]] for i in range(11)], t=3.4) | subsurf(levels=1))
+scabbard_locket = hang(brs(union([loft([(-24, scabsec(32.4, 12.4)), (1, scabsec(33, 12.8))])])))
 scabbard_chape = hang(brs(union([loft([(-782, scabsec(9, 6)), (-765, scabsec(16, 8)), (-690, scabsec(20.4, 9.6))]), sphere(8, segs=24) | move(0, 0, -786)])))
 scabbard_mouth = hang(cyl(1, 1.2, segs=32) | scale(28, 9, 1) | move(0, 0, 1.2) | mat("dark", color=(0.01, 0.01, 0.01), roughness=1))
 

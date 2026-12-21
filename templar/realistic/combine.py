@@ -1,5 +1,5 @@
 """Join the five Sculta exports into one GLB. Repeated mail rows and rivets stay
-shared meshes, so 14,700-odd rings do not balloon the file. Usage: combine.py OUT IN..."""
+shared meshes, so 14,170 rings do not balloon the file. Usage: combine.py OUT IN..."""
 import sys, bpy
 bpy.ops.wm.read_factory_settings(use_empty=True)
 for g in sys.argv[2:]:
