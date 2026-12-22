@@ -3,7 +3,7 @@ units("cm")
 def hair(m) = m | mat("hair", color=(0.17, 0.17, 0.18), roughness=0.55) | smooth(50)
 # Hair lives on a stretched ball round the skull: middle (0, -0.15, 168), half sizes 8.7 x 10.85 x 12.2
 # cap: starts at the hairline (high at the forehead, down behind the ears) and closes at the crown
-cap = hair(sheet([[(8.8 * cos(e) * sin(a), -0.15 - 10.95 * cos(e) * cos(a), 168 + 12.45 * sin(e)) for (a, e) in [(a, (e0 + (89.6 - e0) * k / 11) * pi / 180) for (a, e0) in [(2 * pi * i / 44, 31 - 73 * pow(min(i, 44 - i) / 22, 1.35)) for i in range(44)]]] for k in range(12)], t=0.12, closed=true) | subsurf(1))
+cap = hair(sheet([[(8.8 * cos(e) * sin(a), -0.15 - 10.95 * cos(e) * cos(a), 168 + 12.45 * sin(e)) for (a, e) in [(a, (e0 + (89.6 - e0) * k / 11) * pi / 180) for (a, e0) in [(2 * pi * i / 44, 31 + 5 * clamp(1.5 - min(i, 44 - i) / 4, 0, 1) - 73 * pow(min(i, 44 - i) / 22, 1.35)) for i in range(44)]]] for k in range(12)], t=0.12, closed=true) | subsurf(1))
 
 # one solid lock, 1 long and 1 half-wide: a leaf with a soft ridge. Every strand is this leaf, scaled and bent along a curve.
 _leaf = loft([(s, [(f * c, f * v) for (c, v) in [(1, 0), (0.62, 0.55), (0, 1), (-0.62, 0.55), (-1, 0), (-0.62, -0.55), (0, -1), (0.62, -0.55)]]) for (s, f) in [(0, 0.55), (0.08, 0.76), (0.2, 0.94), (0.34, 1), (0.48, 0.9), (0.62, 0.72), (0.76, 0.49), (0.88, 0.26), (0.96, 0.10), (1, 0.025)]])

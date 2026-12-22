@@ -1,26 +1,50 @@
-# Wandering ronin - 02 drawn lines of the face: mouth, nose shadow, scar, frown, stubble
-# Every line is given as x and height on the face; the depth comes from the same curves as the face itself.
+# Wandering ronin - 02 drawn lines of the face: lids, mouth, shadows, scar, frown, stubble. Needs part 01.
+# Each line is a clean outline in the front view, pressed onto the finished face.
 units("cm")
-def ink(m) = m | mat("ink", color=(0.055, 0.045, 0.045), roughness=0.8) | smooth(60)
-def scar(m) = m | mat("scar", color=(0.62, 0.34, 0.28), roughness=0.7) | smooth(60)
-def shade(m) = m | mat("shade", color=(0.66, 0.46, 0.36), roughness=0.8) | smooth(60)
-# ribbon on the face. Row = x, z, half height, how far nose or lips stand out there
-def onface(q, t) = sheet([[(x, 0.3 + 0.5 * u * u - n - (10.02 - 0.25 * u - 0.25 * u * u) * pow(1 - pow(abs(x) / (7.62 - 0.4 * u - 1.75 * u * u), 2 / (0.92 + 0.08 * u + 0.24 * u * u)), (0.92 + 0.08 * u + 0.24 * u * u) / 2), z + h * e) for e in [-1, 0, 1]] for (x, z, h, n, u) in [(x, z, h, n, clamp((166.1 - z) / 10.65, 0, 1)) for (x, z, h, n) in q]], t=t) | subsurf(1)
+load_scene("out/parts/01.glb")
+def front(q) = union([extrude2d(p, 3, 16) | rot(90, 0, 0) for p in q])
+def drawn(q, d) = face | move(0, 0 - d, 0) | intersect(front(q))
+def paint(m, n, c) = m | mat(n, color=c, roughness=0.8) | smooth(80)
+# outlines are closed curves through control points (x, z, 0); a point given three times is a sharp tip. both() draws left and right.
+def ring(q, s) = [[(s * x + 0.0013 * s + 0.0007, z + 0.0019) for (x, z, k) in nurbs(p, segs=26)] for p in q]
+def both(q) = ring(q, 1) + ring(q, -1)
+def ink(m) = paint(m, "ink", (0.055, 0.045, 0.045))
+def brown(m) = paint(m, "line", (0.45, 0.29, 0.23))
+def shade(m) = paint(m, "face_shade", (0.72, 0.50, 0.40))
+def scar(m) = paint(m, "scar", (0.72, 0.41, 0.35))
 
-mouth = ink(onface([(-2.75, 158.72, 0.01, -0.15), (-2.3, 158.92, 0.05, -0.05), (-1.4, 159.05, 0.05, 0.30), (0, 159.02, 0.055, 0.42), (1.4, 159.05, 0.05, 0.30), (2.3, 158.92, 0.05, -0.05), (2.75, 158.72, 0.01, -0.15)], 0.24))
-under_lip = shade(onface([(-0.9, 157.62, 0.01, 0.38), (0, 157.52, 0.05, 0.46), (0.9, 157.62, 0.01, 0.38)], 0.12))
-nose_shadow = shade(onface([(-1.5, 161.0, 0.02, 0.95), (-0.75, 160.78, 0.10, 1.12), (0, 160.72, 0.07, 1.12), (0.75, 160.78, 0.10, 1.12), (1.5, 161.0, 0.02, 0.95)], 0.2))
+mouth = ink(drawn(ring([
+  [(-2.35, 158.93, 0), (-1.6, 159.19, 0), (-0.6, 159.24, 0), (0, 159.19, 0), (0.6, 159.24, 0), (1.6, 159.19, 0), (2.35, 158.93, 0), (2.35, 158.93, 0), (2.35, 158.93, 0), (1.6, 159.05, 0), (0.6, 159.09, 0), (0, 159.05, 0), (-0.6, 159.09, 0), (-1.6, 159.05, 0), (-2.35, 158.93, 0)]], 1), 0.05))
+under_lip = shade(drawn(ring([
+  [(-1.15, 158.08, 0), (-0.5, 158.14, 0), (0.5, 158.14, 0), (1.15, 158.08, 0), (1.15, 158.08, 0), (1.15, 158.08, 0), (0.5, 157.82, 0), (-0.5, 157.82, 0), (-1.15, 158.08, 0)]], 1), 0.04))
+nose_shadow = shade(drawn([[(-1.25, 161.35), (-0.75, 161.42), (-0.35, 161.25), (0, 161.18), (0.35, 161.25), (0.75, 161.42), (1.25, 161.35), (0.8, 160.98), (0.35, 160.72), (-0.35, 160.72), (-0.8, 160.98)]], 0.05))
+nostrils = ink(drawn(both([
+  [(0.38, 161.2, 0), (0.7, 161.41, 0), (1.02, 161.24, 0), (1.02, 161.24, 0), (1.02, 161.24, 0), (0.7, 161.27, 0), (0.38, 161.2, 0)]]), 0.08))
+# lower lid, fold above the eye
+lower_lids = brown(drawn(both([
+  [(2.3, 165.5, 0), (3.4, 165.45, 0), (4.6, 165.65, 0), (5.35, 166.15, 0), (5.35, 166.15, 0), (5.35, 166.15, 0), (4.6, 165.55, 0), (3.4, 165.35, 0), (2.3, 165.5, 0)]]), 0.05))
+folds = shade(drawn(both([
+  [(3.1, 167.22, 0), (4.4, 167.47, 0), (5.5, 167.2, 0), (5.5, 167.2, 0), (5.5, 167.2, 0), (4.4, 167.37, 0), (3.1, 167.22, 0)]]), 0.04))
+# frown between the brows
+frown = shade(drawn(both([
+  [(0.55, 167.3, 0), (0.62, 168.15, 0), (1.02, 169.13, 0), (1.02, 169.13, 0), (1.02, 169.13, 0), (0.62, 168.05, 0), (0.55, 167.3, 0)],
+  [(1.45, 168.3, 0), (1.75, 169.05, 0), (2.4, 169.9, 0), (2.4, 169.9, 0), (2.4, 169.9, 0), (1.75, 168.95, 0), (1.45, 168.3, 0)]]), 0.04))
 # scar over the bridge of the nose, with two short cuts beside it
-scars = scar(union([
-  onface([(-3.0, 163.75, 0.01, 0.10), (-2.0, 164.35, 0.07, 0.08), (-1.1, 164.95, 0.09, 0.55), (-0.4, 165.25, 0.10, 1.20), (0.4, 165.22, 0.10, 1.20), (1.1, 164.92, 0.09, 0.55), (2.2, 164.62, 0.08, 0.08), (3.4, 164.35, 0.07, 0.10), (4.7, 163.95, 0.01, 0.16)], 0.24),
-  onface([(1.5, 164.0, 0.01, 0.12), (2.6, 163.8, 0.05, 0.10), (3.6, 163.4, 0.01, 0.14)], 0.22),
-  onface([(-2.6, 164.75, 0.01, 0.02), (-3.6, 164.35, 0.05, 0.05), (-4.5, 163.85, 0.01, 0.18)], 0.22)]))
-# frown lines above the nose
-frown = scar(union([tube([(s * 0.75, -10.78, 168.9), (s * 0.95, -10.80, 169.5), (s * 1.4, -10.70, 170.5)], r=0.05) for s in [1, -1]]))
+scars = scar(drawn(ring([
+  [(-3.3, 163.65, 0), (-2.2, 164.3, 0), (-1, 164.82, 0), (0, 164.98, 0), (1, 164.76, 0), (2.4, 164.3, 0), (4.3, 163.75, 0), (4.3, 163.75, 0), (4.3, 163.75, 0), (2.4, 164.1, 0), (1, 164.56, 0), (0, 164.78, 0), (-1, 164.62, 0), (-2.2, 164.1, 0), (-3.3, 163.65, 0)],
+  [(1.6, 163.7, 0), (2.6, 163.56, 0), (3.7, 163.05, 0), (3.7, 163.05, 0), (3.7, 163.05, 0), (2.6, 163.44, 0), (1.6, 163.7, 0)],
+  [(-2.9, 164.6, 0), (-3.8, 164.26, 0), (-4.6, 163.7, 0), (-4.6, 163.7, 0), (-4.6, 163.7, 0), (-3.8, 164.14, 0), (-2.9, 164.6, 0)]], 1), 0.05))
 
-# stubble: short strokes on the upper lip, chin and jaw. Row = x, height, how far the skin stands out
-def beard(x, z, n, u, tilt) = cyl(0.042, 0.27, segs=6) | rot(0, tilt, 0) | move(x, 0.3 + 0.5 * u * u - n - (10.02 - 0.25 * u - 0.25 * u * u) * pow(1 - pow(abs(x) / (7.62 - 0.4 * u - 1.75 * u * u), 2 / (0.92 + 0.08 * u + 0.24 * u * u)), (0.92 + 0.08 * u + 0.24 * u * u) / 2), z)
-_lip = [(-2.5 + 5 * rand(i, 1), 159.85 + 0.55 * rand(i, 2), 0.62) for i in range(16)]
-_chin = [(-2.6 + 5.2 * rand(i, 3), 155.5 + 1.7 * rand(i, 4), 0.72) for i in range(34)]
-_jaw = [((2.7 + 3.3 * rand(i, 5)) * (1 - 2 * (i % 2)), 156.0 + 2.5 * rand(i, 6) + 1.1 * 3.3 * rand(i, 5), 0 - 0.02) for i in range(64)]
-stubble = shade(union([beard(x, z, n * pow(2.718, 0 - pow(abs(x) / 2.0, 2.8)) - 0.3 * clamp((abs(x) - 3) / 1.5, 0, 1) * clamp((161.5 - z) / 2, 0, 1), clamp((166.1 - z) / 10.65, 0, 1), 7 * x) for (x, z, n) in _lip + _chin + _jaw]))
+# stubble: short tapered strokes, thick along the jaw, thin on the upper lip. Row = x, height, lean
+def zone(x) = 155.35 + 0.085 * x * x
+_beard = [(x, zone(x) + 0.35 + 1.75 * rand(i, 2) * rand(i, 7), 0.02 * x) for (i, x) in [(i, 5.5 * (2 * rand(i, 1) - 1)) for i in range(120)]] + [(x, 159.72 + 0.55 * rand(i, 4), 0.05 * x) for (i, x) in [(i, 2.3 * (2 * rand(i, 3) - 1)) for i in range(20)]]
+stubble = paint(face | move(0, 0 - 0.03, 0) | intersect(front([[(x - 0.028, z + 0.16), (x + 0.028, z + 0.16), (x + t + 0.006, z - 0.24), (x + t - 0.006, z - 0.24)] for (x, z, t) in _beard])), "stubble", (0.42, 0.31, 0.26))
+del("face")
+del("lashes")
+del("brows")
+del("eyewhites")
+del("irises")
+del("iris_rims")
+del("pupils")
+del("glints")
+del("eye_wall")

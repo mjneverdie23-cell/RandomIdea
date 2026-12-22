@@ -16,28 +16,50 @@ def tag(q) = sheet([[(x, y + 0.5 * e, z + w * e) for e in [-1, 0, 1]] for (x, y,
 _tags = union([tag([(-22.6, 3.0, 32.0, 0.35), (-23.8, 2.8, 30.6, 0.7), (-24.6, 2.6, 28.6, 0.15)]), tag([(-9.4, 3.0, 32.0, 0.35), (-8.0, 2.8, 30.4, 0.75), (-7.2, 2.6, 28.2, 0.15)])])
 gaiter_tags = cloth(union([_tags, _tags | mirror(x, union=false)]))
 
-# ---- right foot in its own frame: ankle over (0, 0), toes towards -y, +x = big-toe side
+# ---- right foot in its own frame: ankle over (0, 0), toes towards -y, +x = big-toe side. Built like the hand: body, bones, pads.
 _o = [(cos(pi * i / 14), sin(pi * i / 14)) for i in range(28)]
-_foot = loft([(s, [(x0 + w * c * pow(abs(c) + 0.001, 0 - 0.2), 1.5 + (top - 1.5) * (0.5 + 0.5 * v)) for (c, v) in _o]) for (s, x0, w, top) in [(-8.0, 0, 1.0, 5.2), (-7.4, 0, 2.3, 7.4), (-6, 0, 3.0, 9.0), (-3.5, 0, 3.4, 10.4), (0, 0, 3.6, 11.4), (3, 0.1, 3.6, 10.2), (5.5, 0.2, 3.7, 8.4), (8, 0.2, 4.0, 6.8), (10.5, 0.15, 4.4, 5.5), (12.8, 0.0, 4.6, 4.6), (14.2, -0.1, 4.5, 4.0), (15.2, -0.1, 4.1, 3.4)]]) | rot(90, 0, 0)
-_ankle = cyl(3.9, 9, segs=36) | scale(0.95, 1.1, 1) | move(0, 0.4, 11.5)
-_bones = union([sphere(1.5, segs=20) | move(s * 3.0, 0.8, 9.6 + 0.4 * s) for s in [1, -1]])
-_toe = loft([(s, [(f * c, f * v) for (c, v) in _o]) for (s, f) in [(0, 0.9), (0.3, 0.92), (0.52, 0.86), (0.7, 1.0), (0.85, 0.94), (0.95, 0.66), (1, 0.2)]])
-def toe(x, l, r, s) = _toe | scale(r, r * 0.92, 1) | deform("curve", path=bezier([(x * 0.93, 0 - s, 3.0), (x, 0 - s - l * 0.4, 3.5), (x * 1.02, 0 - s - l * 0.75, 2.9), (x * 1.02, 0 - s - l, 1.5 + 0.8 * r)], segs=8), axis=z)
-_flesh = union([_foot, _ankle, _bones, toe(2.9, 5.0, 1.55, 13.0), toe(0.55, 4.6, 1.05, 13.2), toe(-1.25, 4.1, 1.0, 12.9), toe(-2.85, 3.6, 0.95, 12.3), toe(-4.15, 3.2, 0.9, 11.4)]) | remesh(0.36) | subsurf(1)
+# sections from heel to toe roots. Row = place along the foot, middle, half width, top, how far the ridge of the instep leans inwards
+_foot = loft([(s, [(x0 + w * c * pow(abs(c) + 0.001, 0 - 0.18) + r * clamp(v, 0, 1), 1.65 + (top - 1.65) * (0.5 + 0.5 * v * pow(abs(v) + 0.001, 0 - 0.10 * clamp(0 - v * 1000, 0, 1)))) for (c, v) in _o]) for (s, x0, w, top, r) in
+  [(-7.6, 0, 1.7, 4.6, 0), (-7.2, 0, 2.5, 6.4, 0), (-6.2, 0, 2.95, 8.2, 0), (-4.4, 0, 3.1, 9.6, 0), (-1.5, 0, 3.2, 11.0, 0), (1.5, 0.1, 3.25, 10.7, 0.2), (4.0, 0.2, 3.4, 9.3, 0.5), (6.5, 0.2, 3.7, 7.7, 0.7), (9.0, 0.1, 4.15, 6.2, 0.8), (11.2, 0.0, 4.55, 5.1, 0.7), (12.8, -0.05, 4.6, 4.4, 0.5), (13.8, -0.1, 4.2, 3.8, 0.3)]]) | rot(90, 0, 0)
+_ankle = loft([(z, [(w * c, d * v + y) for (c, v) in _o]) for (z, w, d, y) in [(6.5, 2.9, 3.6, 1.2), (9.5, 3.15, 3.8, 0.9), (12, 3.1, 3.7, 0.6), (15.5, 3.4, 4.0, 0.4)]])
+_heel_bones = union([sphere(1, segs=20) | scale(0.85, 1.35, 1.5) | move(2.75, 0.4, 10.2), sphere(1, segs=20) | scale(0.85, 1.3, 1.5) | move(-2.75, 0.9, 9.4), sphere(1, segs=24) | scale(1.5, 2.0, 1.5) | move(3.1, -11.4, 3.2), sphere(1, segs=24) | scale(1.2, 1.9, 1.2) | move(-3.6, -10.0, 2.9),
+  sweep([(1.5 * c, 1.3 * v) for (c, v) in _o], bezier([(0, 2.9, 14.0), (0, 3.3, 11.0), (0, 5.0, 7.0)], segs=8), scale_end=1.2)])
+# toe bone, 1 long and 1 half-wide, pointing to -y after tilting; soft pad below
+def bone(q) = loft([(0 - s, [(f * c * pow(abs(c) + 0.001, 0 - 0.15), f * v * pow(abs(v) + 0.001, 0 - 0.10) + p * clamp(v, 0, 1)) for (c, v) in _o]) for (s, f, p) in q])
+_root = bone([(-0.1, 0.85, 0), (0.1, 0.95, 0), (0.5, 0.88, 0), (0.85, 0.97, 0), (1.06, 0.85, 0)])
+_tip = bone([(-0.08, 0.85, 0), (0.08, 0.98, 0), (0.35, 0.98, 0.10), (0.6, 0.98, 0.16), (0.8, 0.84, 0.12), (0.93, 0.56, 0.05), (1.0, 0.18, 0)])
+# Row = root x, y, z; two lengths; half width, half height; tilts (90 = level, less = pointing down); sideways lean
+_t = [(2.75, -12.3, 3.45, 2.5, 3.5, 1.52, 1.12, 84, 80, 4), (0.42, -12.9, 3.75, 2.3, 2.4, 0.98, 0.90, 84, 58, 1), (-1.42, -12.5, 3.65, 2.1, 2.25, 0.95, 0.88, 80, 56, -1), (-3.05, -11.7, 3.45, 1.9, 2.1, 0.90, 0.84, 76, 55, -3), (-4.40, -10.6, 3.15, 1.6, 1.95, 0.84, 0.80, 72, 56, -7)]
+_k = pi / 180
+def roots(m) = union([m | scale(w, h, a) | rot(0 - p, 0, 0) | rot(0, 0, 0 - s) | move(x, y, z) for (x, y, z, a, b, w, h, p, q, s) in _t])
+def tips(m) = union([m | scale(w, h, b) | rot(0 - q, 0, 0) | move(0, 0 - a * sin(p * _k), 0 - a * cos(p * _k)) | rot(0, 0, 0 - s) | move(x, y, z) for (x, y, z, a, b, w, h, p, q, s) in _t])
+_flesh = union([_foot, _ankle, _heel_bones, roots(_root), tips(_tip)]) | remesh(0.38) | subsurf(1)
+_nails = tips(sphere(1, segs=20) | scale(0.66, 0.22, 0.24) | move(0, -0.88, -0.66))
 def set(m) = m | rot(0, 0, -15) | move(-17.9, 5.4, 0)
+def nail(m) = m | mat("nail", color=(0.93, 0.70, 0.60), roughness=0.4) | smooth(80)
 foot_r = skin(set(_flesh))
 foot_l = skin(set(_flesh) | mirror(x, union=false))
-# sandal: woven sole with a rope rim
-_out = [(0, 9.2), (-2.2, 8.8), (-3.6, 7.2), (-4.2, 4.6), (-4.1, 1.4), (-4.2, -2.4), (-4.7, -6.4), (-5.4, -10.4), (-5.6, -13.4), (-4.8, -16.2), (-2.6, -18.2), (0.6, -19.4), (3.2, -19.3), (4.8, -17.8), (5.3, -14.8), (5.0, -10.8), (4.4, -6.4), (4.0, -2.4), (4.0, 1.4), (4.1, 4.6), (3.6, 7.2), (2.2, 8.8)]
-_sole = extrude2d(_out, 0.2, 1.7) | cut(union([box(14, 0.22, 0.5, at=(0, 8 - 0.9 * i, 1.72)) for i in range(31)]))
-_rim = union([sweep([(0.5 * cos(pi * i / 5), 0.5 * sin(pi * i / 5)) for i in range(10)], [(1.03 * x, 1.02 * y, z) for (x, y) in _out], closed=true) for z in [0.55, 1.35]])
+toenails_r = nail(set(_nails))
+toenails_l = nail(set(_nails) | mirror(x, union=false))
+
+# ---- straw sandal: thick woven sole with a rope rim; outline smoothed through its control points
+_out = [(x, y) for (x, y, z) in nurbs([(0, 9.0, 0), (-2.6, 9.0, 0), (-4.1, 6.8, 0), (-4.1, 2.4, 0), (-4.2, -3.0, 0), (-5.2, -8.4, 0), (-6.1, -12.6, 0), (-5.4, -16.6, 0), (-1.8, -19.2, 0), (2.4, -20.6, 0), (5.4, -19.2, 0), (5.6, -14.6, 0), (4.9, -8.4, 0), (4.0, -3.0, 0), (4.1, 2.4, 0), (4.1, 6.8, 0), (2.6, 9.0, 0), (1.0, 9.0, 0)], segs=70)]
+_sole = extrude2d(_out, 0.2, 1.72) | cut(union([box(14, 0.22, 0.5, at=(0, 8.15 - 0.9 * i, 1.72)) for i in range(32)]))
+_rim = union([sweep([(0.52 * cos(pi * i / 5), 0.52 * sin(pi * i / 5)) for i in range(10)], [(1.03 * x, 1.02 * y, z) for (x, y) in _out], closed=true) for z in [0.55, 1.42]])
 sole_r = straw(set(_sole))
 sole_l = straw(set(_sole) | mirror(x, union=false))
 rim_r = straw(set(_rim))
 rim_l = straw(set(_rim) | mirror(x, union=false))
-_straps = union([sweep([(0.55 * cos(pi * i / 5), 0.42 * sin(pi * i / 5)) for i in range(10)], bezier(p, segs=18)) for p in [
-  [(1.75, -14.6, 2.6), (0.9, -13.4, 5.2), (-2.4, -10.8, 7.0), (-4.7, -7.6, 1.6)], [(1.75, -14.6, 2.6), (2.2, -13.4, 5.4), (4.2, -11.2, 6.6), (4.6, -7.4, 1.6)],
-  [(-4.4, -5.4, 1.6), (-5.0, -4.6, 8.0), (0.4, -5.6, 11.0), (4.1, 0.6, 11.4)], [(4.4, -5.4, 1.6), (5.0, -4.6, 8.0), (-0.4, -5.6, 11.2), (-4.1, 0.6, 11.4)],
-  [(-4.2, -1.0, 1.6), (-3.9, 4.0, 5.0), (-3.4, 7.3, 8.2), (0, 6.6, 8.2)], [(4.2, -1.0, 1.6), (3.9, 4.0, 5.0), (3.4, 7.3, 8.2), (0, 6.6, 8.2)]]] + [torus(1, 0.115, segs=40, rings=8) | scale(4.15, 4.7, 4.2) | move(0, 0.4, z) for z in [11.6, 12.5]])
+# straps lie on the foot: on(s, a) is the point s cm ahead of the ankle and a degrees round the foot (0 inner side, 90 top, 180 outer side)
+_band = [(0.56 * cos(pi * i / 6), 0.44 * sin(pi * i / 6)) for i in range(12)]
+def over(q, h) = [(0.1 + (3.2 + 0.0105 * s * s + h) * cos(a) + 0.07 * s * clamp(sin(a), 0, 1), 0 - s, 1.65 + (9.85 - 0.565 * s + h) * (0.5 + 0.5 * sin(a))) for (s, a) in q]
+_toe_a = [(13.5 - 9.0 * t, (69 + 134 * pow(t, 0.85)) * _k) for t in [i / 22 for i in range(23)]]
+_toe_b = [(13.5 - 8.6 * t, (69 - 92 * pow(t, 0.85)) * _k) for t in [i / 22 for i in range(23)]]
+_top_a = [(5.4 - 2.6 * sin(t * pi / 2), (203 - 128 * t) * _k) for t in [i / 22 for i in range(23)]]
+_top_b = [(5.4 - 2.6 * sin(t * pi / 2), (128 * t - 23) * _k) for t in [i / 22 for i in range(23)]]
+_heel = nurbs([(3.8, -3.8, 1.5), (3.85, -0.5, 4.4), (3.7, 3.4, 8.2), (2.3, 7.0, 10.0), (-2.3, 7.0, 10.0), (-3.7, 3.4, 8.2), (-3.85, -0.5, 4.4), (-3.8, -3.8, 1.5)], segs=40)
+_straps = union([sweep(_band, [(1.62, -14.6, 1.9)] + over(p, 0.42) + [(e * 3.75, -4.3, 1.5)]) for (p, e) in [(_toe_a, -1), (_toe_b, 1)]] + [sweep(_band, [(e * 3.75, -5.3, 1.5)] + over(p, 0.40)) for (p, e) in [(_top_a, -1), (_top_b, 1)]] + [sweep(_band, _heel)]
+  + [sweep(_band, [(3.62 * cos(a), 0.75 + 4.45 * sin(a), z + 0.55 * sin(a) + d * cos(a)) for a in [2 * pi * i / 40 for i in range(40)]], closed=true) for (z, d) in [(10.75, 0.25), (11.45, -0.3)]]
+  + [sphere(0.95, segs=20) | scale(1.15, 0.7, 0.8) | move(0.1, -3.7, 10.3)])
 straps_r = lace(set(_straps))
 straps_l = lace(set(_straps) | mirror(x, union=false))

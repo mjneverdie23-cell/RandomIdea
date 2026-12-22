@@ -5,8 +5,8 @@ This is the detailed sculpt, before retopology.
 
 - `out/ronin.glb`: the whole figure (named parts, plain colours, 1 unit = 1 cm in the scripts)
 - `out/review_*.png`: pictures
-- `01` to `17`: one script for each section of the body and costume
-- `18` to `20`: drawn fold shadows, grime and scars, traced from the sheet and pressed onto the finished surfaces as thin coloured shapes
+- `01`, `03` to `17`, `21`: one script for each section of the body and costume
+- `02`, `18` to `20`: drawn face lines, fold shadows, grime and scars, traced from the sheet and pressed onto the finished surfaces as thin coloured shapes
 - `ronin.sculta`: puts all parts together
 
 Build it:

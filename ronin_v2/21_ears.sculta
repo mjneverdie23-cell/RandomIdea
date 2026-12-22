@@ -1,0 +1,15 @@
+# Wandering ronin - 21 ears: rolled rim, inner fold, bowl, flap and lobe
+units("cm")
+def skin(m) = m | mat("skin", color=(0.98, 0.79, 0.64), roughness=0.62) | smooth(75)
+def cord(p, r, e) = sweep([(r * cos(pi * i / 6), r * sin(pi * i / 6)) for i in range(12)], bezier(p, segs=14), scale_end=e)
+# drawn flat in side view: x = out from the head, y = back, z = up; middle of the ear at 0
+_plate = loft([(x, [(0.25 + k * (1.72 - 0.42 * sin(b)) * cos(b) - 0.15 * sin(b), 0.3 - k * 2.72 * sin(b)) for b in [2 * pi * i / 32 for i in range(32)]]) for (x, k) in [(-0.9, 0.62), (-0.2, 0.86), (0.18, 0.98), (0.34, 0.90)]]) | rot(90, 0, 90)
+_helix = union([cord([(0.35, -0.7, 0.0), (0.7, -1.9, 1.0), (0.75, -1.5, 3.0), (0.7, 0.5, 2.95)], 0.34, 1.0), cord([(0.7, 0.5, 2.95), (0.65, 2.3, 2.8), (0.6, 2.4, 0.6), (0.42, 1.0, -1.6)], 0.34, 0.8)])
+_fold = union([cord([(0.42, 0.55, -1.5), (0.62, 1.25, -0.2), (0.62, 1.1, 0.9), (0.5, 0.6, 1.9)], 0.30, 0.6), cord([(0.58, 1.0, 0.6), (0.6, 0.6, 1.1), (0.5, 0.0, 1.35), (0.4, -0.4, 1.4)], 0.24, 0.6)])
+_flap = sphere(1, segs=20) | scale(0.42, 0.42, 0.62) | move(0.35, -1.0, -0.55)
+_lobe = sphere(1, segs=20) | scale(0.32, 0.72, 0.95) | move(0.2, -0.05, -1.9)
+_bowl = sphere(1, segs=24) | scale(0.75, 0.85, 1.05) | move(0.75, 0.05, -0.3)
+_ear = union([_plate, _helix, _flap, _lobe]) | cut(_bowl) | add(_fold) | remesh(0.13) | subsurf(1)
+def set(m) = m | rot(-8, 0, -22) | move(7.95, 1.1, 164.5)
+ear_l = skin(set(_ear))
+ear_r = skin(set(_ear) | mirror(x, union=false))
