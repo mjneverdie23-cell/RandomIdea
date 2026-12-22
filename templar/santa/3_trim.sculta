@@ -10,7 +10,7 @@ fur_hem = fur(hemrow(0) + hemrow(1))
 def band(n, a, b, r, w, seed) = [sphere(r * (0.85 + 0.3 * rand(k + seed)), segs=14) | move((a + 5 * rand(k + seed + 77)) * cos(2 * pi * (k + 0.5 * (k // n)) / n), (b + 5 * rand(k + seed + 77)) * sin(2 * pi * (k + 0.5 * (k // n)) / n), w * (k // n - 0.5) + 6 * rand(k + seed + 99)) for k in range(2 * n)]
 fur_boots = fur([m | rot(0, 0, h) | move(x, y, 392) for (m, x, y, h) in [(union(band(22, 74, 80, 20, 28, 1)), -128, -20, -9), (union(band(22, 74, 80, 20, 28, 200)), 118, 34, 20)]])
 fur_cuff_right = fur([union(band(20, 57, 57, 19, 30, 400)) | rot(-54.5, 0, 0) | rot(0, 0, -12.7) | move(-316, -212, 1024)])
-fur_cuff_left = fur([union(band(20, 57, 57, 19, 30, 600)) | rot(-82.5, 0, 0) | rot(0, 0, 38.3) | move(157, -183, 1138.4)])
+fur_cuff_left = fur([union(band(20, 57, 57, 19, 30, 600)) | rot(-20, 0, 0) | rot(0, 4, 0) | move(283, -53, 988)])
 fur_collar = fur([union(band(30, 128, 112, 30, 30, 800)) | rot(6, 0, 0) | move(0, -4, 1512)])
 # ---- cape: both front edges from the collar down to the base
 # Straight pieces between the rows of 2_cape: start, end. Tufts are spaced along each piece.

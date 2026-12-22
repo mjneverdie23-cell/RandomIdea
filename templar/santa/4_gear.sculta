@@ -1,4 +1,4 @@
-# Santa Templar - 4 gear: the knight's own great helm and shield, and a Santa hat over the helm.
+# Santa Templar - 4 gear: the knight's own great helm and a Santa hat over it.
 units("mm")
 def m_steel(m) = m | mat("steel", color=(0.66, 0.67, 0.70), metallic=0.8, roughness=0.35)
 def m_brass(m) = m | mat("gold", color=(0.75, 0.5, 0.16), metallic=1.0, roughness=0.35)
@@ -26,14 +26,3 @@ hat = m_red(_cone | subsurf(1) | deform("curve", path=[(0, -12, 1765), (0, -11, 
 def tufts(n, a, b, r, w, seed) = [sphere(r * (0.85 + 0.3 * rand(k + seed)), segs=14) | move((a + 5 * rand(k + seed + 77)) * cos(2 * pi * (k + 0.5 * (k // n)) / n), (b + 5 * rand(k + seed + 77)) * sin(2 * pi * (k + 0.5 * (k // n)) / n), w * (k // n - 0.5) + 6 * rand(k + seed + 99)) for k in range(2 * n)]
 hat_brim = m_white(union(tufts(34, 113, 130, 24, 28, 30)) | remesh(8) | subsurf(1) | decimate(ratio=0.22) | move(0, -12, 1772))
 hat_pompom = m_white(union([sphere(38, segs=24)] + [sphere(13 + 4 * rand(k), segs=12) | move(34 * sqrt(1 - pow(1 - 2 * (k + 0.5) / 60, 2)) * cos(2.4 * k), 34 * sqrt(1 - pow(1 - 2 * (k + 0.5) / 60, 2)) * sin(2.4 * k), 34 * (1 - 2 * (k + 0.5) / 60)) for k in range(60)]) | remesh(6) | subsurf(1) | decimate(ratio=0.22) | move(177, 12, 1806))
-# ---------------------------------------------------------------- shield: the knight's own, a little thicker for printing
-def shieldgrid(g, t) = sheet([[(u * w, 0 - g + 62 * pow(u * w / 285, 2) - 10 * sin(pi * clamp((360 - z) / 720, 0, 1)), z - 12 * u * u * clamp((z - 250) / 110, 0, 1)) for u in [-1, -0.88, -0.7, -0.5, -0.25, 0, 0.25, 0.5, 0.7, 0.88, 1]] for (z, w) in [(360, 268), (330, 283), (285, 285), (230, 285), (170, 283), (105, 277), (40, 267), (-25, 251), (-90, 229), (-155, 201), (-215, 168), (-270, 130), (-315, 91), (-345, 57), (-372, 12)]], t=t)
-def place(m) = m | rot(3, 0, 0) | rot(0, 0, 50) | move(250.7, -147.8, 956.6)
-shield_board = place(shieldgrid(0, 19) | mat("white", color=(0.90, 0.89, 0.86), roughness=0.95))
-_cross = union([extrude2d([(44, 0), (40, 120), (62, 352), (-62, 352), (-40, 120), (-44, 0), (-40, -150), (-36, -352), (36, -352), (40, -150)], 0, 200), extrude2d([(0, 132), (120, 128), (273, 146), (273, 28), (120, 48), (0, 44), (-120, 48), (-273, 28), (-273, 146), (-120, 128)], -1, 201)]) | rot(90, 0, 0) | move(0, 80, 0)
-shield_cross = place(shieldgrid(9, 19) | intersect(_cross) | mat("red", color=(0.62, 0.03, 0.035), roughness=0.85))
-_edge = [(268, 360), (150, 366), (0, 366), (-150, 366), (-268, 360), (-279, 350), (-284, 325), (-286, 285), (-286, 230), (-284, 170), (-278, 105), (-268, 40), (-252, -25), (-230, -90), (-202, -155), (-169, -215), (-131, -270), (-92, -315), (-58, -345), (-28, -365), (0, -374), (28, -365), (58, -345), (92, -315), (131, -270), (169, -215), (202, -155), (230, -90), (252, -25), (268, 40), (278, 105), (284, 170), (286, 230), (286, 285), (284, 325), (279, 350)]
-shield_rim = place(m_brass(sweep([(10 * cos(pi * i / 6), 19 * sin(pi * i / 6)) for i in range(12)], [(x, 62 * pow(x / 285, 2) - 10 * sin(pi * clamp((360 - z) / 720, 0, 1)), z - 12 * pow(x / 285, 2) * clamp((z - 250) / 110, 0, 1)) for (x, z) in _edge], closed=true)))
-# Grip strap through the left fist and a broad one round the forearm, thick enough to print.
-def enarme(x, w, z0, h, y0, y1) = sheet([[(x + w * k, y0 + (y1 - y0) * pow(sin(pi * i / 16), 0.65), z0 + h * cos(pi * i / 16)) for k in [-1, 0, 1]] for i in range(17)], t=12)
-shield_straps = place(union([enarme(46, 20, 197, 82, 1, 146), enarme(-206, 15, 175, 80, 27, 88)]) | mat("black", color=(0.045, 0.04, 0.04), roughness=0.5))
