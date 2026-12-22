@@ -148,7 +148,7 @@ def main():
     # side plates: the shields wrap round the forearms like a gauntlet
     lames(sh, "wrap_l_out", KL, 1, 1.25, .22, ((.10, .42),)); lames(sh, "wrap_l_out", KL, 1, 1.25, .08, ((.36, .70),)); lames(sh, "wrap_l_out", KL, 1, 1.25, -.10, ((.64, .98),)); lames(sh, "wrap_l_in", KL, 0, .62, -.25, ((.50, .74),)); lames(sh, "wrap_l_in", KL, 0, .30, -.30, ((.70, .96),))
     lames(sh, "wrap_r_out", KR, 0, 1.15, .22, ((.08, .40),)); lames(sh, "wrap_r_out", KR, 0, 1.15, .10, ((.34, .68),)); lames(sh, "wrap_r_out", KR, 0, 1.15, -.08, ((.62, .97),))
-    for P, d, n in (([(1209, 37), (1240, 75), (1275, 115), (1303, 150), (1300, 235), (1255, 235), (1228, 160), (1210, 90), (1200, 52)], 17.2, "spike_l"), ([(454, 324), (466, 337), (463, 415), (456, 490), (430, 530), (400, 510), (392, 452), (430, 380)], 19.5, "spike_r")):
+    for P, d, n in (([(1209, 37), (1240, 75), (1275, 115), (1303, 150), (1300, 235), (1255, 235), (1228, 160), (1210, 90), (1200, 52)], 17.05, "spike_l"), ([(454, 324), (466, 337), (463, 415), (456, 490), (430, 530), (400, 510), (392, 452), (430, 380)], 19.5, "spike_r")):
         f = lambda Q, d=d: (np.array([B.at(x, y, d) for x, y in Q]), np.tile(-FW, (len(Q), 1))); sh.plate(n, rows(np.array(P, float), f, 0, 40, rng), .12, .16, .3)
     # places the picture does not show
     import hidden

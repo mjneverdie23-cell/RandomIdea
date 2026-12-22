@@ -44,6 +44,8 @@ python trace.py
 ./build.sh python
 ```
 
+A lighter version, with about 33,000 triangles, is in [`lowpoly`](lowpoly).
+
 ## Limits
 
 - Parts overlap rather than being fused, so 3D printing needs a voxel remesh first.
