@@ -1,4 +1,4 @@
-# Elf warrior, detailed - 04 body: neck, chest, back and bare left arm as one continuous skin; right sleeve, thighs, shorts. Pixels as in 01.
+# Elf warrior, detailed - 04 body: chest, back and bare left arm as one continuous skin; right sleeve, thighs, shorts. Pixels as in 01.
 units("cm")
 def put(m, n, c, r, s) = m | mat(n, color=c, roughness=r) | smooth(s)
 def skin(m) = put(m, "skin", (1, 0.79, 0.72), 0.5, 80)
@@ -6,14 +6,13 @@ def skin(m) = put(m, "skin", (1, 0.79, 0.72), 0.5, 80)
 def ring(v, f, x1, y1, x2, y2, x3, y3, x4, y4, b) = (972 - v, [(0, f), (x1, y1), (x2, y2), (x3, y3), (x4, y4), (0, b), (0 - x4, y4), (0 - x3, y3), (0 - x2, y2), (0 - x1, y1)])
 _trunk = loft([ring(v, f, x1, y1, x2, y2, x3, y3, x4, y4, b) for (v, f, x1, y1, x2, y2, x3, y3, x4, y4, b) in [
   (372, -50, 22, -48, 41, -36, 48, -12, 34, 11, 17), (335, -50, 26, -59, 45, -52, 58, -14, 45, 21, 24), (304, -51, 26, -69, 49, -59, 63, -12, 49, 29, 28), (290, -50, 25, -67, 49, -56, 65, -10, 51, 33, 31), (276, -48, 26, -58, 50, -46, 67, -6, 52, 37, 34),
-  (262, -44, 26, -49, 52, -37, 69, 0, 53, 41, 36.5), (248, -38, 26, -38, 52, -24, 72, 7, 54, 44, 39), (236, -32, 24, -30, 49, -13, 69, 12, 50, 42, 38), (226, -26, 20, -22, 36, -6, 50, 13, 40, 36, 34), (216, -19.6, 14, -16.6, 22, -7, 28, 8, 22, 24, 25), (204, -18.6, 12.6, -15.6, 19, -7, 21, 4, 15, 16, 19), (188, -20.4, 12.4, -16.6, 18.6, -7.4, 20, 4, 14, 15.6, 18.6), (166, -17, 12, -14, 18.4, -6, 19.6, 5, 14, 17, 21), (152, -14, 11, -11, 17, -4, 18, 6, 13, 17, 21)]]) | subsurf(2)
+  (262, -44, 26, -49, 52, -37, 69, 0, 53, 41, 36.5), (248, -38, 26, -38, 52, -24, 72, 7, 54, 44, 39), (236, -32, 24, -30, 49, -13, 69, 12, 50, 42, 38), (226, -26, 20, -22, 36, -6, 50, 13, 40, 36, 34), (217, -14, 10, -11, 16, -4, 20, 8, 16, 20, 21), (210, -8, 5, -7, 8, -2, 9, 6, 7, 13, 14)]]) | subsurf(2)
 # arm ring: middle (x, y), v, half width across, half width front to back
 def limb(q, n) = loft([(972 - v, [(cx + a * cos(2 * pi * i / n), cy + b * sin(2 * pi * i / n)) for i in range(n)]) for (cx, cy, v, a, b) in q])
 _arm = limb([(62, 14, 224, 10, 11), (66, 14, 227, 19, 19), (71, 14, 236, 24.4, 25.6), (74.6, 14.2, 250, 24.6, 29.6), (78, 14.8, 268, 22.6, 31.4), (81, 15.6, 287, 20, 29.8), (83.4, 16.2, 304, 18, 27), (85.4, 16.8, 322, 18, 24.4), (89, 17.6, 340, 18.4, 22), (93.6, 18.4, 356, 18, 20.4), (99, 19, 372, 19, 20.2), (106, 18.6, 390, 21, 21.4), (112, 16, 412, 20.8, 21.2), (118, 12.4, 436, 18.4, 19.8), (125, 8.4, 460, 15.4, 17.8), (131.6, 4.6, 482, 13.4, 15.4), (134, 3.4, 494, 12.4, 14.4)], 16) | subsurf(1)
-# muscles that carry the trunk over into the arm: slope of the shoulder, chest to arm, back to arm; and the two neck cords
+# muscles that carry the trunk over into the arm: slope of the shoulder, chest to arm, back to arm. The neck itself is part of the head (01) and ends under the shoulder strap.
 def egg(x, y, v, a, b, c, rx, ry, rz) = sphere(1, segs=24) | scale(a, b, c) | rot(rx, ry, rz) | move(x, y, 972 - v)
-def cord(q, r, k) = sweep([(r * cos(2 * pi * i / 12), r * sin(2 * pi * i / 12)) for i in range(12)], nurbs([(x, y, 972 - v) for (x, y, v) in q], segs=20), scale_end=k)
-_joints = union([egg(46, 15, 236, 34, 20, 15, 0, 9, 0), egg(58, -8, 262, 26, 19, 25, 0, 0, 0), egg(55, 24, 264, 28, 17, 38, 0, 0, 0), cord([(16, 7, 158), (15, -2, 180), (9.6, -12.6, 204), (3.6, -22, 226)], 3.4, 0.7)])
+_joints = union([egg(46, 15, 236, 34, 20, 15, 0, 9, 0), egg(58, -8, 262, 26, 19, 25, 0, 0, 0), egg(55, 24, 264, 28, 17, 38, 0, 0, 0)])
 body = skin(union([_trunk, _joints, _joints | mirror(x, union=false), _arm]) | scale(0.196, 0.196, 0.196) | remesh(1.35) | subsurf(2))
 sleeve_right = put(_arm | mirror(x, union=false) | scale(1.012, 1.012, 1) | move(0.6, 0, 0) | scale(0.196, 0.196, 0.196), "sleeve", (0.17, 0.185, 0.18), 0.6, 80)
 # leg ring, slanted: h = how far the inside hangs lower

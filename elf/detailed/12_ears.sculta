@@ -1,0 +1,12 @@
+# Elf warrior, detailed - 12 ears. Pixels as in 01.
+units("cm")
+def put(m, n, c, r, s) = m | mat(n, color=c, roughness=r) | smooth(s) | scale(0.196, 0.196, 0.196)
+def skin(m) = put(m, "skin", (1, 0.79, 0.72), 0.5, 80)
+# ---- ears: rows from the lobe to the tip; across = front edge, rolled rim, bowl, inner fold, back rim, back edge (share of the width, height of the relief)
+_across = [(0, 0, 9), (0.02, 0.7, 2.6), (0.1, 1.5, 0), (0.19, 1.6, 0), (0.29, 0.2, 0), (0.41, -1.5, 0), (0.54, -1.7, 0), (0.67, -0.3, 0), (0.79, 0.5, 0), (0.9, 1.4, 0), (1, 0.4, 0)]
+# the ear leans outwards: x grows towards the back and the top
+def ear_rows(q) = [[(43 + 0.3 * y + 0.16 * (150 - v) + 0.86 * k * h - d * clamp(k * 0.9, 0.75, 1), y - 0.5 * k * h, 972 - v) for (y, v, h, d) in [(fy + (by - fy) * c, fv + (bv - fv) * c, h, d) for (c, h, d) in _across]] for (fy, fv, by, bv, k) in q]
+_ear = sheet(ear_rows([(-6.2, 152.6, -1.6, 154.8, 0.1), (-7.4, 150, 1.2, 154.5, 0.4), (-8.2, 146, 3.8, 153.6, 0.8), (-8.6, 141.4, 6.8, 151.6, 1.1), (-8.6, 136, 10.6, 148.6, 1.35), (-8.2, 130.5, 14.4, 144.6, 1.4), (-6, 125, 18, 139.6, 1.4), (1, 120.2, 22, 134, 1.25), (10, 116.3, 25.7, 128.4, 1), (20, 112.4, 29.6, 121.8, 0.65), (30, 108.8, 33.8, 114.6, 0.3), (36, 106.8, 37.4, 108.4, 0)]), t=0.7) | subsurf(2)
+ears = skin(_ear | mirror(x))
+_bowl = _ear | move(0.5, -0.3, 0) | intersect(extrude2d([(y, 972.0013 - v) for (y, v, k) in nurbs([(0, 146, 0), (4, 147, 0), (10, 141, 0), (17, 131, 0), (24, 121.6, 0), (30, 114, 0), (24, 116, 0), (13, 121, 0), (3, 126.6, 0), (0, 133, 0), (0, 146, 0)], segs=36)], 30, 70) | rot(90, 0, 90))
+ear_bowls = put(_bowl | mirror(x), "skin_shade", (0.84, 0.575, 0.50), 0.6, 70)
