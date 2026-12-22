@@ -68,3 +68,5 @@ sculta eval --strict --scene --unit mm --out out/templar_color_preview.glb --ren
 
 `realistic/` holds a life-size display model of the same subject, with real linked mail and draped cloth.
 It is not a print file. This folder is the 3D-printable one.
+
+`lowpoly/` holds a light, retopologised copy of the realistic one, at about 25,000 triangles.

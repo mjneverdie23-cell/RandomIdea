@@ -1,0 +1,139 @@
+# Light, retopologised version of the realistic Knight Templar, for games, animation and phones.
+# The same surfaces as ../realistic, laid out again on coarse grids of four-sided faces:
+# edge loops run round the limbs and along the pleats, with extra loops at the elbows and ankles.
+# Linked mail becomes a smooth skin at the height of the rings. Rivets, stitches and breaths are left out;
+# in a game those belong in a texture.
+units("mm")
+def m_mail(m) = m | mat("mail", color=(0.42, 0.42, 0.42), metallic=1.0, roughness=0.45)
+def m_steel(m) = m | mat("steel", color=(0.5, 0.5, 0.52), metallic=1.0, roughness=0.35)
+def m_blade(m) = m | mat("blade", color=(0.62, 0.62, 0.64), metallic=1.0, roughness=0.25)
+def m_brass(m) = m | mat("brass", color=(0.6, 0.42, 0.18), metallic=1.0, roughness=0.35)
+def m_lth(m) = m | mat("leather", color=(0.16, 0.08, 0.04), roughness=0.55)
+def m_wool(m) = m | mat("wool_white", color=(0.80, 0.76, 0.67), roughness=0.95)
+def m_red(m) = m | mat("wool_red", color=(0.42, 0.03, 0.03), roughness=0.95)
+def ring(n, a, b) = [(a * cos(2 * pi * i / n), b * sin(2 * pi * i / n)) for i in range(n)]
+
+# ---------------------------------------------------------------- surcoat
+_brows = [(1064, 160, 124, -3, 2, 0, 0.0), (1094, 162, 126, -3, 4, 0, 0.0), (1104, 173, 136, -4, 8, 1, 0.01), (1120, 188, 151, -7, 10, 4, 0.04), (1170, 193, 151, -7, 7, 7, 0.08), (1245, 200, 149, -5, 3, 6, 0.12), (1335, 212, 146, -3, 1, 4, 0.15), (1415, 215, 129, 0, 0, 3, 0.14), (1468, 184, 110, 0, 0, 2, 0.09), (1500, 136, 101, -1, 0, 1, 0.0), (1509, 124, 100, -3, 0, 0, 0.0)]
+_bcols = [(2 * pi * i / 52, 13 * 2 * pi * i / 52 + 0.9 * sin(3 * 2 * pi * i / 52 + 0.7) + 0.5 * sin(7 * 2 * pi * i / 52), 0.6 + 0.4 * sin(5 * 2 * pi * i / 52 + 1.1)) for i in range(52)]
+def bodice(g, t) = sheet([[((a + g + (abs(sin(p + z * 0.004)) - 0.6) * k * q + 1.5 * e * sin(4 * c + z * 0.021 + 1.2 * sin(z * 0.012)) * (0.7 + 0.3 * sin(9 * c))) * cos(c) * pow(abs(cos(c)) + 0.0001, 0 - s), y + (b + g + (abs(sin(p + z * 0.004)) - 0.6) * k * q + e * (1.1 * sin(5 * c - z * 0.027) + 0.8 * sin(8 * c + z * 0.024 + 2))) * sin(c) * pow(abs(sin(c)) + 0.0001, 0 - s), z) for (c, p, q) in _bcols] for (z, a, b, y, k, e, s) in _brows], t=t, closed=true)
+surcoat_body = m_wool(bodice(0, 3))
+_srows = [(1086, 162, 126, -3, 2, 0, 0.011, 0), (1054, 163, 127, -3, 4, 1, 0.011, 0), (1040, 172, 135, -3, 9, 5, 0.011, 0), (1015, 185, 147, -3, 10, 11, 0.011, 1), (930, 208, 167, -3, 5, 19, 0.011, 7), (805, 230, 185, 0, 2, 27, 0.022, 24), (665, 251, 202, 4, 0, 33, 0.08, 42), (540, 267, 215, 8, 0, 37, 0.13, 38), (432, 280, 224, 11, 0, 39, 0.165, 20)]
+_scols = [(i / 84, 6.6 * 2 * pi * i / 84 + 0.75 * sin(2 * 2 * pi * i / 84 + 0.4) + 0.3 * sin(5 * 2 * pi * i / 84 + 1.9), 0.68 + 0.32 * sin(3 * 2 * pi * i / 84 + 2.2), 26 * 2 * pi * i / 84 + 1.4 * sin(4 * 2 * pi * i / 84)) for i in range(85)]
+surcoat_skirt = m_wool(sheet([[((a + (sqrt(pow(sin(p + 0.0011 * (1086 - z)), 2) + 0.05) - 0.62) * f * q * 1.5 + k * 0.6 * sin(v) + n * pow(2.718, 0 - pow((w + (2 * pi - 2 * w) * u - 5.76) / 0.42, 2))) * cos(0 - pi / 2 + w + (2 * pi - 2 * w) * u + 0.0011 * f * q * sin(2 * p + 0.002 * (1086 - z)) * 0.75), y + (b + (sqrt(pow(sin(p + 0.0011 * (1086 - z)), 2) + 0.05) - 0.62) * f * q * 1.5 + k * 0.6 * sin(v) + n * pow(2.718, 0 - pow((w + (2 * pi - 2 * w) * u - 5.76) / 0.42, 2))) * sin(0 - pi / 2 + w + (2 * pi - 2 * w) * u + 0.0011 * f * q * sin(2 * p + 0.002 * (1086 - z)) * 0.75), z + 0.03 * f * 6 * sin(p) * pow((1086 - z) / 654, 2)) for (u, p, q, v) in _scols] for (z, a, b, y, k, f, w, n) in _srows], t=3))
+def pattee_big(k) = [(0.42 * k, k), (0.2 * k, 0.985 * k), (0, 0.98 * k), (-0.2 * k, 0.985 * k), (-0.42 * k, k), (-0.27 * k, 0.55 * k), (-0.12 * k, 0.12 * k), (-0.55 * k, 0.27 * k), (0 - k, 0.42 * k), (-0.98 * k, 0), (0 - k, -0.42 * k), (-0.55 * k, -0.27 * k), (-0.12 * k, -0.12 * k), (-0.27 * k, -0.55 * k), (-0.42 * k, 0 - k), (0, -0.98 * k), (0.42 * k, 0 - k), (0.27 * k, -0.55 * k), (0.12 * k, -0.12 * k), (0.55 * k, -0.27 * k), (k, -0.42 * k), (0.98 * k, 0), (k, 0.42 * k), (0.55 * k, 0.27 * k), (0.12 * k, 0.12 * k), (0.27 * k, 0.55 * k)]
+cross_breast = m_red(bodice(0.3, 6.6) | intersect(extrude2d(pattee_big(92), 0, 240) | rot(90, 0, 0) | move(0, -40, 1322)))
+# ---------------------------------------------------------------- mantle
+_mrows = [(1516, 128, 108, 4, 138, 1), (1513, 152, 124, 5, 135, 2), (1476, 220, 143, 8, 128, 8), (1448, 256, 152, 10, 123, 11), (1412, 284, 161, 12, 118, 15), (1365, 304, 170, 15, 112, 20), (1305, 321, 180, 19, 106, 25), (1235, 333, 190, 24, 101, 30), (1155, 341, 201, 30, 97, 34), (965, 347, 226, 42, 92, 38), (740, 359, 254, 56, 89, 47), (500, 371, 281, 70, 87, 54), (280, 383, 304, 83, 85, 59), (128, 392, 319, 92, 85, 60)]
+_mcols = [(2 * i / 72 - 1, 11.5 * (2 * i / 72 - 1) + 0.7 * sin(4.1 * (2 * i / 72 - 1) + 0.8) + 0.28 * sin(9.7 * (2 * i / 72 - 1) + 2.1), 0.66 + 0.34 * sin(6.3 * (2 * i / 72 - 1) + 0.5)) for i in range(73)]
+def cloak(g, t, rows) = sheet([[((a + g + (sqrt(pow(sin(p + 0.0006 * (1520 - z)), 2) + 0.05) - 0.62) * f * (q + 0.22 * sin(5.3 * u + 0.004 * z)) * 1.5 + 0.045 * f * sin(29 * u + 0.011 * z + 2 * sin(0.013 * z)) + 2.2 * sin(9 * u - 0.031 * z) * sin(4 * u + 0.012 * z)) * cos(pi / 2 - u * h * pi / 180 + 0.0004 * f * q * sin(2 * p + 0.0012 * (1520 - z))), y + (b + g + (sqrt(pow(sin(p + 0.0006 * (1520 - z)), 2) + 0.05) - 0.62) * f * (q + 0.22 * sin(5.3 * u + 0.004 * z)) * 1.5 + 0.045 * f * sin(29 * u + 0.011 * z + 2 * sin(0.013 * z)) + 2.2 * sin(9 * u - 0.031 * z) * sin(4 * u + 0.012 * z)) * sin(pi / 2 - u * h * pi / 180 + 0.0004 * f * q * sin(2 * p + 0.0012 * (1520 - z))), z - 0.12 * f * abs(u) * u * u + (9 * sin(p) + 14 * sin(2.6 * u + 1)) * f * f / 3600) for (u, p, q) in _mcols] for (z, a, b, y, h, f) in rows], t=t)
+mantle = cloak(0, 4, _mrows) | mat("wool_mantle", color=(0.84, 0.80, 0.72), roughness=0.95)
+_patch = [(1476, 220, 143, 8, 128, 8), (1448, 256, 152, 10, 123, 11), (1412, 284, 161, 12, 118, 15), (1365, 304, 170, 15, 112, 20), (1305, 321, 180, 19, 106, 25), (1235, 333, 190, 24, 101, 30)]
+def pattee(k) = [(0.42 * k, k), (0, 0.98 * k), (-0.42 * k, k), (-0.27 * k, 0.55 * k), (-0.12 * k, 0.12 * k), (-0.55 * k, 0.27 * k), (0 - k, 0.42 * k), (-0.98 * k, 0), (0 - k, -0.42 * k), (-0.55 * k, -0.27 * k), (-0.12 * k, -0.12 * k), (-0.27 * k, -0.55 * k), (-0.42 * k, 0 - k), (0, -0.98 * k), (0.42 * k, 0 - k), (0.27 * k, -0.55 * k), (0.12 * k, -0.12 * k), (0.55 * k, -0.27 * k), (k, -0.42 * k), (0.98 * k, 0), (k, 0.42 * k), (0.55 * k, 0.27 * k), (0.12 * k, 0.12 * k), (0.27 * k, 0.55 * k)]
+cross_shoulder = m_red(cloak(0.45, 7.4, _patch) | intersect(extrude2d(pattee(50), 0, 300) | rot(90, 0, 0) | rot(1.7, 0, 78.4) | move(50.3, 15.1, 1381.1)))
+cord = sweep(ring(5, 4.6, 4.6), [(-112 + 224 * i / 12, -97 - 52 * sin(pi * i / 12), 1493 - 46 * sin(pi * i / 12)) for i in range(13)]) | mat("cord", color=(0.55, 0.42, 0.22), roughness=0.9)
+clasp_right = m_brass(cyl(15, 7, segs=12, axis="y") | rot(-18, 0, -38) | move(-112, -90, 1494))
+clasp_left = m_brass(cyl(15, 7, segs=12, axis="y") | rot(-18, 0, 38) | move(112, -90, 1494))
+# ---------------------------------------------------------------- mail, as a skin at ring height
+# Loop = centre, direction back up the arm, radius.
+_arm_right = [(-172.0, 0.5, 1427.0, 0.308, 0, 0.84, 29.5), (-188.6, 0.5, 1408.9, 0.308, 0, 0.84, 47.9), (-213.6, 0.03074, 1377.1, 0.1956, 0.0711, 0.978, 55.2), (-226.5, -4.7, 1312.6, 0.1956, 0.0711, 0.978, 56.8), (-239.4, -9.4, 1248.0, 0.1956, 0.0711, 0.978, 58.5), (-245.7, -12.4, 1215.0, 0.1379, 0.1573, 0.9259, 58.0), (-247.8, -17.9, 1193.8, 0.04168, 0.3009, 0.8391, 58.0), (-247.8, -25.8, 1176.5, -0.0449, 0.4301, 0.761, 58.0), (-245.9, -36.5, 1160.9, -0.1315, 0.5593, 0.6829, 58.0), (-241.6, -51.6, 1145.6, -0.2277, 0.7029, 0.5961, 58.0), (-234.1, -72.7, 1130.2, -0.2854, 0.7891, 0.544, 58.0), (-209.6, -140.4, 1083.5, -0.2854, 0.7891, 0.544, 51.5), (-183.3, -213.3, 1033.3, -0.2854, 0.7891, 0.544, 44.5)]
+_arm_left = [(167.6, 14.0, 1422.4, -0.308, 0, 0.84, 29.5), (184.2, 14.0, 1404.3, -0.308, 0, 0.84, 47.9), (207.3, 13.0, 1375.5, -0.3428, 0.1457, 0.9281, 55.2), (229.9, 3.4, 1314.2, -0.3428, 0.1457, 0.9281, 56.8), (252.5, -6.2, 1253.0, -0.3428, 0.1457, 0.9281, 58.5), (265.4, -13.4, 1215.1, -0.1993, 0.2408, 0.8079, 55.0), (267.1, -31.9, 1180.0, 0.1354, 0.4626, 0.5274, 55.0), (251.2, -62.0, 1159.7, 0.4701, 0.6843, 0.247, 55.0), (230.9, -88.8, 1153.8, 0.6136, 0.7794, 0.1268, 57.8), (194.5, -135.1, 1146.3, 0.6136, 0.7794, 0.1268, 52.4), (158.0, -181.4, 1138.8, 0.6136, 0.7794, 0.1268, 47.0)]
+def arm(q) = m_mail(sheet([[(x + r * (cos(i * pi / 7) * cos(atan2(u, w)) + sin(i * pi / 7) * (0 - v / sqrt(u * u + v * v + w * w)) * sin(atan2(u, w))), y + r * sin(i * pi / 7) * sqrt(1 - v * v / (u * u + v * v + w * w)), z + r * (sin(i * pi / 7) * (0 - v / sqrt(u * u + v * v + w * w)) * cos(atan2(u, w)) - cos(i * pi / 7) * sin(atan2(u, w)))) for i in range(14)] for (x, y, z, u, v, w, r) in q], t=3, closed=true))
+arm_right = arm(_arm_right)
+arm_left = arm(_arm_left)
+# Loop = forward, up, tilt, half width, half depth, in the plane of the leg.
+_leg = [(10.9, 640.0, 1.2, 66.0, 69.0), (9.3, 560.0, 1.2, 66.0, 69.0), (7.2, 490.0, 1.2, 62.2, 63.8), (2.0, 430.0, 1.2, 63.1, 67.8), (-1.3, 370.0, 1.2, 68.3, 75.4), (-2.1, 310.0, 1.2, 68.3, 76.6), (-0.4, 250.0, 1.2, 63.1, 70.9), (1.9, 190.0, 1.2, 54.4, 60.2), (1.1, 150.0, 1.2, 52.0, 55.0), (0.5, 124.0, -0.0, 51.0, 54.5), (1.1, 102.4, 7.2, 48.9, 56.7), (4.0, 80.4, 14.1, 46.8, 65.2), (9.9, 64.0, 18.3, 45.1, 73.8), (18.0, 52.4, 21.4, 44.2, 78.2), (31.1, 43.8, 23.2, 44.0, 78.4), (65.4, 36.9, 23.8, 45.6, 67.4), (110.5, 31.9, 28.3, 49.0, 47.2), (158.9, 28.0, 48.7, 51.2, 25.1), (197.4, 25.9, 90.0, 50.7, 15.9), (220.9, 24.3, 90.0, 45.5, 14.3), (239.7, 20.8, 90.0, 34.1, 10.8), (249.1, 17.3, 90.0, 22.6, 7.3)]
+def leg(q, ax, ay, lx, ly, h) = m_mail(sheet([[(ax + lx * max(z - 130, 0) + a * cos(i * pi / 7) * cos(h * pi / 180) + sin(h * pi / 180) * (f - b * sin(i * pi / 7) * cos(t * pi / 180)), ay + ly * max(z - 130, 0) + a * cos(i * pi / 7) * sin(h * pi / 180) - cos(h * pi / 180) * (f - b * sin(i * pi / 7) * cos(t * pi / 180)), z - b * sin(i * pi / 7) * sin(t * pi / 180)) for i in range(14)] for (f, z, t, a, b) in q], t=3, closed=true))
+leg_right = leg(_leg, -135, -30, 0.03, -0.16, -24)
+leg_left = leg(_leg, 120, 40, -0.02, -0.02, 20)
+def toe(ax, ay, h) = m_mail(sphere(1, segs=12, rings=6) | scale(24, 11, 8.4) | move(0, -243, 19) | rot(0, 0, h) | move(ax, ay, 0))
+toe_right = toe(-135, -30, -24)
+toe_left = toe(120, 40, 20)
+coif = m_mail(sheet([[(a * cos(pi * i / 10), y + b * sin(pi * i / 10), z) for i in range(20)] for (z, a, b, y) in [(1590, 86, 97, -8), (1553, 89, 95, -6), (1530, 97, 95, -5), (1495, 116, 97, -3)]], t=3, closed=true))
+def sole(ax, ay, h) = m_lth(extrude2d([(0, -254), (-32, -238), (-50, -204), (-54, -168), (-50, -125), (-37, -55), (-39, 20), (-28, 53), (0, 65), (28, 53), (39, 20), (37, -55), (50, -125), (54, -168), (50, -204), (32, -238)], -7, 9) | rot(0, 0, h) | move(ax, ay, 0))
+sole_right = sole(-135, -30, -24)
+sole_left = sole(120, 40, 20)
+def garter(x, y, z, h) = m_lth(sheet([[(63 * cos(pi * i / 8), 66 * sin(pi * i / 8), 4 * sin(pi * i / 8) + z2) for i in range(16)] for z2 in [-10, 10]], t=3.4, closed=true) | rot(0, 0, h) | move(x, y, z))
+garter_right = garter(-124, -83, 440, -24)
+garter_left = garter(114, 34, 440, 20)
+def spur(ax, ay, h) = m_brass(union([sweep(ring(6, 4, 3), bezier([(-56, -62, 92), (-62, 55, 74), (-30, 78, 70), (0, 80, 70), (30, 78, 70), (62, 55, 74), (56, -62, 92)], segs=14)), sweep(ring(6, 4.4, 4.4), [(0, 68, 71), (0, 96, 73), (0, 130, 84)], scale_end=0.15)]) | rot(0, 0, h) | move(ax, ay, 0))
+spur_right = spur(-135, -30, -24)
+spur_left = spur(120, 40, 20)
+def spurstrap(ax, ay, h) = m_lth(sheet([[(57 * cos(pi * i / 8), 0 - 62 - 6 * j + 20 * (1 - sin(pi * i / 8)), 84 + 20 * sin(pi * i / 8) + 7 * j) for i in range(9)] for j in [0, 2]], t=3) | rot(0, 0, h) | move(ax, ay, 0))
+spurstrap_right = spurstrap(-135, -30, -24)
+spurstrap_left = spurstrap(120, 40, 20)
+# ---------------------------------------------------------------- helm
+def fit(m) = m | move(0, 12, -1540) | scale(0.92, 0.92, 0.92) | move(0, -12, 1553)
+def band(z0, z1, g, rows, drop, a0, a1, cols, t, ring) = sheet([[((113 + g - 0.0002 * pow(max(z0 + (z1 - z0) * j / rows - 1600, 0), 2) + 1.1 * sin(5 * (a0 + (a1 - a0) * i / cols) + 0.05 * j * (z1 - z0) / rows) * sin(0.045 * (z0 + (z1 - z0) * j / rows))) * cos(a0 + (a1 - a0) * i / cols), -12 + (133 + g - 0.00032 * pow(max(z0 + (z1 - z0) * j / rows - 1600, 0), 2) + 9 * pow(max(0 - sin(a0 + (a1 - a0) * i / cols), 0), 40) + 1.1 * sin(7 * (a0 + (a1 - a0) * i / cols)) * sin(0.06 * (z0 + (z1 - z0) * j / rows))) * sin(a0 + (a1 - a0) * i / cols), z0 + (z1 - z0) * j / rows - drop * (1 - j / rows) * (0.5 - 0.5 * sin(a0 + (a1 - a0) * i / cols))) for i in range(cols + 1)] for j in range(rows + 1)], t=t, closed=ring)
+_slot = [box(74, 90, 9.5) | move(-50, -125, 1713), box(74, 90, 9.5) | move(50, -125, 1713)]
+helm_back = m_steel(fit(band(1560, 1722, 0, 2, 8, -0.32, pi + 0.32, 14, 2.4, false)))
+helm_face = m_steel(fit(band(1552, 1712, 2.7, 3, 30, 0 - pi - 0.06, 0.06, 20, 2.4, false) | cut(_slot)))
+helm_brow = m_steel(fit(band(1704, 1826, 1.2, 2, 0, 0 - pi, pi - pi / 14, 27, 2.4, true) | cut(_slot)))
+helm_crown = m_steel(fit(sheet([[(r * a * cos(pi * i / 14), -12 + r * b * sin(pi * i / 14), z) for i in range(28)] for (r, a, b, z) in [(0.04, 105, 121, 1837), (0.6, 105, 121, 1835), (0.96, 105, 121, 1829), (1.0, 108, 124.5, 1812)]], t=2.4, closed=true)))
+helm_cross_bar = m_brass(fit(band(1540, 1812, 6.0, 5, 18, 0 - pi / 2 - 0.115, 0 - pi / 2 + 0.115, 4, 2.6, false)))
+helm_cross_arms = m_brass(fit(band(1696, 1730, 6.5, 1, 0, 0 - pi + 0.42, -0.42, 18, 2.6, false) | cut(_slot)))
+inside = sphere(80, segs=14, rings=8) | scale(0.93, 1.07, 1.25) | move(0, -8, 1691) | mat("dark", color=(0.01, 0.01, 0.01), roughness=1)
+# ---------------------------------------------------------------- belt
+belt = m_lth(sheet([[(172.5 * cos(pi * i / 18), -3 + 136.5 * sin(pi * i / 18), 1058 + 34 * j - 5 * cos(pi * i / 18)) for i in range(36)] for j in range(2)], t=4, closed=true))
+belt_tail = m_lth(sheet([[(-40 + 13 * j, y, z) for j in [-1, 1]] for (z, y) in [(1091, -145.4), (1059, -145.8), (1015, -155.5), (930, -178), (838, -201.2)]], t=3.2))
+belt_mount = m_brass(box(31, 3, 24) | move(-40, -148.6, 1075))
+belt_chape = m_brass(box(28, 6.6, 26) | rot(-13, 0, 0) | move(-40, -199.4, 846))
+belt_buckle = m_brass(union([sweep(ring(6, 3, 2.6), [(21, 0, 14), (14, 0, 22), (-14, 0, 22), (-21, 0, 14), (-21, 0, -14), (-14, 0, -22), (14, 0, -22), (21, 0, -14)], closed=true), box(39, 2.8, 4.2) | move(1, -3.2, 0)]) | move(12, -149.4, 1075))
+# ---------------------------------------------------------------- sword
+def bladesec(w, d, f) = [(w, 0), (w * 0.62, d * 0.62), (8.5, d), (5.5, d - f), (0, d - f * 1.15), (-5.5, d - f), (-8.5, d), (0 - w * 0.62, d * 0.62), (0 - w, 0), (0 - w * 0.62, 0 - d * 0.62), (-8.5, 0 - d), (-5.5, f - d), (0, f * 1.15 - d), (5.5, f - d), (8.5, 0 - d), (w * 0.62, 0 - d * 0.62)]
+_blade = loft([(0, bladesec(9.0, 1.0, 0.0)), (45, bladesec(16, 2.1, 0.0)), (230, bladesec(20.5, 2.6, 0.15)), (270, bladesec(21, 2.7, 1.2)), (500, bladesec(24, 3.0, 1.5)), (800, bladesec(27, 3.3, 1.7))])
+def sword(m) = m | rot(-1.5, 2.5, 0) | move(-203, -338, 3)
+sword_blade = sword(m_blade(_blade))
+sword_guard = sword(m_blade(loft([(-94, ring(8, 8.5, 9.5)), (-78, ring(8, 6.5, 7.5)), (0, ring(8, 10, 9)), (78, ring(8, 6.5, 7.5)), (94, ring(8, 8.5, 9.5))]) | rot(0, 90, 0) | move(0, 0, 806)))
+sword_grip = sword(m_lth(loft([(812, ring(10, 15.5, 11.5)), (860, ring(10, 16.5, 12.5)), (912, ring(10, 13, 10.5))])))
+sword_pommel = sword(m_blade(loft([(-13, ring(16, 14, 14)), (-9, ring(16, 25, 25)), (0, ring(16, 28, 28)), (9, ring(16, 25, 25)), (13, ring(16, 14, 14))]) | rot(90, 0, 0) | move(0, 0, 937)))
+# ---------------------------------------------------------------- hands: fused as before, then reduced to the shape-bearing faces
+_disc = [(cos(pi * i / 10), sin(pi * i / 10)) for i in range(20)]
+def bone(x0, y0, z0, x1, y1, z1, r0, r1) = sweep([(r0 * u, r0 * v) for (u, v) in _disc], [(x0, y0, z0), (x0 * 0.5 + x1 * 0.5, y0 * 0.5 + y1 * 0.5, z0 * 0.5 + z1 * 0.5), (x1, y1, z1)], scale_end=r1 / r0)
+def ball(x, y, z, r) = sphere(r, segs=24) | move(x, y, z)
+def ca(a) = cos(a * pi / 180)
+def sa(a) = sin(a * pi / 180)
+# x, d, z = knuckle; l1..l3 = bone lengths; r = knuckle radius; w = sideways drift per mm.
+def finger(x, d, z, l1, l2, l3, r, w, a, b, c) = union([ball(x, 0 - d, z - 1, r * 1.04), bone(x, 0 - d, z - 1, x + w * l1, 0 - d - l1 * ca(a), z - 1 - l1 * sa(a), r * 0.99, r * 0.91), ball(x + w * l1 * 0.5, 0 - d - l1 * 0.5 * ca(a) + 3 * sa(a), z - 1 - l1 * 0.5 * sa(a) - 3 * ca(a), r * 0.90), ball(x + w * l1, 0 - d - l1 * ca(a), z - 1 - l1 * sa(a), r * 0.93), bone(x + w * l1, 0 - d - l1 * ca(a), z - 1 - l1 * sa(a), x + w * (l1 + l2), 0 - d - l1 * ca(a) - l2 * ca(b), z - 1 - l1 * sa(a) - l2 * sa(b), r * 0.91, r * 0.83), ball(x + w * (l1 + l2), 0 - d - l1 * ca(a) - l2 * ca(b), z - 1 - l1 * sa(a) - l2 * sa(b), r * 0.84), bone(x + w * (l1 + l2), 0 - d - l1 * ca(a) - l2 * ca(b), z - 1 - l1 * sa(a) - l2 * sa(b), x + w * (l1 + l2 + l3 * 0.8), 0 - d - l1 * ca(a) - l2 * ca(b) - l3 * 0.8 * ca(c), z - 1 - l1 * sa(a) - l2 * sa(b) - l3 * 0.8 * sa(c), r * 0.83, r * 0.70), ball(x + w * (l1 + l2 + l3 * 0.8), 0 - d - l1 * ca(a) - l2 * ca(b) - l3 * 0.8 * ca(c), z - 1 - l1 * sa(a) - l2 * sa(b) - l3 * 0.8 * sa(c), r * 0.71)])
+# Palm: narrow deep wrist widening to a thin, arched row of knuckles. Row = distance, half width, half depth, height.
+_palm_rows = [(-16, 25, 19, 0), (4, 27, 19, 0), (22, 33, 18.5, 0.5), (44, 39, 17, 1.5), (66, 42, 15, 2), (82, 42, 12.5, 2), (92, 38, 9, 1)]
+def palm(s) = union([loft([(d, [(a * u, h + b * v - 3 * u * u) for (u, v) in _disc]) for (d, a, b, h) in _palm_rows]) | rot(90, 0, 0), sphere(1, segs=32) | scale(15, 31, 15) | rot(8, 0, 32 * s) | move(27 * s, -36, -9), sphere(1, segs=32) | scale(12, 32, 12) | move(-27 * s, -42, -8), sphere(1, segs=24) | scale(9, 20, 6) | move(35 * s, -64, -4)])
+def thumb(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4) = union([ball(x1, y1, z1, 12.5), bone(x1, y1, z1, x2, y2, z2, 12.5, 10.8), ball(x2, y2, z2, 11.6), bone(x2, y2, z2, x3, y3, z3, 10.8, 9.2), ball(x3, y3, z3, 10.2), bone(x3, y3, z3, x4, y4, z4, 9.4, 7.4), ball(x4, y4, z4, 7.5)])
+# Right hand: draped over the pommel, each finger curled a little more than the last.
+_right = union([palm(1), finger(31, 86, 1, 42, 26, 23, 10.6, 0.02, 20, 76, 116), finger(10.3, 91, 3.5, 46, 30, 24, 10.9, 0.0, 27, 86, 124), finger(-10.5, 87, 2.5, 43, 28, 23, 10.4, -0.02, 33, 93, 131), finger(-29.5, 78, -1, 34, 22, 20, 9.2, -0.05, 38, 99, 138), thumb(23, -20, -9, 41, -50, -18, 47, -79, -31, 42, -101, -45)]) | remesh(voxel_size=2.5) | decimate(ratio=0.075)
+# Left hand: a fist closed round the shield's grip strap, thumb laid across the fingers.
+_left = union([palm(-1), finger(-31, 86, 1, 42, 26, 23, 10.6, 0, 66, 163, 250), finger(-10.3, 91, 3.5, 46, 30, 24, 10.9, 0, 70, 166, 252), finger(10.5, 87, 2.5, 43, 28, 23, 10.4, 0, 73, 168, 254), finger(29.5, 78, -1, 34, 22, 20, 9.2, 0, 76, 170, 256), thumb(-23, -20, -10, -39, -46, -30, -31, -72, -54, -10, -86, -60)]) | remesh(voxel_size=2.5) | decimate(ratio=0.075)
+def on_sword(m) = m | rot(22, 0, 9) | move(-174, -240, 1011)
+def on_wrist_r(m) = m | rot(33, 0, 19.9) | move(-174, -240, 1014)
+def on_shield(m) = m | rot(110.6, 82.2, 72.5) | move(137.7, -207.1, 1134.6)
+def glv(m) = m | mat("leather_glove", color=(0.24, 0.13, 0.07), roughness=0.65)
+_cuff = sheet([[(r * 1.05 * cos(pi * i / 8), y, r * q * sin(pi * i / 8)) for i in range(16)] for (y, r, q) in [(-13, 27.5, 0.78), (6, 35, 0.86), (22, 49, 0.96), (66, 60, 0.98)]], t=2.6, closed=true)
+hand_right = on_sword(glv(_right))
+hand_left = on_shield(glv(_left))
+cuff_right = on_wrist_r(glv(_cuff))
+cuff_left = on_shield(glv(_cuff))
+# ---------------------------------------------------------------- shield
+def shieldgrid(g, t) = sheet([[(u * w, 0 - g + 62 * pow(u * w / 285, 2) - 10 * sin(pi * clamp((360 - z) / 720, 0, 1)), z - 12 * u * u * clamp((z - 250) / 110, 0, 1)) for u in [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]] for (z, w) in [(360, 268), (330, 283), (230, 285), (105, 277), (-25, 251), (-155, 201), (-270, 130), (-345, 57), (-372, 8)]], t=t)
+def place(m) = m | rot(3, 0, 0) | rot(0, 0, 50) | move(250.7, -147.8, 956.6)
+shield_board = place(shieldgrid(0, 13) | mat("paint_white", color=(0.80, 0.76, 0.66), roughness=0.6))
+_cross = union([extrude2d([(44, 0), (40, 120), (62, 380), (-62, 380), (-40, 120), (-44, 0), (-40, -150), (-48, -390), (48, -390), (40, -150)], 0, 200), extrude2d([(0, 132), (120, 128), (310, 150), (310, 26), (120, 48), (0, 44), (-120, 48), (-310, 26), (-310, 150), (-120, 128)], -1, 201)]) | rot(90, 0, 0) | move(0, 80, 0)
+shield_cross = place(shieldgrid(1.3, 12.9) | intersect(_cross) | mat("paint_red", color=(0.42, 0.03, 0.03), roughness=0.6))
+_edge = [(268, 360), (0, 366), (-268, 360), (-284, 325), (-286, 230), (-278, 105), (-252, -25), (-202, -155), (-131, -270), (-58, -345), (0, -374), (58, -345), (131, -270), (202, -155), (252, -25), (278, 105), (286, 230), (284, 325)]
+shield_rim = place(m_lth(sweep([(4.5 * cos(pi * i / 3), 9 * sin(pi * i / 3)) for i in range(6)], [(x, 62 * pow(x / 285, 2) - 10 * sin(pi * clamp((360 - z) / 720, 0, 1)), z - 12 * pow(x / 285, 2) * clamp((z - 250) / 110, 0, 1)) for (x, z) in _edge], closed=true)))
+def enarme(x, w, z0, h, y0, y1) = sheet([[(x + w * k, y0 + (y1 - y0) * pow(sin(pi * i / 8), 0.65), z0 + h * cos(pi * i / 8)) for k in [-1, 1]] for i in range(9)], t=4)
+shield_straps = place(m_lth(union([enarme(46, 17, 197, 78, 1, 134), enarme(-206, 11, 175, 76, 27, 86)])))
+# ---------------------------------------------------------------- scabbard
+def hang(m) = m | rot(0, 0, 90) | rot(4.67, -12.16, 0) | move(203, -4, 1056)
+scabbard = hang(m_lth(loft([(-740, ring(10, 17, 8)), (-500, ring(10, 24, 9.5)), (-20, ring(10, 31, 11))])))
+scabbard_locket = hang(m_brass(loft([(-24, ring(10, 32.4, 12.4)), (1, ring(10, 33, 12.8))])))
+scabbard_chape = hang(m_brass(loft([(-792, ring(10, 5, 4)), (-765, ring(10, 16, 8)), (-690, ring(10, 20.4, 9.8))])))
+def wrap(z) = sheet([[((34 + 0.007 * z) * cos(pi * i / 6), (14.4 + 0.0015 * z) * sin(pi * i / 6), z + j) for i in range(12)] for j in [0, 22]], t=3, closed=true)
+hanger_wraps = hang(m_lth(union([wrap(-46), wrap(-196)])))
+hanger_front = m_lth(sheet([[(174 + 41 * i / 2 + 5 * sin(pi * i / 2), -12 + 1.5 * i + 11 * j, 1088 - 26 * i) for j in [-1, 1]] for i in range(3)], t=3.4))
+hanger_back = m_lth(sheet([[(146 + 86 * i / 5 + 20 * sin(pi * i / 5), 84 - 22 * i / 5 + 14 * sin(pi * i / 5) - 5 * j, 1084 - 40 * i + 9 * j) for j in [-1, 1]] for i in range(6)], t=3.4))
+# ---------------------------------------------------------------- ground
+def stn(m) = m | mat("stone", color=(0.30, 0.28, 0.25), roughness=0.92)
+_flags = [(-560, -560, 330, 210, 0, 0.3), (-218, -560, 270, 210, -3, -0.4), (64, -560, 380, 210, 1, 0.2), (-560, -338, 210, 250, -4, 0.5), (-338, -338, 300, 250, -1, 0.0), (-26, -338, 240, 250, -2, -0.3), (226, -338, 330, 250, 0, 0.3), (-560, -76, 300, 230, 0, -0.3), (-248, -76, 330, 230, -2, 0.1), (94, -76, 250, 230, -1, 0.1), (356, -76, 210, 230, -5, -0.6), (-560, 166, 250, 240, -3, 0.4), (-298, 166, 280, 240, 0, -0.2), (-6, 166, 320, 240, -4, 0.3), (326, 166, 240, 240, -1, 0.3), (-560, 418, 380, 160, -1, 0.2), (-168, 418, 300, 160, -4, -0.3), (144, 418, 330, 160, 0, 0.2)]
+flagstones = stn([extrude2d([(2, 3), (w - 4, 2), (w - 1, d - 4), (3, d - 2)], -70, 0) | bevel("top_rim", 5, segs=1) | rot(t, 0 - t, 0) | move(x, y, h) for (x, y, w, d, h, t) in _flags]) | intersect(cyl(540, 200, segs=48))
+bedding = cyl(536, 60, segs=48) | move(0, 0, -44) | mat("stone_bed", color=(0.12, 0.10, 0.08), roughness=1)
+plinth = stn(revolve([(0, -96), (556, -96), (560, -66), (540, -56), (0, -56)], segs=48))
