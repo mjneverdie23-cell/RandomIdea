@@ -70,3 +70,5 @@ sculta eval --strict --scene --unit mm --out out/templar_color_preview.glb --ren
 It is not a print file. This folder is the 3D-printable one.
 
 `lowpoly/` holds a light, retopologised copy of the realistic one, at about 25,000 triangles.
+
+`santa/` holds a 3D-printable Christmas version of the light copy: Santa clothes over the armour, a hat on the helm and a gift sack in place of the sword.

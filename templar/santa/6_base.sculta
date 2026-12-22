@@ -1,0 +1,13 @@
+# Santa Templar - 6 base: the knight's flagstones on a round plinth, with some snow and two wrapped presents
+units("mm")
+def stn(m) = m | mat("stone", color=(0.30, 0.29, 0.28), roughness=0.92)
+_flags = [(-630, -610, 370, 230, 0), (-248, -610, 290, 230, -3), (54, -610, 400, 230, 1), (-630, -368, 240, 260, -4), (-378, -368, 330, 260, -1), (-36, -368, 260, 260, -2), (236, -368, 360, 260, 0), (-630, -96, 340, 240, 0), (-278, -96, 350, 240, -2), (84, -96, 260, 240, -1), (356, -96, 240, 240, -5), (-630, 156, 290, 250, -3), (-328, 156, 300, 250, 0), (-16, 156, 330, 250, -4), (326, 156, 260, 250, -1), (-630, 418, 420, 200, -1), (-198, 418, 320, 200, -4), (134, 418, 350, 200, 0)]
+_c = cyl(582, 300, segs=128) | move(-25, -15, 0)
+base = stn(union([extrude2d([(2, 3), (w - 4, 2), (w - 1, d - 4), (3, d - 2)], -60, 0) | bevel("top_rim", 5, segs=2) | move(x, y, h) for (x, y, w, d, h) in _flags]) | intersect(_c) | add(revolve([(0, -84), (586, -84), (592, -78), (592, -44), (584, -36), (570, -14), (0, -14)], segs=128) | move(-25, -15, 0)))
+snow = mat(union([sphere(1, segs=26) | scale(a, b, h) | rot(0, 0, r) | move(x, y, -8) | intersect(cyl(576, 300, segs=96) | move(-25, -15, 0)) for (x, y, a, b, h, r) in [(-470, -40, 100, 190, 34, 8), (390, -290, 120, 90, 32, 40), (120, -520, 170, 70, 28, 10), (-330, 400, 160, 80, 30, 35), (480, 110, 70, 150, 30, 10), (240, -430, 150, 90, 24, 25)]]), "snow", color=(0.92, 0.94, 0.97), roughness=0.9)
+def gift(w, d, h, x, y, a) = box(w, d, h) | bevel("sharp", 5, segs=2) | move(0, 0, h / 2 - 6) | rot(0, 0, a) | move(x, y, 0)
+def ribbon(w, d, h, x, y, a) = union([box(26, d + 14, h + 7) | move(0, 0, h / 2 - 5), box(w + 14, 26, h + 7) | move(0.7, 0, h / 2 - 5)] + [torus(1, 0.34, segs=28, rings=12) | scale(27, 15, 17) | rot(0, 0 - 24 * s, 24 * s) | move(27 * s, 0, h + 14) for s in [1, -1]] + [sphere(15, segs=20) | move(0, 0, h + 8)]) | rot(0, 0, a) | move(x, y, 0)
+gift_big = gift(170, 150, 130, 205, -400, 24) | mat("green", color=(0.05, 0.30, 0.12), roughness=0.5)
+gift_big_ribbon = ribbon(170, 150, 130, 205, -400, 24) | mat("gold", color=(0.75, 0.5, 0.16), metallic=1.0, roughness=0.35)
+gift_small = gift(110, 110, 90, 20, -470, -18) | mat("red", color=(0.62, 0.03, 0.035), roughness=0.85)
+gift_small_ribbon = ribbon(110, 110, 90, 20, -470, -18) | mat("white", color=(0.90, 0.89, 0.86), roughness=0.95)

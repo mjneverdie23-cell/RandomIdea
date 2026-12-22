@@ -1,0 +1,26 @@
+# Santa Templar - 5 sack: gloved hands and the gift sack, held closed by one hand.
+units("mm")
+def m_brass(m) = m | mat("gold", color=(0.75, 0.5, 0.16), metallic=1.0, roughness=0.35)
+def ring(n, a, b) = [(a * cos(2 * pi * i / n), b * sin(2 * pi * i / n)) for i in range(n)]
+# ---------------------------------------------------------------- gloved hands. Palm down, wrist at the origin, fingers towards -Y. a, b, c = how far each finger bone points below level.
+_disc = [(cos(pi * i / 10), sin(pi * i / 10)) for i in range(20)]
+def ca(a) = cos(a * pi / 180)
+def sa(a) = sin(a * pi / 180)
+def ball(x, y, z, r) = sphere(r, segs=24) | move(x, y, z)
+def bone(x0, y0, z0, x1, y1, z1, r0, r1) = sweep([(r0 * u, r0 * v) for (u, v) in _disc], [(x0, y0, z0), (x0 * 0.5 + x1 * 0.5, y0 * 0.5 + y1 * 0.5, z0 * 0.5 + z1 * 0.5), (x1, y1, z1)], scale_end=r1 / r0)
+def digit(x, y0, z0, y1, z1, y2, z2, y3, z3, r) = union([ball(x, y0, z0, r * 1.05), bone(x, y0, z0, x, y1, z1, r, r * 0.95), ball(x, y1, z1, r * 0.97), bone(x, y1, z1, x, y2, z2, r * 0.95, r * 0.88), ball(x, y2, z2, r * 0.9), bone(x, y2, z2, x, y3, z3, r * 0.88, r * 0.78), ball(x, y3, z3, r * 0.79)])
+def finger(x, d, z, l1, l2, l3, r, a, b, c) = digit(x, 0 - d, z, 0 - d - l1 * ca(a), z - l1 * sa(a), 0 - d - l1 * ca(a) - l2 * ca(b), z - l1 * sa(a) - l2 * sa(b), 0 - d - l1 * ca(a) - l2 * ca(b) - l3 * ca(c), z - l1 * sa(a) - l2 * sa(b) - l3 * sa(c), r)
+def palm(s) = union([loft([(d, [(a * u, h + b * v - 3 * u * u) for (u, v) in _disc]) for (d, a, b, h) in [(-16, 27, 21, 0), (4, 29, 21, 0), (22, 34, 20, 0.5), (44, 40, 18.5, 1.5), (66, 43, 16, 2), (82, 43, 13.5, 2), (92, 39, 10, 1)]]) | rot(90, 0, 0), sphere(1, segs=32) | scale(16, 31, 16) | rot(8, 0, 32 * s) | move(27 * s, -36, -9), sphere(1, segs=32) | scale(13, 32, 13) | move(-27 * s, -42, -8)])
+def thumb(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4) = union([ball(x1, y1, z1, 13.5), bone(x1, y1, z1, x2, y2, z2, 13.5, 12), ball(x2, y2, z2, 12.4), bone(x2, y2, z2, x3, y3, z3, 12, 10.8), ball(x3, y3, z3, 11.2), bone(x3, y3, z3, x4, y4, z4, 10.8, 9), ball(x4, y4, z4, 9.1)])
+def glove(m) = m | remesh(2.4) | subsurf(1) | decimate(ratio=0.055) | mat("black", color=(0.045, 0.04, 0.04), roughness=0.5)
+# Right hand: closed round the neck of the sack, thumb up and wrapped over the fingertips.
+def on_sack(m) = m | rot(0, -90, 0) | rot(20, 0, 0) | rot(0, 0, 4) | move(-318, -222, 1016)
+hand_right = on_sack(glove(union([palm(1), finger(31, 86, 0, 42, 27, 24, 11.4, 54, 106, 162), finger(10.3, 91, 2.5, 45, 30, 25, 11.8, 56, 108, 164), finger(-10.5, 87, 1.5, 43, 28, 24, 11.3, 58, 110, 166), finger(-30, 78, -1.5, 36, 24, 21, 10.2, 60, 112, 168), thumb(23, -20, -9, 40, -42, -34, 38, -66, -62, 25, -90, -80)])))
+# Left hand: a fist behind the shield.
+def on_shield(m) = m | rot(110.6, 82.2, 72.5) | move(137.7, -207.1, 1134.6)
+hand_left = on_shield(glove(union([palm(-1), finger(-31, 86, 0, 42, 26, 23, 11.4, 66, 163, 250), finger(-10.3, 91, 2.5, 46, 30, 24, 11.8, 70, 166, 252), finger(10.5, 87, 1.5, 43, 28, 23, 11.3, 73, 168, 254), finger(30, 78, -1.5, 34, 22, 20, 10.2, 76, 170, 256), thumb(-23, -20, -10, -39, -46, -30, -31, -72, -54, -10, -86, -60)])))
+# ---------------------------------------------------------------- gift sack: stands on the base, gathered at the neck, with boxes pushing at the cloth
+# Row = height, centre x, centre y, half width, half depth, gather depth, bump depth
+_sack = [(-14, -330, -300, 118, 108, 0, 0), (0, -332, -302, 136, 124, 0.01, 2), (30, -335, -304, 153, 138, 0.01, 6), (90, -338, -305, 163, 147, 0.012, 11), (170, -340, -306, 166, 150, 0.014, 13), (270, -341, -306, 164, 148, 0.016, 13), (380, -341, -305, 160, 144, 0.02, 12), (490, -339, -304, 152, 136, 0.026, 11), (590, -334, -301, 139, 124, 0.036, 9), (680, -326, -296, 120, 107, 0.055, 6), (760, -314, -289, 94, 85, 0.08, 3), (820, -302, -284, 70, 64, 0.11, 1), (870, -291, -280, 48, 45, 0.13, 0), (905, -285, -280, 35, 33, 0.12, 0), (925, -282, -282, 31, 30, 0.1, 0), (960, -279, -291, 29, 28, 0.07, 0), (1000, -277, -305, 28, 27, 0.05, 0), (1040, -276, -320, 30, 29, 0.08, 0), (1062, -276, -328, 38, 35, 0.14, 0), (1090, -275, -338, 56, 50, 0.19, 0), (1118, -275, -347, 70, 62, 0.21, 0), (1128, -275, -350, 68, 60, 0.2, 0)]
+sack = loft([(z, [(x + (a * (1 + g * sin(13 * t + 0.8 * sin(2 * t) + 0.0012 * z)) + 1.6 * e * sin(4 * t + 0.9 + z * 0.006) * sin(z * 0.012 + 1.5 * sin(t))) * cos(t), y + (b * (1 + g * sin(13 * t + 0.8 * sin(2 * t) + 0.0012 * z)) + 1.6 * e * sin(4 * t + 0.9 + z * 0.006) * sin(z * 0.012 + 1.5 * sin(t))) * sin(t)) for t in [2 * pi * i / 91 for i in range(91)]]) for (z, x, y, a, b, g, e) in _sack]) | subsurf(1) | mat("sack", color=(0.40, 0.24, 0.11), roughness=0.95)
+rope = m_brass(union([torus(1, 0.24, segs=48, rings=14) | scale(33, 32, 33) | rot(12 + 7 * k, 5 * k, 0) | move(-283, -281, 908 + 13 * k) for k in range(2)] + [sphere(15, segs=20) | move(-275, -316, 914), sweep(ring(14, 7.5, 7.5), nurbs([(-275, -318, 914), (-262, -338, 905), (-252, -344, 870), (-262, -356, 820), (-256, -372, 780)], segs=30)), sweep(ring(14, 7.5, 7.5), nurbs([(-275, -318, 914), (-292, -336, 902), (-302, -342, 860), (-298, -358, 800), (-304, -372, 752)], segs=30)), sphere(13, segs=18) | move(-256, -372, 778), sphere(13, segs=18) | move(-304, -372, 750)]))

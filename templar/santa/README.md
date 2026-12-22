@@ -1,0 +1,35 @@
+# Santa Templar
+
+A Christmas copy of the retopologised knight in [`../lowpoly`](../lowpoly), made for 3D printing. Built in Sculta.
+
+![Coloured model](out/views.png)
+
+- The armour is covered by a red Santa coat with white fur trim, a wide black belt, boots and a red cape.
+- One plain white cross on the chest and one on the back of the cape, raised about 1 mm so they show in print.
+- The great helm stays, with a Santa hat over the top of it.
+- The sword and scabbard are gone. The right hand holds a gift sack by the neck. The left still has the shield.
+- Two wrapped presents and a little snow are on the base.
+
+## Printing
+
+![The one-piece print file](out/print_solid.png)
+
+| | |
+|---|---|
+| Size | 118 x 118 x 211 mm |
+| Pieces | 1 watertight solid, flat base |
+| Triangles | 171,538 |
+| Thinnest wall measured | 1.1 mm |
+
+- Needs supports under the coat hem, the boot tops, the shield, the right cuff, the hat brim and the pom-pom.
+  The cape and the sack stand on the base, so they hold themselves up.
+- The breathing holes in the helm are about 0.8 mm across. A resin printer shows them; a 0.4 mm nozzle may fill them.
+- Scaling below about 75% takes the thinnest parts under 0.8 mm.
+- It has not been test-printed or run through a slicer.
+
+## Files
+
+- `out/santa_templar.stl`, `out/santa_templar.3mf`: for printing, in millimetres, one colour
+- `out/santa_templar.glb`: coloured, life size, for viewing or as a painting guide
+- `1_coat` to `6_base`: the parts. `santa_templar.sculta` joins them in colour, `santa_templar_print.sculta` as one solid
+- `./build.sh` rebuilds everything
