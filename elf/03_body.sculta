@@ -1,0 +1,24 @@
+# Elf warrior - 03 body: neck, chest and back, left arm (bare), right arm (dark sleeve), legs down into the boots, dark shorts
+# Pixels as in 01: x from the middle (+ = her left), y (- = front), v = pixel row.
+units("cm")
+def put(m, n, c, r) = m | mat(n, color=c, roughness=r) | flat() | scale(0.196, 0.196, 0.196)
+def skin(m) = put(m, "skin", (0.98, 0.79, 0.69), 0.7)
+# Row = pixel row at the front, front y, then x and y of front-inner, front-outer, side, back-outer; back y; how much higher the back is
+torso = skin(sheet([[(x, y, 972 - (v - up * clamp((y - f) / (b - f), 0, 1))) for (x, y) in [(0, f), (x1, y1), (x2, y2), (x3, y3), (x4, y4), (0, b), (0 - x4, y4), (0 - x3, y3), (0 - x2, y2), (0 - x1, y1)]]
+  for (v, f, x1, y1, x2, y2, x3, y3, x4, y4, b, up) in [
+  (372, -50, 22, -48, 40, -34, 46, -12, 34, 10, 16, 0), (335, -50, 26, -58, 44, -50, 56, -14, 44, 20, 23, 0), (304, -52, 26, -66, 48, -56, 61, -12, 48, 28, 28, 0), (284, -50, 25, -61, 48, -50, 63, -8, 50, 33, 33, 0),
+  (264, -43, 26, -48, 50, -36, 67, 0, 52, 40, 36, 0), (246, -36, 26, -36, 50, -22, 70, 8, 52, 43, 38, 0), (232, -30, 23, -27, 46, -10, 66, 12, 46, 38, 36, 0), (222, -24, 18, -19, 30, -3, 40, 12, 32, 30, 30, 0), (210, -21, 13, -17, 19, -7, 21, 5, 15, 17, 20, 0),
+  (196, -20, 12, -16.5, 18, -7, 19.5, 3, 13, 14, 17, 0), (170, -19, 11, -15.5, 17.6, -7, 19, 4, 13, 15, 18, 0)]], t=0.8, closed=true))
+# Arm ring = middle (x, y, v), half width across, half width front to back, tilt of the ring (0 = level, 90 = facing the body)
+def limb(q, n) = sheet([[(cx + a * cos(2 * pi * i / n) * cos(t * pi / 180), cy + b * sin(2 * pi * i / n), 972 - cv + a * cos(2 * pi * i / n) * sin(t * pi / 180)) for i in range(n)] for (cx, cy, cv, a, b, t) in q], t=0.8, closed=true)
+_upper = [(49, 12, 249, 26, 22, 78), (71, 14, 251, 25, 29, 58), (80.5, 15, 272, 19, 31, 18), (83, 16, 303, 16, 25, 2), (87, 17, 330, 16.5, 21.5, 0), (92.5, 18, 352, 17, 19, 0)]
+_elbow = [(98, 19, 368, 17.5, 18.5, 0), (106, 19, 390, 20, 20, 4), (111, 16, 415, 20, 20, 6), (124, 9, 455, 16, 18, 6), (134.5, 3, 495, 12, 14, 6), (137, 1, 512, 10, 13, 6)]
+arm_left = skin(limb(_upper + _elbow, 8))
+sleeve_right = put(limb([(cx, cy, cv, a + 1, b + 1, t) for (cx, cy, cv, a, b, t) in _upper + _elbow], 8) | mirror(x, union=false), "sleeve", (0.20, 0.22, 0.21), 0.75)
+# ---- legs: the shin has a sharp front edge, like the sheet
+_leg = [(52, 0, 497, 47.5, 52, 0), (54, -1, 512, 49.5, 54, 0), (56.5, -5, 552, 48.5, 50, 0), (59.5, -6, 592, 45.5, 47, 0), (64, -5, 640, 37, 42, 0), (65, 0, 684, 31, 35, 0)]
+legs = skin(limb(_leg, 8) | mirror(x))
+# the pelvis and her left thigh are covered by dark cloth
+shorts = put(sheet([[(x, y, 972 - v) for (x, y) in [(0, f), (x1, y1), (x2, y2), (x3, 0), (x2, y3), (x1, b), (0, b - 4), (0 - x1, b), (0 - x2, y3), (0 - x3, 0), (0 - x2, y2), (0 - x1, y1)]]
+  for (v, f, x1, y1, x2, y2, x3, y3, b) in [(400, -52, 24, -48, 40, -34, 46, 6, 14), (425, -54, 28, -50, 48, -38, 56, 16, 24), (455, -56, 34, -54, 62, -40, 76, 30, 40), (476, -56, 36, -54, 72, -40, 86, 38, 50), (506, -52, 26, -48, 40, -34, 40, 34, 50), (530, -44, 24, -42, 34, -30, 34, 24, 40)]], t=1, closed=true), "cloth", (0.24, 0.255, 0.235), 0.75)
+short_leg = put(sheet([[(cx + (a + 1.6) * cos(pi * i / 4), cy + (b + 1.6) * sin(pi * i / 4), 972 - v - d * h) for (i, h) in [(0, 0), (1, 0), (2, 0), (3, 0.2), (4, 0.7), (5, 1), (6, 0.75), (7, 0.3)]] for (cx, cy, v, a, b, d) in [(50, 0, 480, 48, 52, 0), (54, -1, 512, 49.5, 54, 0), (56.5, -5, 552, 48.5, 50, 0), (59.8, -6, 594, 45, 46.6, 58)]], t=1.4, closed=true), "cloth", (0.24, 0.255, 0.235), 0.75)

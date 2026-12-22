@@ -1,0 +1,23 @@
+# Elf warrior - 05 collar: stand-up collar open at the throat, leather yoke, halter straps, diamond brooch
+units("cm")
+def put(m, n, c, r) = m | mat(n, color=c, roughness=r) | flat() | scale(0.196, 0.196, 0.196)
+def leather(m) = put(m, "strap_leather", (0.45, 0.335, 0.295), 0.65)
+def pale(m) = put(m, "pale_trim", (0.56, 0.55, 0.52), 0.6)
+# Collar = open ring from one side of the throat round the neck to the other. Point = x, y, v; mirrored half first
+def collar_row(q) = [[(x, y, 972 - v) for (x, y, v) in [(0 - ax, ay, av), (0 - bx, by, bv), (0 - cx, cy, cv), (0 - dx, dy, dv), (0 - ex, ey, ev), (0, fy, fv), (ex, ey, ev), (dx, dy, dv), (cx, cy, cv), (bx, by, bv), (ax, ay, av)]] for (ax, ay, av, bx, by, bv, cx, cy, cv, dx, dy, dv, ex, ey, ev, fy, fv) in q]
+_foot = (1.6, -31, 228, 16, -29, 222, 30, -15, 214, 34, 6, 211, 24, 26, 210, 32, 210)
+_neck = (4.5, -29, 211, 16, -25, 209, 26, -13, 206, 28, 4, 203, 19, 19, 201, 24, 200)
+_lip = (12, -27, 194.5, 18, -23, 192, 26.5, -13, 189, 27.5, 3, 187, 19, 17, 185, 22, 184)
+collar = put(sheet(collar_row([_foot, _neck, _lip]), t=2.2), "collar", (0.27, 0.285, 0.275), 0.5)
+collar_rim = pale(sheet(collar_row([(12.4, -28.6, 198.5, 18.8, -24.6, 196.5, 28, -13.6, 193.5, 29, 3, 191.5, 20, 18.4, 189.5, 23.6, 188.5), (12.2, -28.4, 192.6, 18.6, -24.2, 190.4, 27.8, -13.6, 187.4, 28.8, 3, 185.4, 20, 18.2, 183.4, 23.4, 182.4)]), t=2.4))
+collar_edges = pale(union([sheet([[(s * (x + e), y - 1.6 + 0.2 * e, 972 - v - 0.6 * e) for e in [-1.4, 2.8]] for (x, y, v) in [(2, -32, 229), (5, -30, 211), (12.6, -28, 193.5)]], t=2.2) for s in [1, -1]]))
+# leather yoke that lies on the shoulders
+_yoke = [(4, -40.5, 251, 25, -38.5, 243, 46, -20, 231, 55, 10, 223.5, 38, 40, 232, 44, 239), (3, -34, 231, 19, -30.5, 226, 32, -14, 218, 36, 8, 214, 26, 29, 214, 35, 214)]
+yoke = leather(sheet(collar_row(_yoke), t=2.4))
+# halter straps from the brooch round the outside of the breastplate
+def strap(q) = sheet([[(x, y, 972 - v) for (x, y, v) in [(ax, ay, av), (bx, by, bv)]] for (ax, ay, av, bx, by, bv) in q], t=2.2)
+halter = leather(union([strap([(s * 3, -43, 238, s * 3, -45, 249), (s * 24, -42, 245, s * 20, -48, 254), (s * 42, -38, 257, s * 37, -48, 264), (s * 56, -28, 276, s * 50, -44, 280), (s * 63, -12, 300, s * 57, -32, 300)]) for s in [1, -1]]))
+# ---- brooch: pale diamond frame with a dark faceted stone
+def gem(w, h, d, k) = loft([(0, [(0, h), (0 - w, 0), (0, 0 - h), (w, 0)]), (d, [(0, h * k), (0 - w * k, 0), (0, 0 - h * k), (w * k, 0)])]) | rot(90, 0, 0)
+brooch_frame = put(union([gem(17.5, 16, 5, 0.80)]) | rot(-14, 0, 0) | move(0, -42, 972 - 246.5), "steel_light", (0.70, 0.71, 0.71), 0.35)
+brooch_stone = put(gem(11.6, 10.6, 4.5, 0.06) | rot(-14, 0, 0) | move(0, -46.7, 972 - 245.4), "steel_dark", (0.36, 0.38, 0.38), 0.35)

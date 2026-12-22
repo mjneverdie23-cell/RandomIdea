@@ -1,0 +1,21 @@
+# Elf warrior - 02 hair: a faceted hood that runs into the long back, a folded fringe, two face locks. Pixels as in 01.
+units("cm")
+def put(m, n, c, r) = m | mat(n, color=c, roughness=r) | flat() | scale(0.196, 0.196, 0.196)
+def hair(m) = put(m, "hair", (0.40, 0.345, 0.335), 0.6)
+# Row = an arch over the head from ear to ear: top middle (y, v), four points down her left side (x, y, v). The right side mirrors it.
+hair_hood = hair(sheet([[(x, y, 972 - v) for (x, y, v) in [(0 - x4, y4, v4), (0 - x3, y3, v3), (0 - x2, y2, v2), (0 - x1, y1, v1), (0, ty, tv), (x1, y1, v1), (x2, y2, v2), (x3, y3, v3), (x4, y4, v4)]]
+  for (ty, tv, x1, y1, v1, x2, y2, v2, x3, y3, v3, x4, y4, v4) in [
+  (-60, 84, 20, -58, 86, 34, -46, 96, 44, -28, 114, 41, -12, 138),
+  (-40, 65, 17, -38, 67.5, 33, -33, 73, 47, -20, 106, 41, -6, 142),
+  (24, 64, 18, 22, 67, 33, 17, 74, 49.5, 6, 108, 41, 8, 148),
+  (52, 96, 18, 49, 97, 32, 41, 100, 46, 26, 118, 41, 18, 158),
+  (50, 146, 14, 49, 147, 26, 44, 151, 40, 31, 162, 44, 19, 172),
+  (84, 234, 18, 79, 224, 35, 67, 211, 55, 47, 214, 50, 36, 217),
+  (52, 306, 15, 57, 284, 29, 56, 272, 46, 46, 258, 43, 39, 254)]], t=3))
+# Fringe: two folded panels that meet over the forehead. Row = from the crown to the tip; three points across.
+def panel(q, t) = sheet([[(x, y, 972 - v) for (x, y, v) in [(ax, ay, av), (bx, by, bv), (cx, cy, cv)]] for (ax, ay, av, bx, by, bv, cx, cy, cv) in q], t=t)
+fringe_left = hair(panel([(-12, -35, 70, 8, -39, 71, 24, -32, 76), (-22, -66, 80, 10, -67, 84, 31, -47, 88), (-21, -73, 87, 2, -72, 103, 23, -68, 94)], 3))
+fringe_right = hair(panel([(-30, -34, 78, -22, -38, 75, -13, -37, 72), (-42, -50, 92, -32, -62, 84, -20, -71, 84), (-44, -49, 108, -35, -60, 104, -23, -70, 90)], 3))
+# Locks that frame the face: front edge, ridge, back edge
+lock_left = hair(panel([(19, -62, 91, 30, -54, 86, 41, -35, 90), (31, -55, 110, 42, -44, 109, 49, -22, 110), (36.5, -36, 130, 44, -29, 129, 48.5, -9, 128), (37, -29, 150, 43, -24, 149, 45, -9, 146), (34.5, -26, 172, 38, -21, 171, 39.4, -13, 169), (31, -24, 194, 32.6, -21.6, 195.6, 34, -19, 194)], 2.4))
+lock_right = hair(panel([(-20, -66, 89, -32, -57, 87, -42, -37, 92), (-29, -60, 112, -42, -51, 112, -50, -27, 112), (-34, -51, 130, -46, -45, 130, -51, -18, 132), (-38, -46, 150, -47, -42, 150, -50, -24, 148), (-53.4, -40, 173, -55.6, -37.6, 175, -56.6, -34, 173)], 2.4))
