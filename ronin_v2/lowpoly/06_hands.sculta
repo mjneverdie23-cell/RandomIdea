@@ -1,0 +1,58 @@
+# Wandering ronin, light version - 06 hands: a palm and five fingers. Every finger is one loft with rings on both sides of each joint.
+units("cm")
+def skin(m) = m | mat("skin", color=(0.98, 0.79, 0.64), roughness=0.62) | smooth(75)
+def nail(m) = m | mat("nail", color=(0.93, 0.70, 0.60), roughness=0.4) | smooth(80)
+def place(m) = m | rot(-8.3, 3.9, -72) | move(-36.7, 1.9, 90.0)
+def left(m) = m | mirror(x, union=false)
+# built with the wrist at 0, fingers down, +x = index side, +y = palm side. The hand bandage covers everything above -6.
+# palm: 9 points over the back (every second one on a knuckle) and 7 over the palm. k = 1 on a knuckle, -1 between two
+_across = [(3.75, 0, 0.62), (2.95, 1, 1), (1.98, -1, 1), (1.0, 1, 1), (0.02, -1, 1), (-0.98, 1, 1), (-1.90, -1, 1), (-2.85, 1, 1), (-3.65, 0, 0.62)]
+_palm = loft([(z, [(x0 + s * x, y0 - bb * e - kn * k * 0.30) for (x, k, e) in _across] + [(x0 + s * x, y0 + bp * e) for (x, e) in [(-3.72, 0.35), (-2.9, 1.0), (-1.6, 0.95), (0, 0.72), (1.6, 0.95), (2.9, 1.0), (3.82, 0.35)]]) for (z, x0, s, y0, bb, bp, kn) in
+  [(-9.75, 0.05, 0.92, 0.45, 0.40, 0.5, 0.5), (-9.3, 0.05, 0.98, 0.35, 0.78, 0.85, 1.0), (-8.5, 0.05, 1.0, 0.25, 1.05, 1.25, 1.2), (-7.4, 0.05, 1.0, 0.2, 1.12, 1.45, 0.7), (-6.0, 0.08, 0.98, 0.15, 1.25, 1.6, 0.4), (-4.6, 0.08, 0.93, 0.1, 1.32, 1.8, 0.2)]])
+_o = [(cos(pi * i / 5), sin(pi * i / 5)) for i in range(10)]
+_k = pi / 180
+# a, b, c = bone lengths, r = half width, p, q, w = tilt of the three bones, s = sideways lean. The finger is laid out along its middle bone, so all rings are flat.
+# Ring = distance along a bone, half width, soft pad on the palm side
+def finger(x, y, z, a, b, c, r, p, q, w, s) = skin(place(loft([(h, [(r * f * u, m + r * f * 1.03 * v + r * pad * clamp(v, 0, 1)) for (u, v) in _o]) for (h, m, f, pad) in
+    [(0 - a * cos((q - p) * _k) - b - c * e * cos((w - q) * _k), 0 - a * sin((q - p) * _k) + c * e * sin((w - q) * _k), f, pad) for (e, f, pad) in [(1.0, 0.32, 0.02), (0.92, 0.60, 0.08), (0.72, 0.80, 0.20), (0.40, 0.85, 0.16), (0.12, 0.88, 0)]]
+  + [(0 - a * cos((q - p) * _k) - b * e, 0 - a * sin((q - p) * _k), f, pad) for (e, f, pad) in [(0.92, 0.94, 0), (0.5, 0.87, 0.16), (0.1, 0.96, 0)]]
+  + [(0 - a * e * cos((q - p) * _k), 0 - a * e * sin((q - p) * _k), f, pad) for (e, f, pad) in [(0.9, 0.99, 0), (0.5, 0.91, 0.16), (0.1, 1.0, 0.1), (-0.16, 0.80, 0.1)]]]) | rot(q, 0, 0) | rot(0, s, 0) | move(x, y, z)))
+index_right = finger(2.95, 0.05, -8.5, 4.3, 2.7, 2.35, 0.98, 14, 40, 54, -3.5)
+middle_right = finger(1.0, -0.12, -8.9, 4.7, 3.0, 2.45, 1.0, 19, 48, 63, -1)
+ring_right = finger(-0.98, -0.05, -8.65, 4.35, 2.8, 2.4, 0.96, 24, 55, 70, 1.5)
+little_right = finger(-2.85, 0.15, -8.0, 3.5, 2.2, 2.15, 0.86, 29, 60, 76, 4)
+thumb_right = skin(place(loft([(z, [(x + r * u, y + r * v) for (u, v) in _o]) for (z, x, y, r) in [(-10.35, 4.57, 4.37, 0.32), (-10.12, 4.55, 4.30, 0.62), (-9.6, 4.5, 4.2, 0.86), (-8.7, 4.45, 4.0, 0.94), (-7.9, 4.38, 3.82, 0.94), (-7.3, 4.3, 3.65, 1.04), (-6.4, 4.0, 3.15, 0.98), (-5.4, 3.65, 2.6, 1.05), (-4.3, 3.25, 2.0, 1.3), (-2.8, 2.5, 1.2, 1.55)]])))
+palm_right = skin(place(_palm | rot(0, 5, 0) | move(0.75, 0, 0.1)))
+# nails: a curved plate of four faces with a pale free edge of two
+def plate(q) = sheet([[(x, y0 + 0.75 * x * x, z) for x in [-0.5, 0, 0.5]] for (z, y0) in q], t=0.07)
+def tip(m, x, y, z, a, b, c, r, p, q, w, s) = m | scale(r * 0.90, r * 0.88, c) | rot(w, 0, 0) | move(0, a * sin(p * _k) + b * sin(q * _k), 0 - a * cos(p * _k) - b * cos(q * _k)) | rot(0, s, 0) | move(x, y, z)
+def thumb_tip(m) = m | scale(1.02, 0.92, 2.9) | rot(0, 0, 62) | rot(12, -4, 0) | move(4.35, 3.75, -7.5)
+_nail = plate([(-0.40, -0.94), (-0.65, -0.97), (-0.86, -0.90)])
+_edge = plate([(-0.88, -0.89), (-1.0, -0.80)])
+def pale(m) = m | mat("nail_edge", color=(0.98, 0.90, 0.82), roughness=0.4) | smooth(80)
+index_nail_right = nail(place(tip(_nail, 2.95, 0.05, -8.5, 4.3, 2.7, 2.35, 0.98, 14, 40, 54, -3.5)))
+index_nail_edge_right = pale(place(tip(_edge, 2.95, 0.05, -8.5, 4.3, 2.7, 2.35, 0.98, 14, 40, 54, -3.5)))
+middle_nail_right = nail(place(tip(_nail, 1.0, -0.12, -8.9, 4.7, 3.0, 2.45, 1.0, 19, 48, 63, -1)))
+middle_nail_edge_right = pale(place(tip(_edge, 1.0, -0.12, -8.9, 4.7, 3.0, 2.45, 1.0, 19, 48, 63, -1)))
+ring_nail_right = nail(place(tip(_nail, -0.98, -0.05, -8.65, 4.35, 2.8, 2.4, 0.96, 24, 55, 70, 1.5)))
+ring_nail_edge_right = pale(place(tip(_edge, -0.98, -0.05, -8.65, 4.35, 2.8, 2.4, 0.96, 24, 55, 70, 1.5)))
+little_nail_right = nail(place(tip(_nail, -2.85, 0.15, -8.0, 3.5, 2.2, 2.15, 0.86, 29, 60, 76, 4)))
+little_nail_edge_right = pale(place(tip(_edge, -2.85, 0.15, -8.0, 3.5, 2.2, 2.15, 0.86, 29, 60, 76, 4)))
+thumb_nail_right = nail(place(thumb_tip(_nail | move(0, -0.10, 0))))
+thumb_nail_edge_right = pale(place(thumb_tip(_edge | move(0, -0.10, 0))))
+palm_left = left(palm_right)
+index_left = left(index_right)
+middle_left = left(middle_right)
+ring_left = left(ring_right)
+little_left = left(little_right)
+thumb_left = left(thumb_right)
+index_nail_left = left(index_nail_right)
+index_nail_edge_left = left(index_nail_edge_right)
+middle_nail_left = left(middle_nail_right)
+middle_nail_edge_left = left(middle_nail_edge_right)
+ring_nail_left = left(ring_nail_right)
+ring_nail_edge_left = left(ring_nail_edge_right)
+little_nail_left = left(little_nail_right)
+little_nail_edge_left = left(little_nail_edge_right)
+thumb_nail_left = left(thumb_nail_right)
+thumb_nail_edge_left = left(thumb_nail_edge_right)

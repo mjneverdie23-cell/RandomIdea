@@ -1,2 +1,4 @@
 out/parts/
 out/*.log
+lowpoly/out/parts/
+lowpoly/out/*.log

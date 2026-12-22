@@ -1,7 +1,7 @@
 # Wandering ronin
 
 Anime ronin made from a character sheet, with [Sculta](https://github.com/wrong-nebula/sculta) only: modelling, assembly and pictures.
-This is the detailed sculpt, before retopology.
+This is the detailed sculpt. A clean, light mesh of the same figure is in [`lowpoly`](lowpoly).
 
 - `out/ronin.glb`: the whole figure (named parts, plain colours, 1 unit = 1 cm in the scripts)
 - `out/review_*.png`: pictures

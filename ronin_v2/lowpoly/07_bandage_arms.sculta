@@ -1,0 +1,23 @@
+# Wandering ronin, light version - 07 forearm bandages with their brown cords. Two rings per turn of cloth: the tucked edge and the free edge.
+units("cm")
+def linen(m) = m | mat("linen", color=(0.80, 0.75, 0.64), roughness=0.85) | smooth(24)
+def cord(m) = m | mat("cord", color=(0.36, 0.26, 0.19), roughness=0.85) | smooth(40)
+def left(m) = m | mirror(x, union=false)
+# level rings centred on the arm. Row = height, place on the arm line, distance from the elbow end, number of the turn (-1 = tucked edge).
+# The free edge of a turn stands out on one side and lies flat on the other; the side changes from turn to turn, so the wraps look uneven
+bandage_arm_r = linen(loft([(z, [(pow(1 - t, 3) * (-15.6) + 3 * t * pow(1 - t, 2) * (-18.9) + 3 * t * t * (1 - t) * (-31.0) + t * t * t * (-37.3) + (3.4 + 1.9 / (1 + pow(2.718, (s - 11.5) / 2.8)) + 0.30 + clamp(e + 1, 0, 1) * (0.06 + 0.42 * pow(0.5 + 0.5 * cos(a + 2.4 * e), 1.5))) * cos(a),
+    pow(1 - t, 3) * 2.4 + 3 * t * pow(1 - t, 2) * 3.2 + 3 * t * t * (1 - t) * 8.6 + t * t * t * 1.5 + (2.8 + 2.25 / (1 + pow(2.718, (s - 12.5) / 3)) + 0.30 + clamp(e + 1, 0, 1) * (0.06 + 0.42 * pow(0.5 + 0.5 * cos(a + 2.4 * e), 1.5))) * sin(a)) for a in [2 * pi * i / 14 for i in range(14)]]) for (z, t, s, e) in
+  [(z, t, 25.6 * (t - 0.68) / 0.32, e) for (z, t, e) in [(z, 0.68 + 0.32 * pow((114.3 - z) / 23.8, 0.953), e) for (z, e) in
+   [(90.55 + 2.45 * k + d, e) for (k, d, e) in [(0, 0, 0), (0, 2.1, -1), (1, 0, 1), (1, 2.3, -1), (2, 0, 2), (2, 2.0, -1), (3, 0, 3), (3, 2.35, -1), (4, 0, 4), (4, 2.1, -1), (5, 0, 5), (5, 2.3, -1), (6, 0, 6), (6, 2.0, -1), (7, 0, 7), (7, 2.35, -1), (8, 0, 8), (8, 2.2, -1), (9, 0, 9), (9, 1.6, -1)]]]]]))
+def loop(x, y, z, a, b, p, q) = cord(torus(1, 0.055, segs=16, rings=6) | scale(a, b, 7.0) | rot(p, q, 0) | move(x, y, z))
+cord_1_r = loop(-30.3, 6.0, 111.6, 5.6, 5.2, -14, 20)
+cord_2_r = loop(-32.6, 4.6, 105.6, 5.3, 4.9, -4, 12)
+cord_3_r = loop(-34.3, 3.4, 100.4, 4.75, 4.35, -22, 24)
+cord_4_r = loop(-35.4, 2.8, 97.0, 4.45, 3.95, -6, 14)
+cord_5_r = loop(-36.5, 2.1, 93.0, 4.25, 3.65, -20, 20)
+bandage_arm_l = left(bandage_arm_r)
+cord_1_l = left(cord_1_r)
+cord_2_l = left(cord_2_r)
+cord_3_l = left(cord_3_r)
+cord_4_l = left(cord_4_r)
+cord_5_l = left(cord_5_r)

@@ -1,0 +1,7 @@
+# Wandering ronin, light version - 21 ears: one skin of rings, from behind the ear over the rim into the bowl
+units("cm")
+# drawn flat in side view: x = out from the head, y = back, z = up. Row = how far out, size, inner fold (only on the back half)
+_ear = sheet([[(x + fold * clamp(1.6 * cos(b) - 0.2, 0, 1) * clamp(1.4 - abs(sin(b)), 0, 1) + 0.25 * flap * clamp(0 - cos(b), 0, 1), 0.25 + k * (1.72 - 0.42 * sin(b)) * cos(b) - 0.15 * sin(b), 0.3 - k * 2.80 * sin(b)) for b in [2 * pi * i / 16 for i in range(16)]] for (x, k, fold, flap) in
+  [(-0.9, 0.62, 0, 0), (0.1, 0.94, 0, 0), (0.45, 1.03, 0, 0), (0.78, 0.96, 0, 0), (0.45, 0.82, 0, 0.6), (0.45, 0.62, 0.42, 1.4), (0.02, 0.44, 0, 0.8), (-0.10, 0.08, 0, 0)]], t=0.10, closed=true) | rot(-8, 0, -22) | move(7.95, 1.1, 164.5) | mat("skin", color=(0.98, 0.79, 0.64), roughness=0.62) | smooth(75)
+ear_l = _ear
+ear_r = _ear | mirror(x, union=false)

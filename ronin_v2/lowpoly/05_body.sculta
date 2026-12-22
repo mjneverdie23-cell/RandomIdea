@@ -1,0 +1,12 @@
+# Wandering ronin, light version - 05 body: right arm, shoulder, chest and back in one four-sided skin. What the clothes hide is left out.
+# The rings run up the arm, turn over the shoulder and carry on across the chest, so the shoulder has clean loops all the way round.
+units("cm")
+_t = 20.8 * pi / 180
+# arm rings square to the arm. Row = place on the line from shoulder to wrist 0..1, half widths: body side, outside, front, back
+_arm = [(x - wo * cos(_t), z + wo * sin(_t), x + wi * cos(_t), z - wi * sin(_t), y, wf, wb, 1, 1) for (x, y, z, wi, wo, wf, wb) in
+  [(pow(1 - t, 3) * (-15.6) + 3 * t * pow(1 - t, 2) * (-18.9) + 3 * t * t * (1 - t) * (-31.0) + t * t * t * (-37.3), pow(1 - t, 3) * 2.4 + 3 * t * pow(1 - t, 2) * 3.2 + 3 * t * t * (1 - t) * 8.6 + t * t * t * 1.5, pow(1 - t, 3) * 147.6 + 3 * t * pow(1 - t, 2) * 139.4 + 3 * t * t * (1 - t) * 117 + t * t * t * 90.5, wi, wo, wf, wb) for (t, wi, wo, wf, wb) in
+  [(0.77, 3.8, 4.0, 3.7, 3.7), (0.705, 4.6, 4.8, 4.5, 4.6), (0.66, 4.6, 4.7, 4.5, 4.9), (0.62, 4.6, 4.5, 4.9, 4.6), (0.57, 4.9, 4.6, 5.8, 5.0), (0.51, 5.0, 4.8, 5.9, 5.8), (0.45, 5.0, 5.4, 5.7, 5.8), (0.38, 5.3, 6.3, 6.2, 6.1)]]]
+# shoulder and chest rings. Row = top point x, z; bottom point x, z; middle y; reach to the front and to the back; roundness of the upper and lower half
+_chest = [(-26.4, 140.1, -16.4, 131.6, 3.7, 7.0, 6.8, 1, 1), (-23.4, 144.4, -15.4, 129.6, 2.9, 7.7, 7.6, 1, 0.9), (-19.4, 147.2, -14.2, 126.6, 2.3, 9.4, 7.9, 1, 0.7), (-14.6, 149.0, -11.8, 122, 1.5, 11.4, 8.7, 1.05, 0.85), (-10.4, 150.6, -8.9, 122, 0.8, 12.0, 10.4, 1.15, 0.85),
+  (-6.2, 152.3, -5.8, 122, 0.6, 12.5, 11.3, 1.2, 0.85), (-2.8, 153.4, -2.7, 122, 0.5, 11.9, 10.9, 1.2, 0.85), (0, 153.6, 0, 122, 0.5, 10.9, 10.4, 1.2, 0.85), (2.8, 153.4, 2.7, 122, 0.5, 11.9, 10.9, 1.2, 0.85), (7.0, 152.0, 6.5, 122, 0.6, 12.4, 11.2, 1.2, 0.85)]
+body = sheet([[((tx + bx) / 2 + (tx - bx) / 2 * cos(a), yc + (b * clamp(sin(a) * 1000, 0, 1) + f * clamp(0 - sin(a) * 1000, 0, 1)) * sin(a) * pow(abs(sin(a)) + 0.0001, (up * clamp(cos(a) * 1000, 0, 1) + low * clamp(0 - cos(a) * 1000, 0, 1) + 1 - min(1, 1000 * abs(cos(a)))) - 1), (tz + bz) / 2 + (tz - bz) / 2 * cos(a)) for a in [2 * pi * i / 16 for i in range(16)]] for (tx, tz, bx, bz, yc, f, b, up, low) in _arm + _chest], t=0.2, closed=true) | mat("skin", color=(0.98, 0.79, 0.64), roughness=0.62) | smooth(75)

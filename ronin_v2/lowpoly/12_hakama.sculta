@@ -1,0 +1,13 @@
+# Wandering ronin, light version - 12 hakama: wide, worn trousers gathered under the knee
+units("cm")
+def cloth(m) = m | mat("hakama", color=(0.30, 0.30, 0.285), roughness=0.9) | smooth(50)
+# right leg, level rings of 30 points. Row = height, middle x, middle y, half width, half depth
+_leg = sheet([[(cx + (r * rx - 1.6 * clamp((z - 76) / 12, 0, 1)) * cos(a), cy + (r * ry - 1.9 * clamp((z - 76) / 12, 0, 1)) * sin(a), z + dz) for (a, r, dz) in [(a, 1 - 0.105 * pow(abs(sin(2.5 * a + 0.5 * sin(z / 8) + 0.5)), 5) * clamp((98 - z) / 10, 0, 1)
+      - 0.110 * pow(abs(sin(1.5 * a + z / 10.5)), 7) * clamp((80 - z) / 12, 0, 1) - 0.140 * pow(abs(sin(5 * a + 0.35 * sin(z / 3))), 3) * pow(2.718, 0 - pow((z - 38.5) / 5.5, 2)), 0.9 * sin(3 * a + 1) * pow(2.718, 0 - pow((z - 38) / 6, 2))) for a in [2 * pi * i / 30 for i in range(30)]]] for (z, cx, cy, rx, ry) in
+  [(103, -6.6, 1.2, 7.4, 10.6), (97, -7.8, 1.4, 9.1, 12.0), (90, -9.2, 1.75, 10.55, 13.35), (83, -10.3, 2.0, 11.4, 14.3), (76, -11.35, 2.2, 11.75, 15.0), (69, -12.3, 2.35, 11.95, 15.5), (62.5, -13.3, 2.5, 12.15, 15.8), (56.5, -14.15, 2.6, 12.5, 16.15), (51, -14.9, 2.7, 13.15, 16.45), (46.5, -15.4, 2.9, 13.7, 16.7), (42.5, -15.6, 3.15, 13.6, 16.1), (39.2, -15.75, 3.65, 12.1, 14.0), (37.2, -15.9, 4.1, 10.0, 11.0), (36.2, -16.0, 4.4, 7.2, 7.6)]], t=0.35, closed=true)
+# both legs are torn at the knee: a dark gap on the right, skin behind the left
+hakama_r = cloth(_leg | cut(extrude2d([(-26.4, 59.6), (-24.8, 57.2), (-25.2, 55.0), (-23.8, 56.4), (-23.2, 53.6), (-22.2, 56.0), (-21.0, 53.4), (-21.6, 57.6), (-23.0, 58.4), (-24.2, 60.4)], 3, 30) | rot(90, 0, 0)))
+hakama_l = cloth(_leg | mirror(x, union=false) | cut(extrude2d([(17.0, 61.8), (18.4, 58.8), (19.2, 58.6), (20.6, 59.0), (21.6, 57.6), (21.0, 56.4), (21.5, 54.6), (20.3, 55.2), (20.1, 53.0), (19.0, 55.2), (18.2, 55.0), (18.0, 57.2)], 6, 30) | rot(90, 0, 0)))
+knee_l = sheet([[(16.4 + 6.7 * sin(b) * cos(e), -0.9 - 9.0 * cos(b) * cos(e), 57 + 13 * sin(e)) for b in [-0.5, -0.1, 0.3, 0.7, 1.1, 1.5]] for e in [-0.5, -0.17, 0.17, 0.5]], t=0.2) | mat("skin", color=(0.98, 0.79, 0.64), roughness=0.62) | smooth(75)
+# keeps the inside of the torn leg dark
+shade_r = sphere(1, segs=10, rings=6) | scale(9.0, 11.0, 12) | move(-14.4, 0.5, 56) | mat("ink", color=(0.055, 0.045, 0.045), roughness=0.8)

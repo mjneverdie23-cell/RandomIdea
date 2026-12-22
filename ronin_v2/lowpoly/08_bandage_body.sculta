@@ -1,0 +1,20 @@
+# Wandering ronin, light version - 08 bandages: hands, chest, strap over the right shoulder
+units("cm")
+def linen(m) = m | mat("linen", color=(0.80, 0.75, 0.64), roughness=0.85) | smooth(24)
+# hand: same frame as the hand in 06 (wrist at 0, fingers down)
+bandage_hand_r = linen(loft([(z, [((3.12 + 1.02 * clamp((0.6 - z) / 5.5, 0, 1) + 0.28 + clamp(e + 1, 0, 1) * (0.05 + 0.34 * pow(0.5 + 0.5 * cos(a + 2.4 * e), 1.5))) * cos(a), 0.12 + (2.1 - 0.52 * clamp((0.6 - z) / 6, 0, 1) + 0.28 + clamp(e + 1, 0, 1) * (0.05 + 0.34 * pow(0.5 + 0.5 * cos(a + 2.4 * e), 1.5))) * sin(a) * pow(abs(sin(a)) + 0.001, 0 - 0.25)) for a in [2 * pi * i / 16 for i in range(16)]]) for (z, e) in
+  [(-6.3, 0), (-4.75, -1), (-4.6, 1), (-2.65, -1), (-2.5, 2), (-0.85, -1), (-0.7, 3), (2.1, -1)]]) | rot(-8.3, 3.9, -72) | move(-36.7, 1.9, 90.0))
+bandage_hand_l = bandage_hand_r | mirror(x, union=false)
+# chest: wound over the lower ribs; the lower part goes under the kimono
+bandage_chest = linen(loft([(z, [((13.1 + 4.6 / (1 + pow(2.718, (119.5 - z) / 4)) + 0.42 + 0.8 * clamp((z - 123) / 5, 0, 1) + clamp(e + 1, 0, 1) * (0.05 + 0.42 * pow(0.5 + 0.5 * cos(a + 2.4 * e), 1.5))) * cos(a) * pow(abs(cos(a)) + 0.001, 0 - 0.16), 0.5 + ((9.9 + 1.6 / (1 + pow(2.718, (117 - z) / 3.5)) + 1.7 * clamp((z - 124.5) / 4, 0, 1) * clamp(1.6 - abs(cos(a)) * 1.1, 0, 1) + 0.42 + 0.8 * clamp((z - 123) / 5, 0, 1) + clamp(e + 1, 0, 1) * (0.05 + 0.42 * pow(0.5 + 0.5 * cos(a + 2.4 * e), 1.5))) * clamp(0 - sin(a) * 1000, 0, 1) + (8.7 + 2.6 / (1 + pow(2.718, (118.5 - z) / 4)) + 0.42 + clamp((z - 124) / 4, 0, 1) * (0.2 + 2.2 * clamp(0 - 2.5 * cos(a) - 1, 0, 1)) + clamp(e + 1, 0, 1) * (0.05 + 0.42 * pow(0.5 + 0.5 * cos(a + 2.4 * e), 1.5))) * clamp(sin(a) * 1000, 0, 1)) * sin(a) * pow(abs(sin(a)) + 0.001, 0 - 0.12)) for a in [2 * pi * i / 28 for i in range(28)]]) for (z, e) in
+  [(107, 0), (110.5, -1), (110.65, 1), (113.6, -1), (113.75, 2), (117.7, -1), (117.85, 3), (120.8, -1), (120.95, 4), (124.7, -1), (124.85, 5), (128.0, -1), (128.15, 6), (131.6, -1)]]) | rot(-4, 2, 0) | move(-4.4, -8.3, 0.6))
+# strap: three turns that fan out over the shoulder, front and back; the top is under the scarf. Row = middle, outward, sideways half width, slant, fan
+def band(q, d, h) = linen(sheet([[(x + d * k + w * e, y + ny * (h + 0.15 * (1 - e * e)), z + nz * (h + 0.15 * (1 - e * e)) + sl * w * e) for e in [-1, 0, 1]] for (x, y, z, ny, nz, w, sl, k) in q], t=0.3))
+_front = [(-3.2, -11.8, 128.0, -1, 0, 1.7, 0.45, 0.6), (-5.0, -12.6, 132.5, -1, 0.1, 1.8, 0.42, 0.7), (-7.0, -12.5, 137.0, -1, 0.25, 1.9, 0.40, 0.8), (-9.0, -11.0, 141.5, -0.9, 0.5, 1.9, 0.35, 0.9), (-10.6, -8.0, 145.4, -0.7, 0.8, 1.9, 0.1, 1), (-11.6, -3.6, 148.2, -0.35, 1, 1.9, -0.2, 1)]
+_back = [(-10.6, 10.6, 146.6, 0.9, 0.7, 1.9, 0, 0.9), (-9.0, 12.2, 141.4, 1, 0.3, 1.9, 0.35, 0.8), (-7.2, 12.6, 136.0, 1, 0.1, 1.8, 0.4, 0.7), (-5.4, 12.0, 130.5, 1, 0, 1.7, 0.4, 0.6)]
+strap_a_front = band(_front, -2.0, 0.0)
+strap_a_back = band(_back, -2.0, 0.0)
+strap_b_front = band(_front, 0.2, 0.28)
+strap_b_back = band(_back, 0.2, 0.28)
+strap_c_front = band(_front, 2.2, 0.05)
+strap_c_back = band(_back, 2.2, 0.05)
