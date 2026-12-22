@@ -7,7 +7,7 @@ Low-poly elf warrior built from a character sheet (front, side, back). All model
 
 [Close-ups](out/details.png)
 
-- `out/elf.glb`: the whole figure, 178 cm tall, 13,958 triangles, 85 named parts, plain colours
+- `out/elf.glb`: the whole figure, 178 cm tall, 16,754 triangles, 86 named parts, plain colours
 - All parts are closed (watertight)
 - `01` to `10`: one script for each section. Points are written in the sheet's own pixels, then scaled to cm
 - `elf.sculta`: puts the parts together and shades the face softly; everything else stays faceted

@@ -11,6 +11,6 @@ load_scene("out/parts/08.glb")
 load_scene("out/parts/09.glb")
 load_scene("out/parts/10.glb")
 # everything stays faceted; only the face is shaded softly, as on the sheet
-face = face | smooth(48)
+face = face | smooth(40)
 lip_upper = lip_upper | smooth(48)
 lip_lower = lip_lower | smooth(48)

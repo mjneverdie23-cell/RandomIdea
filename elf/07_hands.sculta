@@ -11,12 +11,20 @@ def rows(q, t, c) = sheet([[(x, y, 972 - v) for (x, y, v) in r] for r in q], t=t
 # ring = middle (x, y, v), half width across, half width front to back, tilt in degrees
 def limb(q, n, t) = sheet([[(cx + a * cos(2 * pi * i / n) * cos(k * pi / 180), cy + b * sin(2 * pi * i / n), 972 - cv + a * cos(2 * pi * i / n) * sin(k * pi / 180)) for i in range(n)] for (cx, cy, cv, a, b, k) in q], t=t, closed=true)
 def skin(m) = put(m | mirror(x), "skin", (0.98, 0.79, 0.69), 0.7)
-palms = skin(limb([(136, 2, 496, 9.5, 11.5, 0), (137, 0, 508, 10.5, 13, 0), (139, -3, 524, 12, 18, 0), (142.4, -4, 543, 8.8, 19, 0), (143.6, -4, 551, 6, 18, 0)], 8, 0.8))
-def finger(y, l, r) = limb([(143, y, 540, 6.4, r, 0), (145.6, y - 0.8, 544 + 13 * l, 6.4, r, -6), (142.6, y - 1.8, 544 + 27 * l, 5.9, r * 0.97, -34), (133.6, y - 2.6, 544 + 39 * l, 5.2, r * 0.93, -50), (128.4, y - 3, 544 + 43.4 * l, 3.4, r * 0.7, -52)], 6, 0.6)
-index_fingers = skin(finger(-18, 0.95, 5))
-middle_fingers = skin(finger(-8.2, 1.03, 5.1))
-ring_fingers = skin(finger(1.6, 0.98, 5))
-little_fingers = skin(finger(10.8, 0.82, 4.6))
-thumbs = skin(limb([(137, -3, 508, 5.6, 6, 10), (131.4, -14, 521, 8.6, 9.6, 34), (124, -25, 534, 7.8, 8, 28), (119.6, -30.6, 547, 6.2, 6.4, 10), (118, -32.6, 558, 5.4, 5.8, 0), (118.2, -32.8, 563.5, 3.2, 3.6, 0)], 6, 0.6))
-# glove: covers the wrist and the outer side, and ends at the knuckles
-gloves = put(rows([[(x, y, v) for (x, y) in [(cx - a * 0.35, cy - b), (cx + a * 0.75, cy - b * 0.72), (cx + a, cy), (cx + a * 0.75, cy + b * 0.72), (cx - a * 0.35, cy + b)]] for (cx, cy, v, a, b) in [(135.4, 2, 492, 13, 14.6), (138, 0, 508, 12.6, 15.4), (141, -3, 526, 12, 20), (145, -4, 546, 10.6, 21)]], 2, false) | mirror(x), "glove", (0.29, 0.25, 0.235), 0.7)
+# Palm and ball of the thumb in one piece. Row = pixel row, back of the hand x, inner side x, middle x, front y, back y,
+# side of the thumb (x, y), front of the thumb (x, y). The last rows close towards the fingers, which leaves the gap between thumb and fingers.
+palms = skin(sheet([[(x, y, 972 - v) for (x, y) in [(xo, (yf + yb) / 2), (xo - 2.4, yb * 0.74), (xm, yb), (xi + 1, yb * 0.62), (xi, (yf + yb) / 2 + 2), (xt, yt), (xq, yq), (xm, yf), (xo - 3, yf * 0.74)]] for (v, xo, xi, xm, yf, yb, xt, yt, xq, yq) in
+  [(487, 144, 125.6, 134, -8.6, 14.6, 126, -2, 128, -6.4), (500, 147.6, 124, 136, -16, 15.6, 121.4, -7, 125, -15.5), (511, 150.4, 125.4, 137, -20.5, 16, 119, -12, 122.6, -20.6), (520, 152.2, 128.6, 138, -23.5, 17, 118.2, -17, 121.6, -25), (526, 153.2, 132, 140, -24, 17.2, 119, -20, 122.6, -27),
+   (530.5, 153.8, 134.4, 142, -23.4, 17.4, 130.4, -19, 134, -24.4), (538, 152.4, 137, 145, -22, 17.4, 136.6, -15, 139.6, -20.6), (545, 149.4, 141, 146, -18.4, 15, 140.6, -13, 142.6, -17.6)]], t=0.8, closed=true))
+# A round tip closes the open end of a finger
+def tip(x, y, v, r) = icosphere(r, 1) | move(x, y, 972 - v)
+# Finger: y of its root, length, half width. Fingers lie side by side, lean forward and curl towards the leg.
+def finger(y, l, r) = skin(union([limb([(146, y, 538, 6.6, r, 0), (145.4, y - 1.6, 538 + 14 * l, 6.8, r, -8), (140.6, y - 3.8, 538 + 28 * l, 6.3, r * 0.98, -32), (132.6, y - 6.4, 538 + 40 * l, 5.4, r * 0.95, -48), (127, y - 8, 538 + 46.6 * l, 4, r * 0.78, -52)], 6, 0.6), tip(128.6, y - 7.6, 538 + 45.2 * l, r * 0.69)]) | mirror(x))
+index_fingers = finger(-15.2, 1.0, 5.7)
+middle_fingers = finger(-5.4, 1.02, 5.7)
+ring_fingers = finger(4.4, 0.94, 5.5)
+little_fingers = finger(13, 0.76, 4.8)
+thumbs = skin(union([limb([(126, -15, 513, 4.4, 4.6, 20), (123.2, -20.6, 521.6, 5.8, 6.4, 20), (122.2, -26, 532, 5.7, 6.8, 16), (121, -30.4, 542, 5.4, 6.8, 10), (120, -33, 551, 4.9, 6, 4), (120.2, -34, 556.4, 3.6, 4.4, 0)], 6, 0.6), tip(120.2, -33.6, 554.8, 3.8)]) | mirror(x))
+# Fingerless glove: covers the outer side; the open edge slants from the wrist to the knuckles. Row = front edge, front, outside, back, back edge
+gloves = put(rows([[(135, -15.4, 490), (145, -10.6, 490), (148.6, 1, 490), (145.6, 13, 490), (127, 17.6, 490)], [(138.4, -22, 510), (149.6, -15.6, 511), (152.8, -1.6, 511), (149.8, 13.8, 511), (131, 17.8, 511)],
+  [(142.6, -25.4, 524), (152.4, -18, 525), (155.4, -2.6, 526), (152.4, 14.4, 527), (138, 19.2, 527)], [(148.4, -23.4, 538), (155, -16.6, 540), (157.6, -2, 543), (155.6, 14.4, 545.6), (145.6, 20, 546)]], 1.8, false) | mirror(x), "glove", (0.29, 0.25, 0.235), 0.7)
