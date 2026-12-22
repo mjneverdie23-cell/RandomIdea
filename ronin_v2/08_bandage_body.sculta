@@ -1,0 +1,17 @@
+# Wandering ronin - 08 bandages: hands, chest, strap over the right shoulder
+units("cm")
+def linen(m) = m | mat("linen", color=(0.80, 0.75, 0.64), roughness=0.85) | smooth(24)
+_t40 = [2 * pi * i / 40 for i in range(40)]
+_t64 = [2 * pi * i / 64 for i in range(64)]
+# hand: same frame as the hand in 06 (wrist at 0, fingers down)
+_hand = loft([(z, [((3.12 + 1.02 * clamp((0.6 - z) / 5.5, 0, 1) + e) * c, 0.12 + (2.1 - 0.52 * clamp((0.6 - z) / 6, 0, 1) + e) * s * pow(abs(s) + 0.001, 0 - 0.25)) for (c, s, e) in [(cos(a), sin(a), 0.26 + max(0.34 * (((z + 1.5 * cos(a - 0.9)) / 2.0) % 1), 0.30 * (((z - 1.7 * cos(a + 0.3)) / 2.9) % 1))) for a in _t40]]) for z in [-6.3 + 0.3 * k for k in range(29)]])
+def place(m) = m | rot(-6, 7, -48) | move(-36.7, 1.9, 90.0)
+bandage_hand_r = linen(place(_hand))
+bandage_hand_l = linen(place(_hand) | mirror(x, union=false))
+# chest: wound over the lower ribs; the lower part goes under the kimono
+bandage_chest = linen(loft([(z, [((13.1 + 4.6 / (1 + pow(2.718, (119.5 - z) / 4)) + e) * c * pow(abs(c) + 0.001, 0 - 0.16), 0.5 + ((9.9 + 1.6 / (1 + pow(2.718, (117 - z) / 3.5)) + 1.7 * clamp((z - 124.5) / 4, 0, 1) * clamp(1.6 - abs(c) * 1.7, 0, 1) + e) * clamp(0 - s * 1000, 0, 1) + (8.7 + 2.6 / (1 + pow(2.718, (118.5 - z) / 4)) + e) * clamp(s * 1000, 0, 1)) * s * pow(abs(s) + 0.001, 0 - 0.12)) for (c, s, e) in [(cos(a), sin(a), 0.35 + max(0.42 * (((108 - z + 1.3 * cos(a + 0.5)) / 3.6) % 1), 0.38 * (((108 - z - 1.9 * cos(a - 0.6)) / 5.3) % 1))) for a in _t64]]) for z in [107 + 0.63 * k for k in range(40)]]) | rot(-4, 2, 0) | move(-4.4, -8.3, 0.6))
+# strap: three turns that fan out over the shoulder. Row = middle, sideways half width
+def band(d, h) = sheet([[(x + d * k + w * e, y + ny * (h + 0.15 * (1 - e * e)), z + nz * (h + 0.15 * (1 - e * e)) + sl * w * e) for e in [-1, -0.5, 0, 0.5, 1]] for (x, y, z, ny, nz, w, sl, k) in [(-3.2, -11.8, 128.0, -1, 0, 1.7, 0.45, 0.6), (-5.0, -12.6, 132.5, -1, 0.1, 1.8, 0.42, 0.7), (-7.0, -12.5, 137.0, -1, 0.25, 1.9, 0.40, 0.8), (-9.0, -11.0, 141.5, -0.9, 0.5, 1.9, 0.35, 0.9), (-10.6, -8.0, 145.4, -0.7, 0.8, 1.9, 0.1, 1), (-11.6, -3.6, 148.2, -0.35, 1, 1.9, -0.2, 1), (-11.9, 1.0, 150.2, 0, 1, 1.9, -0.35, 1), (-11.6, 6.6, 149.7, 0.4, 1, 1.9, -0.3, 1), (-10.6, 10.6, 146.6, 0.9, 0.7, 1.9, 0, 0.9), (-9.0, 12.2, 141.4, 1, 0.3, 1.9, 0.35, 0.8), (-7.2, 12.6, 136.0, 1, 0.1, 1.8, 0.4, 0.7), (-5.4, 12.0, 130.5, 1, 0, 1.7, 0.4, 0.6)]], t=0.3) | subsurf(1)
+strap_a = linen(band(-2.0, 0.0) | cut(box(40, 60, 20) | move(-10, 0, 158.6)))
+strap_b = linen(band(0.2, 0.28) | cut(box(40, 60, 20) | move(-10, 0, 158.6)))
+strap_c = linen(band(2.2, 0.05) | cut(box(40, 60, 20) | move(-10, 0, 158.6)))

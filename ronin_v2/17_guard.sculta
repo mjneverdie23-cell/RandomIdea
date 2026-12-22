@@ -1,0 +1,36 @@
+# Wandering ronin - 17 shoulder guard: dented steel plates on the left shoulder, laced with red cord
+units("cm")
+def seat(m) = m | move(0 - 1.6, 0, 0 - 2.0)
+def steel(m) = seat(m) | mat("iron", color=(0.66, 0.66, 0.64), metallic=0.3, roughness=0.38) | smooth(40)
+def rimmed(m) = seat(m) | mat("iron_rim", color=(0.40, 0.40, 0.40), metallic=0.45, roughness=0.45) | smooth(50)
+def red(m) = m | mat("redcord", color=(0.50, 0.21, 0.19), roughness=0.8) | smooth(50)
+# Plates bend over the shoulder from front to back. Row = x, z on the ridge, half depth, how far front and back drop, pull towards the neck
+def plate(q, t) = sheet([[(x - pull * (1 - cos(b)), 4.6 + d * sin(b), z - drop * (1 - cos(b)) - 0.10 * sin(7 * b + x) * sin(x * 0.9 + 2)) for b in [(-80 + 160 * j / 40) * pi / 180 for j in range(41)]] for (x, z, d, drop, pull) in q], t=t) | subsurf(1)
+def rim(x, z, d, drop, pull, r) = sweep([(r * cos(pi * i / 5), r * sin(pi * i / 5)) for i in range(10)], [(x - pull * (1 - cos(b)), 4.6 + d * sin(b), z - drop * (1 - cos(b))) for b in [(-80 + 160 * j / 40) * pi / 180 for j in range(41)]])
+collar_plate = steel(plate([(19.6, 157.4, 9.4, 8.6, 5.2), (18.9, 155.8, 9.8, 8.8, 5.2), (18.2, 154.2, 10.1, 9.0, 5.2), (17.8, 152.9, 10.4, 9.2, 5.0)], 0.5))
+dome = steel(plate([(17.7, 152.7, 10.5, 9.3, 5.0), (18.9, 153.5, 10.9, 9.7, 4.8), (20.6, 153.8, 11.2, 10.0, 4.5), (22.6, 153.3, 11.4, 10.2, 4.2), (24.7, 152.0, 11.6, 10.2, 3.8), (26.7, 149.9, 11.7, 10.0, 3.4), (28.5, 147.0, 11.8, 9.6, 3.0), (30.0, 143.5, 11.8, 9.0, 2.6), (31.0, 140.4, 11.8, 8.4, 2.3)], 0.5))
+lame_1 = steel(plate([(30.6, 142.0, 11.3, 8.3, 2.3), (31.6, 139.0, 11.4, 7.9, 2.1), (32.5, 136.0, 11.4, 7.4, 1.9), (33.3, 133.2, 11.4, 6.9, 1.8)], 0.5))
+lame_2 = steel(plate([(32.7, 134.8, 10.9, 6.8, 1.8), (33.7, 131.8, 11.0, 6.4, 1.7), (34.6, 128.8, 11.0, 5.9, 1.6), (35.3, 126.0, 11.0, 5.4, 1.5)], 0.5))
+rims = rimmed(union([rim(19.7, 157.6, 9.4, 8.6, 5.2, 0.42), rim(17.7, 152.8, 10.55, 9.3, 5.0, 0.36), rim(31.1, 140.2, 11.85, 8.4, 2.3, 0.44), rim(33.4, 133.0, 11.45, 6.9, 1.8, 0.42), rim(35.4, 125.8, 11.05, 5.4, 1.5, 0.42)]))
+# lacing: pairs of short cords over each joint, front and back; b = angle round the plate
+def laces(x, z, d, drop, pull) = [sweep([(0.33 * cos(pi * i / 5), 0.33 * sin(pi * i / 5)) for i in range(10)], bezier([(x - 0.9 - pull * (1 - cos(b)) + 0.1, 4.6 + d * sin(b), z + 2.1 - drop * (1 - cos(b))), (x + 0.7 - pull * (1 - cos(b)), 4.6 + (d + 1.2) * sin(b), z + 1.4 - drop * (1 - cos(b))), (x + 1.2 - pull * (1 - cos(b)), 4.6 + (d + 1.2) * sin(b), z - 1.0 - drop * (1 - cos(b))), (x + 0.7 - pull * (1 - cos(b)), 4.6 + d * sin(b), z - 2.0 - drop * (1 - cos(b)))], segs=12)) for b in [-1.02, -0.92, 0.92, 1.02]]
+lacing = red(seat(union(laces(31.2, 140.2, 11.9, 8.4, 2.3) + laces(33.5, 133.0, 11.5, 6.9, 1.8))))
+rivets = rimmed(union([sphere(0.42, segs=14) | move(x - pull * (1 - cos(b)), 4.6 + d * sin(b), z - drop * (1 - cos(b))) for (x, z, d, drop, pull, b) in [(19.4, 153.9, 11.1, 9.8, 4.7, -1.15), (19.4, 153.9, 11.1, 9.8, 4.7, 1.15), (35.2, 127.6, 11.2, 5.8, 1.6, -1.1), (35.2, 127.6, 11.2, 5.8, 1.6, 1.1), (35.2, 127.6, 11.2, 5.8, 1.6, 0), (33.0, 135.4, 11.5, 7.3, 1.9, 0)]]))
+# red cord: from the guard across the chest to the bandage under his right arm, two strands twisted, with a bow
+_two = [(0.62 * (0.62 + 0.38 * abs(cos(b))) * cos(b), 0.62 * (0.62 + 0.38 * abs(cos(b))) * sin(b)) for b in [2 * pi * i / 12 for i in range(12)]]
+chest_cord = red(sweep(_two, nurbs([(20.6, -6.6, 145.6), (17.4, -10.6, 143.6), (12.0, -15.0, 140.6), (6.0, -16.4, 137.4), (0.0, -16.0, 134.0), (-6.0, -14.8, 130.8), (-12.0, -12.6, 127.6), (-17.2, -7.4, 125.0), (-18.6, -1.0, 124.2), (-18.0, 4.0, 124.6)], segs=110), twist=2600))
+def string(p) = sweep([(0.40 * cos(pi * i / 5), 0.40 * sin(pi * i / 5)) for i in range(10)], bezier(p, segs=22))
+bow = red(union([sphere(1, segs=20) | scale(1.15, 0.9, 1.05) | move(11.6, -15.7, 140.3), string([(11.6, -15.8, 140.4), (8.4, -18.4, 142.6), (8.0, -17.6, 137.4), (11.5, -15.9, 140.0)]), string([(11.7, -15.8, 140.4), (14.6, -18.0, 143.4), (15.6, -16.6, 138.8), (11.8, -15.9, 140.0)]), string([(11.4, -15.9, 140.0), (10.4, -17.0, 137.4), (11.0, -15.9, 134.6), (10.4, -15.5, 131.6)]), string([(11.9, -15.9, 140.0), (13.2, -16.8, 137.2), (12.4, -15.6, 135.0), (13.2, -15.0, 132.6)])]))
+# wear: highlights, dark patches and scratches drawn from the side (y, z), pressed onto the plates like the ink on the cloth
+def side(q) = union([extrude2d([((u - 480) / 12.2 + 4.6, (775 - v) / 12.2 + 124.0) for (u, v) in p], 17, 45) | rot(90, 0, 90) for p in q])
+def worn(m, q, n, c) = m | move(0.06, 0, 0.05) | intersect(side(q)) | mat(n, color=c, metallic=0.3, roughness=0.4) | smooth(40)
+# a highlight is a slanted band with tapered, slightly ragged ends; the dark tone hugs the lower and rear edges
+dome_light = worn(dome, [[(424, 580), (432, 554), (448, 530), (470, 512), (476, 516), (462, 540), (452, 566), (446, 590), (438, 576), (430, 588)], [(484, 508), (492, 508), (478, 536), (470, 560), (472, 532)]], "iron_light", (0.80, 0.80, 0.78))
+dome_dark = worn(dome, [[(540, 530), (562, 556), (578, 592), (584, 622), (560, 614), (566, 600), (552, 584), (556, 566)], [(392, 600), (412, 618), (440, 622), (470, 616), (440, 630), (400, 628)]], "iron_dark", (0.53, 0.53, 0.52))
+lame_1_light = worn(lame_1, [[(438, 640), (460, 640), (450, 664), (448, 692), (428, 692), (430, 664)]], "iron_light", (0.80, 0.80, 0.78))
+lame_1_dark = worn(lame_1, [[(556, 640), (580, 646), (580, 690), (540, 690), (560, 670)]], "iron_dark", (0.53, 0.53, 0.52))
+lame_2_light = worn(lame_2, [[(448, 706), (472, 706), (462, 730), (460, 766), (438, 766), (440, 734)]], "iron_light", (0.80, 0.80, 0.78))
+lame_2_dark = worn(lame_2, [[(556, 708), (578, 712), (576, 764), (536, 764), (560, 740)]], "iron_dark", (0.53, 0.53, 0.52))
+scratches = dome | move(0.12, 0, 0.09) | intersect(side([[(510, 530), (512, 531), (486, 566), (484, 564)], [(500, 562), (526, 550), (527, 552), (501, 565)], [(392, 556), (400, 552), (404, 560), (396, 564)]])) | mat("iron_scratch", color=(0.24, 0.24, 0.24), roughness=0.6)
+# short cord on the back, from the plate down into the cloth
+back_cord = red(sweep(_two, bezier([(21.4, 14.2, 145.4), (19.6, 16.4, 144.6), (17.2, 16.6, 143.0), (15.6, 14.8, 141.6)], segs=20), twist=500))

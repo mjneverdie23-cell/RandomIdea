@@ -1,0 +1,24 @@
+# Wandering ronin - 05 body: chest, back, right arm, left forearm (the rest is under cloth)
+units("cm")
+def skin(m) = m | mat("skin", color=(0.98, 0.79, 0.64), roughness=0.62) | smooth(75)
+# ---- torso: level rings. Row = height, half width, front, back (both from y = 0.5), pectoral 0..1
+_rows = [(100, 13.0, 9.6, 8.4, 0), (106, 12.9, 9.8, 8.4, 0), (112, 13.4, 10.2, 8.8, 0), (117, 14.3, 10.6, 9.4, 0), (121, 15.2, 10.9, 9.9, 0), (124.5, 16.0, 11.1, 10.3, 0), (127, 16.6, 11.2, 10.6, 0.05), (128.6, 16.9, 11.2, 10.7, 0.5), (130, 17.1, 11.2, 10.8, 0.9), (132, 17.4, 11.2, 10.9, 1), (134.5, 17.6, 11.1, 11.0, 1), (137, 17.7, 10.9, 11.0, 0.9), (139.5, 17.6, 10.5, 10.9, 0.72), (142, 17.2, 9.8, 10.6, 0.45), (144.2, 16.2, 8.9, 10.1, 0.2), (146, 14.6, 7.9, 9.5, 0.05), (147.6, 12.6, 7.0, 8.9, 0), (149.2, 10.2, 6.2, 8.2, 0), (151, 7.8, 5.5, 7.4, 0), (152.6, 6.6, 5.1, 6.9, 0)]
+_torso = loft([(z, [(x, 0.5 + y - clamp(0 - y, 0, 1) * (1.9 * pec * pow(2.718, 0 - pow((abs(x) - 7.6) / 6.6, 4)) - 0.7 * pow(2.718, 0 - x * x / 1.1) * clamp((z - 118) / 6, 0, 1) * clamp((146 - z) / 4, 0, 1)
+        + 0.75 * pow(2.718, 0 - pow((z - 144.0 - 0.17 * abs(x)) / 0.9, 2)) * clamp((abs(x) - 1.2) / 1.5, 0, 1)
+        + 0.5 * pow(2.718, 0 - pow((abs(x) - 4) / 3, 2)) * clamp((124 - z) / 4, 0, 1))
+      + clamp(y, 0, 1) * (0 - 1.0 * pow(2.718, 0 - x * x / 1.6) * clamp((150 - z) / 6, 0, 1) + 1.0 * pow(2.718, 0 - pow((abs(x) - 9.5) / 3.6, 2) - pow((z - 137) / 5.5, 2)) - 0.7 * pow(2.718, 0 - pow((abs(x) - 6.0 + 0.35 * (z - 134)) / 1.0, 2) - pow((z - 135) / 5, 2)) + 0.6 * pow(2.718, 0 - pow((abs(x) - 3.2) / 2, 2)) * clamp((132 - z) / 8, 0, 1)))
+    for (x, y) in [(rx * cos(a) * pow(abs(cos(a)) + 0.001, 0 - 0.16), (rf * clamp(0 - sin(a) * 1000, 0, 1) + rb * clamp(sin(a) * 1000, 0, 1)) * sin(a) * pow(abs(sin(a)) + 0.001, 0 - 0.12)) for a in [2 * pi * i / 72 for i in range(72)]]]) for (z, rx, rf, rb, pec) in _rows]) | subsurf(1)
+
+# ---- arm: rings along a gently bent line from shoulder to wrist. Local +x = towards the body, +y = front.
+# Row = distance down the arm, half widths: body side, outside, front, back
+_arm = [(0, 0.6, 0.6, 0.6, 0.6), (0.8, 3.0, 2.8, 3.0, 3.0), (2.6, 5.0, 4.6, 5.0, 5.0), (5.5, 6.0, 5.8, 6.2, 6.1), (9, 6.0, 6.5, 6.7, 6.5), (13, 5.6, 6.6, 6.5, 6.3), (16.5, 5.2, 6.1, 6.0, 5.9), (19.5, 5.0, 5.3, 5.6, 5.7), (22.5, 5.0, 4.9, 5.7, 5.7), (26, 5.0, 4.7, 5.8, 5.4), (29.5, 4.8, 4.6, 5.4, 4.9), (32.5, 4.6, 4.5, 4.8, 4.6), (35, 4.6, 4.6, 4.5, 4.9), (37.5, 4.8, 5.0, 4.6, 4.9), (41, 4.8, 5.2, 4.7, 4.7), (45, 4.5, 4.8, 4.4, 4.3), (50, 3.9, 4.1, 3.8, 3.7), (55, 3.4, 3.5, 3.1, 3.1), (59, 3.3, 3.3, 2.7, 2.7), (62, 3.2, 3.2, 2.5, 2.5)]
+_line = bezier([(-15.6, 2.4, 147.6), (-18.9, 3.2, 139.4), (-31.0, 8.6, 117), (-37.3, 1.5, 90.5)], segs=24)
+_armshape = loft([(s, [(x * (1 + b), y * (1 + b)) for (x, y, b) in [(x, y, 0.10 * pow(2.718, 0 - pow((s - 25) / 5, 2)) * clamp(y / 5, 0, 1) - 0.13 * pow(2.718, 0 - pow((s - 17 - 0.7 * abs(y)) / 1.6, 2)) * clamp(0 - x / 3, 0, 1) - 0.10 * pow(2.718, 0 - pow((y - 0.8) / 1.0, 2)) * clamp((s - 19) / 3, 0, 1) * clamp((33 - s) / 3, 0, 1) + 0.05 * pow(2.718, 0 - pow((s - 22) / 5, 2)) * clamp(0 - y / 5, 0, 1)) for (x, y) in
+    [((wi * clamp(cos(a) * 1000, 0, 1) + wo * clamp(0 - cos(a) * 1000, 0, 1)) * cos(a), (wf * clamp(sin(a) * 1000, 0, 1) + wb * clamp(0 - sin(a) * 1000, 0, 1)) * sin(a)) for a in [2 * pi * i / 40 for i in range(40)]]]]) for (s, wi, wo, wf, wb) in _arm]) | subsurf(1)
+_right = _armshape | deform("curve", path=_line, axis=z)
+# muscles that tie the arm to the chest and back, so the skin runs over the shoulder in one piece
+_pec = sphere(1, segs=40) | scale(12.5, 4.2, 7.6) | rot(0, 0, -33) | move(-13.4, -4.6, 135.6)
+_lat = sphere(1, segs=40) | scale(9.5, 3.4, 6.5) | rot(0, 0, 24) | move(-13.4, 6.0, 137.0)
+_trap = sphere(1, segs=40) | scale(13, 7.4, 4.0) | rot(0, -21, 0) | move(-9.6, 3.0, 145.8)
+body = skin(union([_torso, _right, _pec, _lat, _trap]) | remesh(0.85) | subsurf(1))
+arm_left = skin(_right | mirror(x, union=false) | bisect(normal=(0, 0, 1), offset=128, clear_inner=false))

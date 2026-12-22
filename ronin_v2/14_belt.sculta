@@ -1,0 +1,28 @@
+# Wandering ronin - 14 belt: dark sash, braided straw rope with knot and tassels, sake gourd
+units("cm")
+def rope(m) = m | mat("rope", color=(0.60, 0.51, 0.35), roughness=0.95) | smooth(35)
+def red(m) = m | mat("redcord", color=(0.50, 0.21, 0.19), roughness=0.8) | smooth(50)
+sash = loft([(z, [((16.2 + 0.5 * sin(z * 2.1) + 0.35 * ((z + 1.2 * cos(a)) / 2.6 % 1)) * cos(a) * pow(abs(cos(a)) + 0.001, 0 - 0.1), 0.9 + ((13.9 + 0.4 * sin(z * 2.1) + 0.35 * ((z + 1.2 * cos(a)) / 2.6 % 1)) * clamp(0 - sin(a) * 1000, 0, 1) + (13.0 + 0.35 * ((z + 1.2 * cos(a)) / 2.6 % 1)) * clamp(sin(a) * 1000, 0, 1)) * sin(a)) for a in [2 * pi * i / 64 for i in range(64)]]) for z in [101.2 + 0.45 * k for k in range(17)]]) | mat("sash", color=(0.24, 0.19, 0.17), roughness=0.85) | smooth(24)
+# rope: three strands (a three-lobed section) that twist along the way. Two ropes twisted opposite ways lie side by side as a braid.
+_lobes = [(0.95 * (0.70 + 0.30 * pow(abs(cos(1.5 * b)), 0.6)) * cos(b), 0.95 * (0.70 + 0.30 * pow(abs(cos(1.5 * b)), 0.6)) * sin(b)) for b in [2 * pi * i / 12 for i in range(12)]]
+def girdle(dz) = [(17.5 * cos(a), 0.9 + (15.2 * clamp(0 - sin(a) * 1000, 0, 1) + 14.3 * clamp(sin(a) * 1000, 0, 1)) * sin(a), 104.9 + dz - 0.5 * sin(a)) for a in [(-90 + 360 * i / 230) * pi / 180 for i in range(230)]]
+belt_rope = rope(union([sweep(_lobes, girdle(0.82), twist=4700), sweep(_lobes, girdle(0 - 0.82), twist=0 - 4700)]))
+def cable(p, k, tw) = sweep([(k * x, k * y) for (x, y) in _lobes], bezier(p, segs=70), twist=tw)
+knot = rope(union([cable([(-5.0, -14.0, 105.6), (-3.4, -19.6, 108.6), (2.6, -20.2, 109.6), (3.6, -15.4, 101.8)], 1.25, 700), cable([(5.0, -14.0, 105.4), (3.6, -19.2, 109.0), (-2.8, -21.0, 108.4), (-3.4, -15.8, 101.6)], 1.25, 0 - 700), cable([(-1.2, -14.4, 109.0), (-0.6, -21.4, 109.6), (0.8, -21.6, 101.4), (0.6, -14.6, 101.4)], 1.2, 650)]))
+# two hanging ends, braided the same way, each bound and frayed into a tassel
+def tail(s, x1, z1) = [cable([(s * 2.4 + d, -16.6, 103.4), (s * 4.6 + d, -18.2, 100.0), (x1 + d, -17.4, z1 + 8), (x1 + d, -16.9, z1)], 0.86, k * 1150) for (d, k) in [(0.72, 1), (0 - 0.72, -1)]]
+rope_tails = rope(union(tail(-1, -5.8, 84.6) + tail(1, 6.4, 88.2)))
+def tassel(x, z) = loft([(k, [(x + (r + 0.18 * r * cos(7 * a)) * cos(a), (r + 0.18 * r * cos(7 * a)) * 0.8 * sin(a) - 16.9) for a in [2 * pi * i / 42 for i in range(42)]]) for (k, r) in [(z - 6.4, 0.8), (z - 6.0, 1.9), (z - 4.6, 2.0), (z - 3.0, 1.75), (z - 1.6, 1.4), (z - 0.6, 1.2), (z, 1.5), (z + 0.6, 1.5)]])
+tassels = rope(union([tassel(-5.8, 85.0), tassel(6.4, 88.6)]))
+def bind(x, z) = [torus(1.38, 0.24, segs=28, rings=8) | scale(1, 0.85, 1) | move(x, -16.9, z + 0.42 * k) for k in range(3)]
+tassel_ties = union(bind(-5.8, 83.9) + bind(6.4, 87.5)) | mat("cord", color=(0.36, 0.26, 0.19), roughness=0.85) | smooth(50)
+
+# gourd at the right hip: two bulbs and a stopper, tied with red cord
+_g = [(0.02, 85.0), (1.6, 85.15), (3.2, 85.8), (4.6, 87.0), (5.5, 88.7), (5.85, 90.6), (5.6, 92.5), (4.8, 94.2), (3.7, 95.4), (2.85, 96.1), (2.65, 96.7), (2.9, 97.4), (3.45, 98.4), (3.65, 99.6), (3.4, 100.9), (2.7, 102.0), (1.8, 102.7), (1.35, 103.2), (1.25, 104.2), (1.4, 104.7), (1.3, 105.0), (0.02, 105.05)]
+def hang(m) = m | rot(0, 0, 0) | move(-21.0, -11.0, -1.0)
+gourd = hang(revolve(_g, segs=56)) | mat("gourd", color=(0.72, 0.62, 0.42), roughness=0.45) | smooth(60)
+stopper = hang(cone(0.85, 1.0, 1.6, segs=24, z0=104.8)) | mat("cord", color=(0.36, 0.26, 0.19), roughness=0.85)
+gourd_cord = red(hang(union([torus(2.78, 0.30, segs=40, rings=8) | move(0, 0, 96.2 + 0.52 * k) for k in range(3)] + [sweep([(0.26 * cos(pi * i / 5), 0.26 * sin(pi * i / 5)) for i in range(10)], bezier(p, segs=20)) for p in [[(0.6, -2.7, 96.4), (1.2, -4.6, 95.6), (0.9, -6.4, 92.0), (1.2, -6.2, 88.6)], [(0.6, -2.7, 96.4), (2.2, -4.4, 95.4), (2.2, -5.9, 92.8), (2.7, -5.4, 90.0)]]] + [sphere(0.52, segs=16) | move(0.7, -3.1, 96.5)])))
+gourd_sling = rope(union([cable([(-3.6, -15.4, 103.6), (-9.0, -17.4, 99.0), (-15.6, -16.6, 97.2), (-19.4, -12.6, 101.8)], 0.5, 900), cable([(-19.0, -8.0, 105.6), (-21.6, -9.4, 107.4), (-22.4, -11.2, 106.0), (-21.0, -12.4, 102.6)], 0.45, 500)]))
+# star-shaped crack: the skin of the gourd, moved out a little and cut to a thin star
+gourd_crack = gourd | move(0, 0 - 0.06, 0) | intersect(extrude2d([((0.28 + 1.5 * (i % 2) * (0.75 + 0.5 * rand(i, 4))) * cos(pi * i / 6) - 23.2, (0.28 + 1.5 * (i % 2) * (0.75 + 0.5 * rand(i, 4))) * sin(pi * i / 6) + 91.2) for i in range(12)], 12, 40) | rot(90, 0, 0)) | mat("ink", color=(0.055, 0.045, 0.045), roughness=0.8)

@@ -1,0 +1,26 @@
+# Wandering ronin - 04 hair: ponytail with its tie, loose hair at the nape and round the ears
+units("cm")
+def hair(m) = m | mat("hair", color=(0.17, 0.17, 0.18), roughness=0.55) | smooth(50)
+# one solid lock, 1 long and 1 half-wide: a leaf with a soft ridge. Every strand is this leaf, scaled and bent along a curve.
+_leaf = loft([(s, [(f * c, f * v) for (c, v) in [(1, 0), (0.62, 0.55), (0, 1), (-0.62, 0.55), (-1, 0), (-0.62, -0.55), (0, -1), (0.62, -0.55)]]) for (s, f) in [(0, 0.55), (0.08, 0.76), (0.2, 0.94), (0.34, 1), (0.48, 0.9), (0.62, 0.72), (0.76, 0.49), (0.88, 0.26), (0.96, 0.10), (1, 0.025)]])
+# locks: rows of curve a-b-c-d, outward direction n, half width w, half thickness h.
+# The engine starts a bend with its own sideways direction; the angle g turns the flat side of the leaf to face n.
+def turned(q) = [(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, 180 / pi * atan2((ty * nz - tz * ny) * (ty * mz - tz * my) + (tz * nx - tx * nz) * (tz * mx - tx * mz) + (tx * ny - ty * nx) * (tx * my - ty * mx), (ty * nz - tz * ny) * mx + (tz * nx - tx * nz) * my + (tx * ny - ty * nx) * mz)) for (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, nx, ny, nz, tx, ty, tz, mx, my, mz) in
+  [(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, nx, ny, nz, tx, ty, tz, k * ty / sqrt(tx * tx + ty * ty + 0.000001) - (1 - k) * tz / sqrt(tx * tx + tz * tz), 0 - k * tx / sqrt(tx * tx + ty * ty + 0.000001), (1 - k) * tx / sqrt(tx * tx + tz * tz)) for (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, nx, ny, nz, tx, ty, tz, k) in
+  [(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, nx, ny, nz, (bx - ax) / l, (by - ay) / l, (bz - az) / l, clamp((0.9 - abs((bz - az) / l)) * 1000000, 0, 1)) for (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, w, h, l) in
+  [(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, w, h, sqrt(pow(bx - ax, 2) + pow(by - ay, 2) + pow(bz - az, 2))) for (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, w, h) in q]]]]
+def locks(q) = hair(union([_leaf | scale(w, h, 1) | rot(0, 0, g) | deform("curve", path=bezier([(ax, ay, az), (bx, by, bz), (cx, cy, cz), (dx, dy, dz)], segs=14), axis=z) for (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, g) in turned(q)]))
+
+# tie: three turns of cord round the root of the tail
+hairtie = union([sweep([(0.30 * cos(pi * i / 6), 0.30 * sin(pi * i / 6)) for i in range(12)], [(0.55 + 1.75 * cos(2 * pi * i / 28), 7.75 + 0.42 * k + 0.9 * sin(2 * pi * i / 28), 178.75 + 0.42 * k - 1.55 * sin(2 * pi * i / 28)) for i in range(28)], closed=true) for k in range(3)]) | mat("tie", color=(0.34, 0.22, 0.17), roughness=0.8) | smooth(60)
+# ponytail: a fan of locks that bursts out of the tie, back and to his left. Row = tip, how high the lock arcs, width, thickness
+_tips = [(3.6, 13.8, 189.4, 2.2, 1.7), (-3.4, 13.6, 186.2, 2.0, 1.3), (7.6, 16.4, 187.6, 2.2, 1.8), (9.6, 17.6, 186.8, 2.2, 1.5), (5.0, 21.4, 185.6, 2.2, 1.9), (13.0, 18.6, 184.0, 1.8, 1.5), (8.0, 23.0, 183.0, 1.8, 1.8), (16.4, 17.2, 181.4, 1.6, 1.5), (3.0, 24.6, 181.0, 1.6, 1.8), (12.4, 22.4, 177.8, 1.4, 1.8), (18.2, 14.8, 174.6, 1.4, 1.5), (6.4, 25.0, 175.6, 1.4, 1.9), (0.2, 24.2, 172.4, 1.2, 1.8), (14.8, 18.0, 171.0, 1.0, 1.7), (9.0, 22.6, 169.6, 1.0, 1.9), (3.4, 21.2, 166.0, 0.9, 1.9), (11.6, 17.6, 165.6, 0.8, 1.7), (-3.4, 20.4, 170.2, 1.2, 1.6), (7.0, 18.2, 163.4, 0.6, 1.7), (-5.6, 17.4, 178.6, 1.6, 1.3)]
+ponytail = locks([(0.55, 7.6, 178.6, 0.55 + 0.30 * (x - 0.55) + 0.35, 11.4 + 0.12 * (y - 8), 181.6 + 0.20 * (z - 178) + 0.6 * k, x * 0.80 - 1.6 * clamp((z - 182) / 5, 0, 1), y - 0.6 - 2.2 * clamp((z - 182) / 5, 0, 1), z + 3.6 * k * clamp((189 - z) / 9, 0, 1), x, y, z, 0.25 * x, 0.35, 1, 1.15 * w, 0.62 * w) for (x, y, z, k, w) in _tips])
+# core that fills the fan behind the locks
+_core = locks([(0.55, 7.2, 178.2, 1.2, 12.0, 182.6, 3.6 + 2.2 * i, 17.6, 181.0 - 2.6 * i, 4.4 + 2.6 * i, 20.0, 177.0 - 4.4 * i, 0, 0.3, 1, 2.5, 1.7) for i in range(3)])
+ponytail_core = _core
+# nape: two layers hanging from behind the ears; the tips kick out over the scarf
+nape_under = locks([(6.4 * sin(a), 7.4 * cos(a) + 0.6, 167.5, 9.4 * sin(a), 10.8 * cos(a) + 0.8, 164.0, 8.0 * sin(a), 8.9 * cos(a) + 1.0, 159.0, (9.0 + 2.2 * r) * sin(a) * 1.05, (10.2 + 2.4 * r) * cos(a) + 1.2, 153.4 + 2.2 * r + 2.2 * abs(sin(a)), sin(a), cos(a), 0.1, 1.75, 0.65) for (a, r) in [((-74 + 12.3 * i) * pi / 180, rand(i, 7)) for i in range(13)]])
+nape_over = locks([(6.8 * sin(a), 7.8 * cos(a) + 0.6, 169.5, 10.2 * sin(a), 11.6 * cos(a) + 0.8, 166.4, 9.0 * sin(a), 9.8 * cos(a) + 1.0, 161.5, (10.4 + 3.6 * r) * sin(a), (11.0 + 3.4 * r) * cos(a) + 1.2, 157.0 + 3.0 * r + 1.6 * abs(sin(a)), sin(a), cos(a), 0.1, 1.35, 0.6) for (a, r) in [((-68 + 13.6 * i) * pi / 180, rand(i, 9)) for i in range(11)]])
+# flicks beside the ears, as on the sheet
+flicks = locks([(-7.4, 3.6, 168.0, -10.2, 3.2, 165.0, -9.4, 2.6, 160.6, -13.2, 2.2, 160.2, -1, -0.2, 0.1, 1.0, 0.42), (7.6, 3.6, 168.0, 10.4, 3.4, 165.0, 9.8, 2.8, 160.8, 13.4, 2.4, 161.0, 1, -0.2, 0.1, 1.0, 0.42), (7.8, 4.6, 171.0, 11.6, 4.6, 170.0, 11.8, 4.0, 166.0, 15.8, 4.2, 166.4, 1, 0.1, 0.2, 1.05, 0.45), (-7.8, 4.8, 171.0, -11.0, 4.8, 170.0, -11.4, 4.2, 166.8, -14.6, 4.6, 168.2, -1, 0.1, 0.2, 1.0, 0.42)])

@@ -1,0 +1,43 @@
+# Wandering ronin - 13 gaiters, their laces, feet and straw sandals
+units("cm")
+def cloth(m) = m | mat("kimono", color=(0.30, 0.36, 0.46), roughness=0.8) | smooth(55)
+def lace(m) = m | mat("lace", color=(0.47, 0.40, 0.29), roughness=0.9) | smooth(60)
+def straw(m) = m | mat("straw", color=(0.53, 0.42, 0.29), roughness=0.95) | smooth(35)
+def skin(m) = m | mat("skin", color=(0.98, 0.79, 0.64), roughness=0.62) | smooth(75)
+# gaiter of the right leg: middle x -16 - 0.085 (34 - z), half width 7.1 - 0.105 (36 - z)
+_shin = sheet([[(-16 - 0.085 * (34 - z) + fl + (7.1 - 0.105 * (36 - z)) * r * cos(a), 4.4 + 0.06 * (34 - z) + (7.4 - 0.108 * (36 - z)) * r * sin(a) + 0.5 * clamp((z - 20) / 8, 0, 1) * sin(a) * clamp(sin(a), 0, 1), z + 0.5 * sin(3 * a) * clamp((14 - z) / 3, 0, 1)) for (a, r) in [(a, 1 + 0.03 * sin(4 * a + z / 2.2) - 0.05 * pow(abs(sin(1.5 * a + z / 5)), 8)) for a in [2 * pi * i / 48 for i in range(48)]]] for (z, fl) in [(39 - 1.35 * k, 0) for k in range(21)]], t=0.3, closed=true) | subsurf(1)
+gaiter_r = cloth(_shin)
+gaiter_l = cloth(_shin | mirror(x, union=false))
+# laces: rings; c lifts one side and drops the other, so pairs cross at the front
+_laces = union([sweep([(0.52 * cos(pi * i / 5), 0.52 * sin(pi * i / 5)) for i in range(10)], [(-16 - 0.085 * (34 - z - c * cos(a)) + (7.45 - 0.105 * (36 - z - c * cos(a))) * cos(a), 4.4 + 0.06 * (34 - z) + (7.75 - 0.108 * (36 - z)) * sin(a) + 0.5 * clamp((z - 20) / 8, 0, 1) * sin(a) * clamp(sin(a), 0, 1), z + c * cos(a)) for a in [2 * pi * i / 32 + 0.1 for i in range(32)]], closed=true) for (z, c) in [(32.6, 0.25), (31.3, -0.2), (27.0, 2.9), (26.8, -2.9), (20.9, 2.6), (20.7, -2.6), (15.6, 0.2), (14.5, -0.2)]])
+laces_r = lace(_laces)
+laces_l = lace(_laces | mirror(x, union=false))
+def tag(q) = sheet([[(x, y + 0.5 * e, z + w * e) for e in [-1, 0, 1]] for (x, y, z, w) in q], t=0.25) | subsurf(1)
+_tags = union([tag([(-22.6, 3.0, 32.0, 0.35), (-23.8, 2.8, 30.6, 0.7), (-24.6, 2.6, 28.6, 0.15)]), tag([(-9.4, 3.0, 32.0, 0.35), (-8.0, 2.8, 30.4, 0.75), (-7.2, 2.6, 28.2, 0.15)])])
+gaiter_tags = cloth(union([_tags, _tags | mirror(x, union=false)]))
+
+# ---- right foot in its own frame: ankle over (0, 0), toes towards -y, +x = big-toe side
+_o = [(cos(pi * i / 14), sin(pi * i / 14)) for i in range(28)]
+_foot = loft([(s, [(x0 + w * c * pow(abs(c) + 0.001, 0 - 0.2), 1.5 + (top - 1.5) * (0.5 + 0.5 * v)) for (c, v) in _o]) for (s, x0, w, top) in [(-8.0, 0, 1.0, 5.2), (-7.4, 0, 2.3, 7.4), (-6, 0, 3.0, 9.0), (-3.5, 0, 3.4, 10.4), (0, 0, 3.6, 11.4), (3, 0.1, 3.6, 10.2), (5.5, 0.2, 3.7, 8.4), (8, 0.2, 4.0, 6.8), (10.5, 0.15, 4.4, 5.5), (12.8, 0.0, 4.6, 4.6), (14.2, -0.1, 4.5, 4.0), (15.2, -0.1, 4.1, 3.4)]]) | rot(90, 0, 0)
+_ankle = cyl(3.9, 9, segs=36) | scale(0.95, 1.1, 1) | move(0, 0.4, 11.5)
+_bones = union([sphere(1.5, segs=20) | move(s * 3.0, 0.8, 9.6 + 0.4 * s) for s in [1, -1]])
+_toe = loft([(s, [(f * c, f * v) for (c, v) in _o]) for (s, f) in [(0, 0.9), (0.3, 0.92), (0.52, 0.86), (0.7, 1.0), (0.85, 0.94), (0.95, 0.66), (1, 0.2)]])
+def toe(x, l, r, s) = _toe | scale(r, r * 0.92, 1) | deform("curve", path=bezier([(x * 0.93, 0 - s, 3.0), (x, 0 - s - l * 0.4, 3.5), (x * 1.02, 0 - s - l * 0.75, 2.9), (x * 1.02, 0 - s - l, 1.5 + 0.8 * r)], segs=8), axis=z)
+_flesh = union([_foot, _ankle, _bones, toe(2.9, 5.0, 1.55, 13.0), toe(0.55, 4.6, 1.05, 13.2), toe(-1.25, 4.1, 1.0, 12.9), toe(-2.85, 3.6, 0.95, 12.3), toe(-4.15, 3.2, 0.9, 11.4)]) | remesh(0.36) | subsurf(1)
+def set(m) = m | rot(0, 0, -15) | move(-17.9, 5.4, 0)
+foot_r = skin(set(_flesh))
+foot_l = skin(set(_flesh) | mirror(x, union=false))
+# sandal: woven sole with a rope rim
+_out = [(0, 9.2), (-2.2, 8.8), (-3.6, 7.2), (-4.2, 4.6), (-4.1, 1.4), (-4.2, -2.4), (-4.7, -6.4), (-5.4, -10.4), (-5.6, -13.4), (-4.8, -16.2), (-2.6, -18.2), (0.6, -19.4), (3.2, -19.3), (4.8, -17.8), (5.3, -14.8), (5.0, -10.8), (4.4, -6.4), (4.0, -2.4), (4.0, 1.4), (4.1, 4.6), (3.6, 7.2), (2.2, 8.8)]
+_sole = extrude2d(_out, 0.2, 1.7) | cut(union([box(14, 0.22, 0.5, at=(0, 8 - 0.9 * i, 1.72)) for i in range(31)]))
+_rim = union([sweep([(0.5 * cos(pi * i / 5), 0.5 * sin(pi * i / 5)) for i in range(10)], [(1.03 * x, 1.02 * y, z) for (x, y) in _out], closed=true) for z in [0.55, 1.35]])
+sole_r = straw(set(_sole))
+sole_l = straw(set(_sole) | mirror(x, union=false))
+rim_r = straw(set(_rim))
+rim_l = straw(set(_rim) | mirror(x, union=false))
+_straps = union([sweep([(0.55 * cos(pi * i / 5), 0.42 * sin(pi * i / 5)) for i in range(10)], bezier(p, segs=18)) for p in [
+  [(1.75, -14.6, 2.6), (0.9, -13.4, 5.2), (-2.4, -10.8, 7.0), (-4.7, -7.6, 1.6)], [(1.75, -14.6, 2.6), (2.2, -13.4, 5.4), (4.2, -11.2, 6.6), (4.6, -7.4, 1.6)],
+  [(-4.4, -5.4, 1.6), (-5.0, -4.6, 8.0), (0.4, -5.6, 11.0), (4.1, 0.6, 11.4)], [(4.4, -5.4, 1.6), (5.0, -4.6, 8.0), (-0.4, -5.6, 11.2), (-4.1, 0.6, 11.4)],
+  [(-4.2, -1.0, 1.6), (-3.9, 4.0, 5.0), (-3.4, 7.3, 8.2), (0, 6.6, 8.2)], [(4.2, -1.0, 1.6), (3.9, 4.0, 5.0), (3.4, 7.3, 8.2), (0, 6.6, 8.2)]]] + [torus(1, 0.115, segs=40, rings=8) | scale(4.15, 4.7, 4.2) | move(0, 0.4, z) for z in [11.6, 12.5]])
+straps_r = lace(set(_straps))
+straps_l = lace(set(_straps) | mirror(x, union=false))

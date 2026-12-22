@@ -1,0 +1,49 @@
+# Wandering ronin - 03 hair: cap, strands combed back to the tie, parted fringe
+units("cm")
+def hair(m) = m | mat("hair", color=(0.17, 0.17, 0.18), roughness=0.55) | smooth(50)
+# Hair lives on a stretched ball round the skull: middle (0, -0.15, 168), half sizes 8.7 x 10.85 x 12.2
+# cap: starts at the hairline (high at the forehead, down behind the ears) and closes at the crown
+cap = hair(sheet([[(8.8 * cos(e) * sin(a), -0.15 - 10.95 * cos(e) * cos(a), 168 + 12.45 * sin(e)) for (a, e) in [(a, (e0 + (89.6 - e0) * k / 11) * pi / 180) for (a, e0) in [(2 * pi * i / 44, 31 - 73 * pow(min(i, 44 - i) / 22, 1.35)) for i in range(44)]]] for k in range(12)], t=0.12, closed=true) | subsurf(1))
+
+# one solid lock, 1 long and 1 half-wide: a leaf with a soft ridge. Every strand is this leaf, scaled and bent along a curve.
+_leaf = loft([(s, [(f * c, f * v) for (c, v) in [(1, 0), (0.62, 0.55), (0, 1), (-0.62, 0.55), (-1, 0), (-0.62, -0.55), (0, -1), (0.62, -0.55)]]) for (s, f) in [(0, 0.55), (0.08, 0.76), (0.2, 0.94), (0.34, 1), (0.48, 0.9), (0.62, 0.72), (0.76, 0.49), (0.88, 0.26), (0.96, 0.10), (1, 0.025)]])
+# locks: rows of curve a-b-c-d, outward direction n, half width w, half thickness h.
+# The engine starts a bend with its own sideways direction; the angle g turns the flat side of the leaf to face n.
+def turned(q) = [(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, 180 / pi * atan2((ty * nz - tz * ny) * (ty * mz - tz * my) + (tz * nx - tx * nz) * (tz * mx - tx * mz) + (tx * ny - ty * nx) * (tx * my - ty * mx), (ty * nz - tz * ny) * mx + (tz * nx - tx * nz) * my + (tx * ny - ty * nx) * mz)) for (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, nx, ny, nz, tx, ty, tz, mx, my, mz) in
+  [(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, nx, ny, nz, tx, ty, tz, k * ty / sqrt(tx * tx + ty * ty + 0.000001) - (1 - k) * tz / sqrt(tx * tx + tz * tz), 0 - k * tx / sqrt(tx * tx + ty * ty + 0.000001), (1 - k) * tx / sqrt(tx * tx + tz * tz)) for (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, nx, ny, nz, tx, ty, tz, k) in
+  [(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, nx, ny, nz, (bx - ax) / l, (by - ay) / l, (bz - az) / l, clamp((0.9 - abs((bz - az) / l)) * 1000000, 0, 1)) for (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, w, h, l) in
+  [(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, w, h, sqrt(pow(bx - ax, 2) + pow(by - ay, 2) + pow(bz - az, 2))) for (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, w, h) in q]]]]
+def locks(q) = hair(union([_leaf | scale(w, h, 1) | rot(0, 0, g) | deform("curve", path=bezier([(ax, ay, az), (bx, by, bz), (cx, cy, cz), (dx, dy, dz)], segs=14), axis=z) for (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, w, h, g) in turned(q)]))
+# combed strands: great-circle arcs over the ball, from round-angle a and height e to the tie at (0.05, 0.65, 0.758)
+def combs(q) = [(8.8 * x, 10.95 * y - 0.15, 168 + 12.3 * z, 8.8 * (x + k * (0.05 - x * c) / m), 10.95 * (y + k * (0.65 - y * c) / m) - 0.15, 168 + 12.3 * (z + k * (0.758 - z * c) / m),
+    8.8 * (0.05 + k * (x - 0.05 * c) / m), 10.95 * (0.65 + k * (y - 0.65 * c) / m) - 0.15, 168 + 12.3 * (0.758 + k * (z - 0.758 * c) / m), 0.5 + 0.75 * x + 0.31 * h, 7.1 + 0.55 * y + 0.23 * w, 178.0 + 0.55 * z - 0.6 * h, x, y, z, w, h) for (x, y, z, w, h, c, m, k) in
+  [(x, y, z, w, h, c, sqrt(1 - c * c), 4 / 3 * tan(acos(c) / 4)) for (x, y, z, w, h, c) in
+  [(x, y, z, w, h, 0.05 * x + 0.65 * y + 0.758 * z) for (x, y, z, w, h) in
+  [(cos(e) * sin(a), 0 - cos(e) * cos(a), sin(e), w, h) for (a, e, w, h) in q]]]]
+combed = locks(combs([((-162 + 10.8 * i) * pi / 180, (33 - 73 * pow(abs(-162 + 10.8 * i) / 180, 1.35) + 6 * (i % 2) + 12 * clamp(1.6 - abs(-162 + 10.8 * i) / 16, 0, 1)) * pi / 180, 1.35 + 0.35 * rand(i, 1), 0.55 + 0.4 * rand(i, 2)) for i in range(31)]))
+combed_over = locks(combs([((-140 + 21.5 * i + 8 * rand(i, 5)) * pi / 180, (44 - 60 * pow(abs(-140 + 21.5 * i) / 180, 1.35) + 6 * rand(i, 6)) * pi / 180, 0.55 + 0.3 * rand(i, 3), 0.95 + 0.25 * rand(i, 4)) for i in range(14)]))
+# fringe: parted in the middle, falls past the temples and frames the face
+fringe_r = locks([
+  (-0.2, -9.6, 176.6, -2.8, -12.9, 176.6, -4.6, -12.6, 172.0, -4.2, -11.2, 168.9, 0, -1, 0.2, 0.75, 0.32),
+  (-0.3, -9.4, 177.0, -4.4, -13.0, 177.2, -7.0, -11.8, 169.5, -6.2, -9.9, 161.2, -0.4, -1, 0.1, 1.45, 0.5),
+  (-1.2, -9.0, 177.2, -7.0, -12.0, 177.2, -8.8, -9.2, 168.0, -7.5, -7.6, 158.4, -0.8, -0.8, 0.1, 1.45, 0.55),
+  (-2.6, -8.2, 177.4, -9.0, -9.8, 176.0, -10.0, -6.8, 169.0, -9.0, -6.0, 160.6, -1, -0.5, 0.1, 1.4, 0.55),
+  (-3.6, -8.6, 176.8, -9.4, -11.2, 175.5, -10.2, -9.4, 170.0, -14.2, -8.6, 170.4, -0.6, -0.9, 0.2, 1.1, 0.42),
+  (-4.6, -6.6, 177.2, -10.4, -7.2, 175.5, -10.6, -4.4, 169.5, -12.0, -4.6, 165.8, -1, -0.2, 0.1, 1.3, 0.5),
+  (-1.8, -7.0, 178.8, -5.0, -9.5, 180.6, -9.5, -8.0, 178.6, -11.2, -7.6, 181.2, -0.4, -0.6, 1, 0.7, 0.3),
+  (-3.4, -5.0, 179.0, -9.8, -4.6, 178.0, -10.3, -2.0, 170.0, -8.8, -2.6, 162.0, -1, -0.1, 0.1, 1.9, 0.5),
+  (-4.4, -2.6, 179.4, -10.0, -1.6, 177.0, -9.9, 0.2, 171.4, -9.2, -0.6, 166.4, -1, 0, 0.1, 1.5, 0.45)])
+fringe_l = locks([
+  (0.2, -9.6, 176.6, 2.4, -12.9, 176.7, 3.9, -12.6, 172.4, 3.5, -11.3, 167.9, 0, -1, 0.2, 0.7, 0.32),
+  (0.5, -9.6, 176.9, 3.8, -13.0, 177.0, 5.4, -12.4, 171.6, 5.3, -10.7, 167.2, 0.3, -1, 0.2, 0.85, 0.36),
+  (0.4, -9.4, 177.0, 5.0, -13.0, 177.2, 7.6, -11.6, 170.0, 6.6, -9.4, 160.4, 0.4, -1, 0.1, 1.5, 0.5),
+  (1.4, -9.0, 177.2, 7.2, -12.0, 177.2, 9.2, -9.0, 168.6, 7.9, -7.2, 157.6, 0.8, -0.8, 0.1, 1.5, 0.55),
+  (2.8, -8.2, 177.4, 9.2, -9.6, 176.0, 10.4, -6.8, 169.4, 9.2, -5.8, 160.4, 1, -0.5, 0.1, 1.4, 0.55),
+  (4.4, -7.2, 177.2, 10.2, -8.4, 176.0, 11.2, -5.0, 169.0, 13.8, -4.6, 163.8, 1, -0.4, 0.2, 1.4, 0.48),
+  (4.8, -5.8, 177.8, 10.6, -6.0, 177.0, 12.0, -3.4, 173.0, 16.4, -3.2, 173.2, 0.8, -0.2, 0.6, 1.2, 0.45),
+  (3.4, -5.0, 179.0, 9.8, -4.4, 178.0, 10.3, -1.8, 170.0, 8.8, -2.4, 161.4, 1, -0.1, 0.1, 1.9, 0.5),
+  (4.4, -2.6, 179.4, 10.0, -1.6, 177.0, 9.9, 0.2, 171.4, 9.2, -0.6, 165.8, 1, 0, 0.1, 1.5, 0.45)])
+# the one hair that never lies flat
+ahoge = locks([(0.3, -8.6, 178.2, -0.4, -11.4, 181.5, 0.4, -10.2, 184.4, 1.4, -6.6, 184.2, 0.2, -1, 0.3, 0.42, 0.24)])
+# thick root of the ponytail, so no scalp shows under the tie
+root = hair(sphere(1, segs=32) | scale(3.4, 3.6, 3.1) | move(0.4, 6.7, 176.2))
