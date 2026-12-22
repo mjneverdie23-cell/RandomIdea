@@ -25,7 +25,7 @@ A Christmas copy of the retopologised knight in [`../lowpoly`](../lowpoly), made
   The cape and the sack stand on the base, so they hold themselves up.
 - The breathing holes in the helm are about 0.8 mm across. A resin printer shows them; a 0.4 mm nozzle may fill them.
 - Scaling below about 90% takes the thinnest parts under 0.8 mm.
-- It has not been test-printed or run through a slicer.
+- The colour version slices in PrusaSlicer. It has not been test-printed.
 
 ## Files
 
@@ -33,3 +33,16 @@ A Christmas copy of the retopologised knight in [`../lowpoly`](../lowpoly), made
 - `out/santa_templar.glb`: coloured, life size, for viewing or as a painting guide
 - `1_coat` to `6_base`: the parts. `santa_templar.sculta` joins them in colour, `santa_templar_print.sculta` as one solid
 - `./build.sh` rebuilds everything
+
+## Release pack
+
+`release/` holds the version for sharing, and `santa_templar.zip` is the same folder zipped:
+
+- `print/`: colour 3MF files with 4 colours (one AMS) and 8 colours, and a one-colour STL
+- `images/`: renders, plus a turntable as GIF and MP4
+- `README.txt` and `LICENSE.txt`: print notes, and the non-commercial licence (CC BY-NC 4.0)
+
+![Turntable](release/images/santa_templar_turntable.gif)
+
+`make_color_3mf.py` makes the colour files after `./build.sh`. It needs `numpy`, `scipy`, `trimesh` and `embreex`.
+It only assigns colours; the shape still comes from Sculta.
