@@ -6,14 +6,14 @@ def nail(m) = m | mat("nail", color=(0.93, 0.70, 0.60), roughness=0.4) | smooth(
 _o = [(cos(pi * i / 12), sin(pi * i / 12)) for i in range(24)]
 # back of the hand is a flat arch, the palm is a hollow between two pads
 _palm = loft([(z, [(x0 + a * c * pow(abs(c) + 0.001, 0 - 0.12), y0 + (bp * (1 - 0.30 * (1 - c * c)) * clamp(s * 1000, 0, 1) + bb * clamp(0 - s * 1000, 0, 1)) * s * pow(abs(s) + 0.001, 0 - 0.22) - 0.25 * (1 - c * c)) for (c, s) in _o]) for (z, x0, a, y0, bp, bb) in
-  [(-9.3, 0.0, 3.35, 0.35, 0.75, 0.75), (-8.7, 0.0, 3.85, 0.3, 1.0, 1.0), (-7.4, 0.05, 4.0, 0.2, 1.2, 1.15), (-5.6, 0.1, 3.85, 0.15, 1.4, 1.25), (-3.6, 0.05, 3.5, 0.1, 1.65, 1.35), (-1.6, 0.0, 3.05, 0.05, 1.75, 1.55), (0, 0, 2.8, 0.05, 1.85, 1.75), (1.8, 0, 2.9, 0.05, 2.0, 2.0)]])
+  [(-9.7, 0.7, 2.5, 0.42, 0.6, 0.6), (-9.1, 0.45, 3.2, 0.36, 0.85, 0.85), (-8.3, 0.15, 3.75, 0.28, 1.05, 1.02), (-7.2, 0.05, 3.95, 0.2, 1.2, 1.15), (-5.6, 0.1, 3.85, 0.15, 1.4, 1.25), (-3.6, 0.05, 3.5, 0.1, 1.65, 1.35), (-1.6, 0.0, 3.05, 0.05, 1.75, 1.55), (0, 0, 2.8, 0.05, 1.85, 1.75), (1.8, 0, 2.9, 0.05, 2.0, 2.0)]])
 _pads = union([sphere(1, segs=28) | scale(1.7, 1.25, 3.2) | rot(8, -20, 0) | move(2.0, 1.1, -3.5), sphere(1, segs=28) | scale(1.6, 1.05, 3.9) | move(-2.0, 0.72, -4.8), sphere(1, segs=24) | scale(3.5, 0.85, 1.5) | move(-0.1, 0.62, -7.7)])
-_knuckles = union([sphere(r, segs=20) | scale(1.0, 0.66, 1.45) | move(x, y + 0.13, z + 0.1) for (x, y, z, r) in [(2.95, -0.40, -8.6, 0.98), (1.0, -0.66, -8.95, 1.02), (-0.98, -0.56, -8.7, 0.98), (-2.85, -0.26, -8.05, 0.9)]])
-_tendons = union([sweep([(0.3 * c, 0.3 * s) for (c, s) in _o], bezier([(x * 0.35, -1.25, -2.4), (x * 0.7, -1.0, -5.2), (x, y - 0.12, z + 0.3), (x, y + 0.35, z - 1.1)], segs=8), scale_end=1.2) for (x, y, z) in [(2.95, -0.45, -8.5), (1.0, -0.72, -8.8), (-0.98, -0.62, -8.6), (-2.85, -0.30, -8.0)]])
+_knuckles = union([sphere(r, segs=20) | scale(0.97, 0.70, 2.0) | rot(17, 0, 0) | move(x, y + 0.24, z + 0.35) for (x, y, z, r) in [(2.95, -0.40, -8.6, 0.98), (1.0, -0.66, -8.95, 1.02), (-0.98, -0.56, -8.7, 0.98), (-2.85, -0.26, -8.05, 0.9)]])
+_tendons = union([sweep([(0.42 * c, 0.34 * s) for (c, s) in _o], bezier([(x * 0.35, -1.20, -2.4), (x * 0.7, -1.02, -5.2), (x, y - 0.10, z + 0.6), (x, y + 0.55, z - 1.1)], segs=10), scale_end=1.3) for (x, y, z) in [(2.95, -0.45, -8.5), (1.0, -0.72, -8.8), (-0.98, -0.62, -8.6), (-2.85, -0.30, -8.0)]])
 # one finger bone, 1 long and 1 half-wide, pointing down: waist in the middle, swelling at the joints, soft pad on the palm side
 def bone(q) = loft([(0 - s, [(f * c * pow(abs(c) + 0.001, 0 - 0.10), f * v * pow(abs(v) + 0.001, 0 - 0.10) + p * clamp(v, 0, 1)) for (c, v) in _o]) for (s, f, p) in q])
-_mid_bone = bone([(0, 0.97, 0), (0.12, 0.99, 0.02), (0.3, 0.95, 0.09), (0.5, 0.92, 0.12), (0.7, 0.92, 0.09), (0.88, 0.95, 0.02), (1, 0.95, 0)])
-_tip_bone = bone([(0, 0.98, 0), (0.1, 1.0, 0), (0.25, 0.95, 0.06), (0.5, 0.93, 0.16), (0.7, 0.86, 0.18), (0.84, 0.72, 0.12), (0.94, 0.48, 0.05), (1.0, 0.16, 0)])
+_mid_bone = bone([(0, 0.97, -0.05), (0.1, 0.98, 0.04), (0.25, 0.94, 0.18), (0.45, 0.89, 0.25), (0.65, 0.88, 0.22), (0.85, 0.93, 0.08), (1, 0.96, -0.05)])
+_tip_bone = bone([(0, 0.98, -0.05), (0.1, 0.98, 0.0), (0.25, 0.93, 0.14), (0.5, 0.93, 0.28), (0.7, 0.86, 0.28), (0.84, 0.71, 0.18), (0.94, 0.47, 0.08), (1.0, 0.16, 0)])
 # fingers. Row = knuckle x, y, z; three bone lengths; half width; bend at each joint added up (degrees towards the palm); sideways lean
 _f = [(2.95, 0.05, -8.5, 4.3, 2.7, 2.35, 0.98, 14, 40, 54, -3.5), (1.0, -0.12, -8.9, 4.7, 3.0, 2.45, 1.0, 19, 48, 63, -1), (-0.98, -0.05, -8.65, 4.35, 2.8, 2.4, 0.96, 24, 55, 70, 1.5), (-2.85, 0.15, -8.0, 3.5, 2.2, 2.15, 0.86, 29, 60, 76, 4)]
 _k = pi / 180
@@ -28,12 +28,28 @@ def thumb_tip(m) = m | scale(1.02, 0.92, 2.9) | rot(0, 0, 62) | rot(12, -4, 0) |
 _thumb = union([sweep([(1.45 * c, 1.45 * s) for (c, s) in _o], bezier([(1.2, 0.2, 0.4), (2.2, 1.0, -2.2), (3.3, 2.1, -4.5)], segs=8), scale_end=0.78), sphere(1.12, segs=24) | move(3.3, 2.1, -4.5),
   _mid_bone | scale(1.04, 0.98, 3.5) | rot(0, 0, 62) | rot(29, -19, 0) | move(3.3, 2.1, -4.5), thumb_tip(_tip_bone)])
 # round joints fill the bends
-_balls = union([sphere(1, segs=24) | scale(e * r, e * r, e * r) | move(0, v, h) | rot(0, s, 0) | move(x, y, z) for (x, y, z, r, s, v, h, e) in [(x, y, z, r, s, y1, z1, 1.0) for (x, y, z, a, b, c, r, p, q, w, s, y1, z1, y2, z2) in _k2] + [(x, y, z, r, s, y2, z2, 0.935) for (x, y, z, a, b, c, r, p, q, w, s, y1, z1, y2, z2) in _k2]] + [sphere(1.03, segs=24) | move(4.35, 3.72, -7.48)])
-_hand = union([_balls, _palm, _pads, _knuckles, _tendons, _first, _second, tips(_tip_bone), _thumb]) | remesh(0.12) | decimate(0.14) | subsurf(1)
-_nail = sphere(1, segs=20) | scale(0.62, 0.20, 0.27) | rot(7, 0, 0) | move(0, -0.76, -0.60)
-_nails = union([tips(_nail), thumb_tip(_nail)])
+_balls = union([sphere(1, segs=28) | scale(r * 1.03, r * 1.10, r * 1.45) | rot(6, s, 0) | move(x, y - 0.02, z + 0.12) for (x, y, z, a, b, c, r, p, q, w, s, y1, z1, y2, z2) in _k2] + [sphere(1, segs=24) | scale(e * r, e * r, e * r) | move(0, v, h) | rot(0, s, 0) | move(x, y, z) for (x, y, z, r, s, v, h, e) in [(x, y, z, r, s, y1, z1, 1.0) for (x, y, z, a, b, c, r, p, q, w, s, y1, z1, y2, z2) in _k2] + [(x, y, z, r, s, y2, z2, 0.935) for (x, y, z, a, b, c, r, p, q, w, s, y1, z1, y2, z2) in _k2]] + [sphere(1.03, segs=24) | move(4.35, 3.72, -7.48)])
+# skin between the finger roots, reaching well below the knuckles; it is thinner than the fingers so each finger stays readable
+_webs = union([sphere(1, segs=28) | scale(0.85, w, 1.75) | rot(t, s, 0) | move(x, y, z) for (x, y, z, w, t, s) in [(1.98, 0.42, -9.55, 0.66, 15, -2), (0.02, 0.40, -9.65, 0.66, 20, 0), (-1.90, 0.52, -9.1, 0.62, 25, 3)]] + [sphere(1, segs=28) | scale(0.8, 1.6, 2.2) | rot(20, -28, 30) | move(2.7, 0.95, -4.7)])
+# nail: a curved plate sitting in a bed cut into the finger, with a pale free edge
+_plate = sphere(1, segs=32) | scale(0.60, 0.30, 0.34) | rot(6, 0, 0) | move(0, -0.70, -0.63)
+_bed = sphere(1, segs=32) | scale(0.68, 0.36, 0.40) | rot(6, 0, 0) | move(0.0013, -0.72, -0.63)
+_beds = union([tips(_bed), thumb_tip(_bed)])
+_hand = union([_balls, _palm, _pads, _webs, _knuckles, _tendons, _first, _second, tips(_tip_bone), _thumb]) | remesh(0.10) | remesh(0.12) | decimate(0.13) | subsurf(1)
+# creases cut into the skin. Each is a thin arc round a unit-wide finger: v0 = depth side (-1 back, 1 palm), h = height, w = bow
+def fold(e, h, w, a) = sweep([(0.035 * c, 0.035 * v) for (c, v) in [(cos(pi * i / 4), sin(pi * i / 4)) for i in range(8)]], [(1.005 * sin(t), e * 1.005 * cos(t), h + w * sin(t) * sin(t)) for t in [a * (i / 9 - 1) for i in range(19)]])
+_k_folds = union([fold(-1, h, w, a) for (h, w, a) in [(0.20, 0.10, 0.62), (0.03, -0.02, 0.80), (-0.15, -0.14, 0.66)]])
+_folds = union([_k_folds | scale(r * 0.985, r * 0.985, r) | rot((p + q) / 2, 0, 0) | move(0, y1, z1) | rot(0, s, 0) | move(x, y, z) for (x, y, z, a, b, c, r, p, q, w, s, y1, z1, y2, z2) in _k2]
+  + [fold(-1, 0.02, 0.0, 0.62) | scale(r * 0.93, r * 0.93, r) | rot((q + w) / 2, 0, 0) | move(0, y2, z2) | rot(0, s, 0) | move(x, y, z) for (x, y, z, a, b, c, r, p, q, w, s, y1, z1, y2, z2) in _k2]
+  + [_k_folds | scale(1.01, 1.01, 1.0) | rot(0, 0, 62) | rot(20, -11, 0) | move(4.35, 3.72, -7.48)])
+_plates = union([tips(_plate), thumb_tip(_plate)])
+_tip_edge = box(1.7, 3, 0.4, at=(0, 0, -1.06))
+_edges = union([tips(_tip_edge), thumb_tip(_tip_edge)])
 def place(m) = m | rot(-8.3, 3.9, -72) | move(-36.7, 1.9, 90.0)
-hand_right = skin(place(_hand))
-hand_left = skin(place(_hand) | mirror(x, union=false))
-nails_right = nail(place(_nails))
-nails_left = nail(place(_nails) | mirror(x, union=false))
+hand_right = skin(place(_hand | cut(_folds) | cut(_beds)))
+hand_left = skin(place(_hand | cut(_folds) | cut(_beds)) | mirror(x, union=false))
+nails_right = nail(place(_plates | cut(_edges)))
+nails_left = nail(place(_plates | cut(_edges)) | mirror(x, union=false))
+def pale(m) = m | mat("nail_edge", color=(0.98, 0.90, 0.82), roughness=0.4) | smooth(80)
+nail_edges_right = pale(place(_plates | intersect(_edges)))
+nail_edges_left = pale(place(_plates | intersect(_edges)) | mirror(x, union=false))

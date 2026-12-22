@@ -1,49 +1,50 @@
-# Wandering ronin - 01 head: lean anime face, neck, ears, eyes
+# Wandering ronin - 01 head: eyes, brows, nostrils and neck cords on the face form. Needs part 00.
 # Centimetres, Z up, he faces -Y, his right is -X. Proportions measured from the face panels of the character sheet.
 units("cm")
 def skin(m) = m | mat("skin", color=(0.98, 0.79, 0.64), roughness=0.62) | smooth(75)
 def ink(m) = m | mat("ink", color=(0.055, 0.045, 0.045), roughness=0.8) | smooth(60)
 
-# ---- face: one skin of rings. Row = height at the front, how much the ring climbs towards the back (the jaw rises to the ears),
-# half width, front y, middle y, back y, squareness, then the middle ridge (nose, lips, chin): how far it stands out, half width.
-_neck = [(143, 0, 6.9, -4.2, 1.5, 7.8, 1, 0, 1), (147, 0, 5.7, -3.9, 1.5, 7.2, 1, 0, 1), (150.5, 1.5, 5.15, -3.5, 1.4, 6.9, 1, 0, 1), (153.0, 4.0, 4.9, -3.4, 1.3, 6.8, 1, 0, 1),
-  (154.5, 6.4, 4.75, -4.0, 1.2, 6.8, 1, 0, 1), (155.15, 7.6, 4.9, -6.0, 1.0, 7.1, 1.1, 0, 1.6), (155.05, 8.2, 5.35, -8.0, 0.9, 7.5, 1.25, 0.25, 1.6)]
-# from chin to eyes every measure is a smooth curve of u, which runs from 1 at the chin to 0 at the eyes
-_mid = [(z, 8.5 * pow(u, 1.5), 7.42 - 0.75 * u - 0.95 * u * u, -9.75 + 0.55 * u + 0.40 * u * u, 0.3 + 0.5 * u * u, 9.2 - 1.5 * u * u, 0.92 + 0.10 * u + 0.27 * u * u, n, w) for (z, u, n, w) in [(z, clamp((166.1 - z) / 10.8, 0, 1), n, w) for (z, n, w) in
-  [(155.3, 0.50, 1.7), (155.75, 0.80, 1.75), (156.4, 0.85, 1.75), (157.1, 0.58, 1.7), (157.7, 0.30, 1.7), (158.15, 0.42, 1.6), (158.6, 0.74, 1.6), (158.95, 0.62, 1.8), (159.15, 0.36, 2.2), (159.35, 0.60, 1.9), (159.75, 0.72, 1.6),
-   (160.3, 0.50, 1.3), (160.75, 0.55, 1.2), (161.0, 1.0, 1.12), (161.3, 1.85, 1.0), (161.7, 2.42, 0.86), (162.1, 2.45, 0.78), (162.7, 2.16, 0.72), (163.5, 1.76, 0.68), (164.4, 1.36, 0.68), (165.3, 1.02, 0.72), (166.1, 0.80, 0.80)]]]
-_top = [(166.8, 0, 7.45, -9.9, 0.3, 9.3, 0.91, 0.62, 0.95), (167.5, 0, 7.55, -10.1, 0.3, 9.3, 0.9, 0.52, 1.2),
-  (168.3, 0, 7.65, -10.3, 0.3, 9.4, 0.9, 0.36, 1.5), (169.0, 0, 7.75, -10.45, 0.3, 9.4, 0.9, 0.22, 1.9), (170.0, 0, 7.85, -10.6, 0.3, 9.5, 0.9, 0.08, 2),
-  (171.5, 0, 7.95, -10.65, 0.4, 9.5, 0.9, 0, 2), (173.5, 0, 7.8, -10.2, 0.5, 9.4, 0.93, 0, 2), (175.5, 0, 7.1, -9.0, 0.6, 8.8, 0.97, 0, 2),
-  (177.2, 0, 5.7, -6.8, 0.7, 7.3, 1, 0, 2), (178.4, 0, 3.7, -4.0, 0.8, 5.0, 1, 0, 2), (178.95, 0, 1.5, -1.2, 0.8, 2.6, 1, 0, 2), (179.0, 0, 0.12, 0.7, 0.8, 0.9, 1, 0, 2)]
-# columns crowd together at the front of the face, where the detail is
-_th = [pi * (0.35 * (i / 32 - 1) + 0.65 * pow(abs(i / 32 - 1), 3) * (1 - 2 * floor((63.5 - i) / 32))) for i in range(64)]
-# planes, in order: eye socket, slanted brow ridge, inner eye corner, cheekbone, hollow cheek, nostril wings, mouth corners
-def shape(q) = [[(x, y - clamp(0 - y / 4, 0, 1) * (n * pow(2.718, 0 - pow(abs(x / w), 2.8)) - 0.85 * pow(2.718, 0 - pow((abs(x) - 3.5) / 2.2, 2) - pow((z - 166.2) / 1.0, 2)) + 0.45 * pow(2.718, 0 - pow((abs(x) - 3.2) / 2.4, 2) - pow((z - 167.0 - 0.32 * (abs(x) - 1)) / 0.55, 2))
-      - 0.30 * pow(2.718, 0 - pow((abs(x) - 1.6) / 0.6, 2) - pow((z - 166.0) / 0.9, 2)) + 0.42 * pow(2.718, 0 - pow((abs(x) - 5.0) / 1.5, 2) - pow((z - 163.9) / 1.2, 2)) - 0.28 * pow(2.718, 0 - pow((abs(x) - 4.7) / 1.4, 2) - pow((z - 160.7) / 1.6, 2))
-      + 0.55 * pow(2.718, 0 - pow((abs(x) - 1.08) / 0.38, 2) - pow((z - 161.38) / 0.42, 2)) - 0.25 * pow(2.718, 0 - pow((abs(x) - 2.4) / 0.5, 2) - pow((z - 159.1) / 0.6, 2))), z)
-    for (x, y, z) in [(rx * sin(a) * pow(abs(sin(a)) + 0.0001, p - 1), yc - ((yc - yf) * clamp(cos(a) * 1000, 0, 1) + (yb - yc) * clamp(cos(a) * (0 - 1000), 0, 1)) * cos(a) * pow(abs(cos(a)) + 0.0001, p - 1), zf + lift * (1 - cos(a)) / 2) for a in _th]] for (zf, lift, rx, yf, yc, yb, p, n, w) in q]
+load_scene("out/parts/00.glb")
 # smooth outline through control points (x, z, 0)
-def curve(p, s) = [(s * x, z) for (x, z, k) in nurbs(p, segs=16)]
+def curve(p, s) = [(s * x + 0.0013 * s + 0.0007, z + 0.0019) for (x, z, k) in nurbs(p, segs=16)]
 def front(q) = union([extrude2d(p, 4, 16) | rot(90, 0, 0) for p in q])
 # eye opening: narrow, flat heavy upper lid, outer corner a little higher
-def opening(s) = curve([(1.75, 165.95, 0), (2.4, 166.5, 0), (3.5, 166.8, 0), (4.8, 166.8, 0), (5.4, 166.45, 0)], s) + curve([(5.3, 166.3, 0), (4.8, 165.82, 0), (3.6, 165.52, 0), (2.4, 165.6, 0), (1.85, 165.85, 0)], s)
-_whole = sheet(shape(_neck + _mid + _top), t=0.05, closed=true) | subsurf(1)
-face = skin(_whole | cut(front([opening(1), opening(-1)])))
+def opening(s) = curve([(1.75, 165.95, 0), (2.4, 166.42, 0), (3.5, 166.68, 0), (4.8, 166.66, 0), (5.4, 166.36, 0)], s) + curve([(5.3, 166.24, 0), (4.8, 165.80, 0), (3.6, 165.50, 0), (2.4, 165.6, 0), (1.85, 165.85, 0)], s)
+# neck muscles from behind the ears to the collar, windpipe, and real nostrils
+_neck_cords = union([sweep([(0.95 * cos(pi * i / 8), 0.62 * sin(pi * i / 8)) for i in range(16)], bezier([(s * 2.8, 4.5, 160.5), (s * 4.75, 0.9, 153.5), (s * 3.0, -3.2, 149.0), (s * 1.2, -4.0, 143.2)], segs=16)) for s in [1, -1]] + [sphere(1, segs=24) | scale(0.85, 0.75, 1.0) | move(0.0031, -3.5517, 150.2023)]) | move(0.0011, 0.0023, 0.0037)
+_nostril = union([sphere(1, segs=24) | scale(0.31, 0.44, 0.20) | rot(4, s * 10, s * 24) | move(s * 0.68 + 0.0017, -10.6613, 161.1023) for s in [1, -1]])
+face = skin(face_form | cut(front([opening(1), opening(-1)])) | cut(_nostril) | add(_neck_cords)) | smooth(100)
+nostril_dark = mat(union([sphere(1, segs=24) | scale(0.34, 0.47, 0.23) | rot(4, e * 10, e * 24) | move(e * 0.68 + 0.0017, -10.6613, 161.1023) for e in [1, -1]]) | intersect(face_form | move(0.0007, 0.0011, 0.018)), "nostril", color=(0.23, 0.12, 0.10), roughness=0.9) | smooth(80)
 
 # ---- lines drawn on the skin: the whole face moved forward by d and cut to a drawn outline
-def drawn(q, d) = _whole | move(0, 0 - d, 0) | intersect(front(q))
-def lash(s) = curve([(1.4, 165.78, 0), (2.2, 166.36, 0), (3.5, 166.66, 0), (4.8, 166.66, 0), (5.35, 166.2, 0), (6.1, 166.42, 0)], s) + curve([(6.15, 166.52, 0), (5.7, 166.95, 0), (4.7, 167.14, 0), (3.4, 167.0, 0), (2.2, 166.66, 0), (1.4, 165.9, 0)], s)
-def brow(s) = curve([(0.95, 166.72, 0), (1.6, 166.78, 0), (2.8, 167.26, 0), (4.2, 167.86, 0), (5.4, 168.14, 0), (6.3, 168.1, 0)], s) + curve([(6.3, 168.18, 0), (5.3, 168.86, 0), (3.9, 168.66, 0), (2.5, 168.02, 0), (1.3, 167.52, 0), (0.85, 167.0, 0)], s)
+def drawn(q, d) = face_form | move(0, 0 - d, 0) | intersect(front(q))
+def lash(s) = curve([(1.35, 165.74, 0), (2.2, 166.29, 0), (3.5, 166.55, 0), (4.8, 166.53, 0), (5.35, 166.12, 0), (6.1, 166.30, 0)], s) + curve([(6.15, 166.38, 0), (5.7, 166.76, 0), (4.7, 166.96, 0), (3.4, 166.88, 0), (2.2, 166.55, 0), (1.35, 165.84, 0)], s)
+# brow: thick at the bridge, thinning to a point; loose hairs break its upper edge
+def brow(s) = curve([(0.82, 166.78, 0), (1.5, 166.90, 0), (3.0, 167.42, 0), (4.4, 167.90, 0), (5.4, 168.12, 0), (6.2, 168.08, 0)], s) + curve([(6.2, 168.12, 0), (5.3, 168.42, 0), (4.0, 168.24, 0), (2.6, 167.90, 0), (1.4, 167.54, 0), (0.74, 167.22, 0)], s)
+# a hair: from (x, z), pointing (dx, dz), w thick at its root
+def hair(x, z, dx, dz, w, s) = [(s * (x - w * dz) + 0.0011, z + w * dx + 0.0017), (s * (x + dx) + 0.0011, z + dz + 0.0017), (s * (x + w * dz) + 0.0011, z - w * dx + 0.0017)]
+_brow_hairs_at = [(1.0, 167.12, 0.22, 0.42), (1.45, 167.32, 0.36, 0.42), (2.0, 167.5, 0.46, 0.40), (2.6, 167.7, 0.52, 0.36), (3.25, 167.9, 0.58, 0.32), (3.9, 168.08, 0.62, 0.26), (4.6, 168.2, 0.66, 0.18), (1.7, 167.05, 0.5, 0.02), (2.7, 167.4, 0.6, 0.06), (3.7, 167.75, 0.6, 0.06)]
+_brow_hairs = [hair(x, z, dx, dz, 0.10, 1) for (x, z, dx, dz) in _brow_hairs_at] + [hair(x, z, dx, dz, 0.10, -1) for (x, z, dx, dz) in _brow_hairs_at]
+_lash_hairs_at = [(5.2, 166.5, 1.0, 0.16), (5.0, 166.66, 0.85, 0.26), (5.3, 166.3, 0.72, -0.06), (5.1, 166.12, 0.42, -0.16)]
+_lash_hairs = [hair(x, z, dx, dz, 0.13, 1) for (x, z, dx, dz) in _lash_hairs_at] + [hair(x, z, dx, dz, 0.13, -1) for (x, z, dx, dz) in _lash_hairs_at]
 lashes = ink(union([drawn([lash(1), lash(-1)], 0.05 * k) for k in [1, 2, 3]]))
-brows = ink(union([drawn([brow(1), brow(-1)], 0.05 * k) for k in [1, 2, 3, 4]]))
+lash_hairs = ink(drawn(_lash_hairs, 0.031) | cut(front([lash(1), lash(-1)])))
+brows = ink(union([drawn([brow(1), brow(-1)], 0.05 * k) for k in [1, 2, 3]]))
+brow_hairs = ink(drawn(_brow_hairs, 0.031) | cut(front([brow(1), brow(-1)])))
 
 # ---- eyes: white, iris, pupil and highlight are caps on one ball behind the lids
 def cap(s, r0, r1, R, dx, dz) = sheet([[(s * 3.35 + dx + r * cos(b), -5.5 - sqrt(R * R - pow(s * 0.3 + dx + r * cos(b), 2) - pow(dz + r * sin(b), 2)), 166.2 + dz + r * sin(b)) for b in [2 * pi * i / 28 for i in range(28)]] for r in [r0, r0 + (r1 - r0) * 0.5, r1]], t=0.015, closed=true)
 eyewhites = union([sphere(2.52, segs=48) | scale(1, 1, 0.8) | move(s * 3.05, -5.5, 166.2) for s in [1, -1]]) | intersect(front([curve([(1.3, 165.6, 0), (2.4, 166.8, 0), (3.5, 167.1, 0), (4.8, 167.0, 0), (5.7, 166.5, 0)], s) + curve([(5.45, 166.25, 0), (4.9, 165.66, 0), (3.6, 165.3, 0), (2.4, 165.35, 0), (1.5, 165.5, 0)], s) for s in [1, -1]])) | mat("eyewhite", color=(0.97, 0.95, 0.92), roughness=0.35) | smooth(60)
-irises = union([cap(s, 0.02, 0.80, 2.53, s * -0.02, 0.18) for s in [1, -1]]) | mat("iris", color=(0.40, 0.33, 0.30), roughness=0.3) | smooth(60)
-iris_rims = ink(union([cap(s, 0.71, 0.86, 2.545, s * -0.02, 0.18) for s in [1, -1]]))
-pupils = ink(union([cap(s, 0.02, 0.38, 2.55, s * -0.02, 0.2) for s in [1, -1]]))
-glints = union([cap(s, 0.02, 0.15, 2.57, s * -0.02 - 0.30, 0.34) for s in [1, -1]]) | mat("glint", color=(1, 1, 1), roughness=0.2)
+# shadow of the lid on the white of the eye
+eye_shadow = eyewhites | move(0, -0.007, 0) | intersect(front([curve([(1.2, 165.7, 0), (2.4, 166.18, 0), (3.5, 166.40, 0), (4.8, 166.36, 0), (5.9, 165.95, 0)], s) + [(s * 5.9, 167.4), (s * 1.2, 167.4)] for s in [1, -1]])) | mat("eye_shadow", color=(0.70, 0.65, 0.66), roughness=0.5) | smooth(60)
+def ray(s, a, b, r0, r1, R) = sheet([[(s * 3.33 + r * cos(v), -5.5 - sqrt(R * R - pow(s * 0.28 + r * cos(v), 2) - pow(0.10 + r * sin(v), 2)), 166.30 + r * sin(v)) for v in [a + (b - a) * i / 6 for i in range(7)]] for r in [r0, (r0 + r1) / 2, r1]], t=0.012)
+irises = union([cap(s, 0.02, 0.80, 2.53, s * -0.02, 0.10) for s in [1, -1]]) | mat("iris", color=(0.33, 0.27, 0.25), roughness=0.3) | smooth(60)
+iris_glow = union([ray(s, 1.12 * pi, 1.88 * pi, 0.44, 0.67, 2.541) for s in [1, -1]]) | mat("iris_glow", color=(0.58, 0.48, 0.42), roughness=0.3) | smooth(60)
+def rays(s) = union([ray(s, pi * (1.05 + 0.088 * k), pi * (1.07 + 0.088 * k), 0.40, 0.62 - 0.08 * (k % 2), 2.549) for k in range(11)])
+iris_rays = ink(union([rays(1), rays(-1)]))
+iris_rims = ink(union([cap(s, 0.70, 0.86, 2.545, s * -0.02, 0.10) for s in [1, -1]]))
+pupils = ink(union([cap(s, 0.02, 0.38, 2.55, s * -0.02, 0.12) for s in [1, -1]]))
+glints = union([cap(s, 0.02, 0.15, 2.57, s * -0.02 - 0.30, 0.24) for s in [1, -1]] + [cap(s, 0.02, 0.07, 2.57, s * -0.02 + 0.30, -0.22) for s in [1, -1]]) | mat("glint", color=(1, 1, 1), roughness=0.2)
 # closes the view through both eyes behind the bridge of the nose
 eye_wall = skin(sphere(1, segs=24) | scale(1.45, 2.5, 1.7) | move(0, -7.2, 166.2))
+del("face_form")

@@ -9,7 +9,7 @@ _fold = union([cord([(0.42, 0.55, -1.5), (0.62, 1.25, -0.2), (0.62, 1.1, 0.9), (
 _flap = sphere(1, segs=20) | scale(0.42, 0.42, 0.62) | move(0.35, -1.0, -0.55)
 _lobe = sphere(1, segs=20) | scale(0.32, 0.72, 0.95) | move(0.2, -0.05, -1.9)
 _bowl = sphere(1, segs=24) | scale(0.75, 0.85, 1.05) | move(0.75, 0.05, -0.3)
-_ear = union([_plate, _helix, _flap, _lobe]) | cut(_bowl) | add(_fold) | remesh(0.13) | subsurf(1)
+_ear = union([_plate, _helix, _flap, _lobe]) | cut(_bowl) | add(_fold) | remesh(0.075) | decimate(0.25) | subsurf(1)
 def set(m) = m | rot(-8, 0, -22) | move(7.95, 1.1, 164.5)
 ear_l = skin(set(_ear))
 ear_r = skin(set(_ear) | mirror(x, union=false))
