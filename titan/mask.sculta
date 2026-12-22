@@ -1,0 +1,68 @@
+# ------------------------------------------------------------------ helmet and mask, in the head's own frame:
+# x to the viewer's right, y up, z out of the face. place() turns it onto the neck. s = +1 / -1 picks the side.
+def place(m) = m | rot(_ax, _ay, _az) | move(_hx, _hy, _hz)
+def fbone(m) = place(m | mat("bone", color=(0.66, 0.57, 0.47), roughness=0.78) | smooth(9))
+def helm(m) = place(m | mat("helm", color=(0.36, 0.28, 0.22), roughness=0.75) | smooth(24))
+def fdark(m) = place(m | mat("dark", color=(0.10, 0.065, 0.055), roughness=0.9))
+# Mirrored plate: same rows, x times s.
+def mp(q, s, h, d=0.03, c=0.12, t=0.004) = sheet([[(s * (lx + (rx - lx) * w + nx * (k * h * e - d * g)), ly + (ry - ly) * w + ny * (k * h * e - d * g), lz + (rz - lz) * w + nz * (k * h * e - d * g)) for (w, e, g) in [(0, 0, 1), (0.04, 0.4, 0), (c + 0.02, 1, 0), (0.5, 1.15, 0), (0.98 - c, 1, 0), (0.96, 0.4, 0), (1, 0, 1)]] for (lx, ly, lz, rx, ry, rz, nx, ny, nz, k) in q], t=t)
+# Symmetric block down the middle. Row = height, half width, side z, front half width, front z, ridge z.
+def block(q, t=0.006) = sheet([[(0 - w, y, zs), (0 - f, y, zf), (0, y, zr), (f, y, zf), (w, y, zs), (w * 0.5, y, zs - 0.05), (0 - w * 0.5, y, zs - 0.05)] for (y, w, zs, f, zf, zr) in q], t=t, closed=true)
+
+skull = fdark(sphere(1, segs=40) | scale(0.265, 0.38, 0.30) | move(0, -0.27, 0.045))
+# brow: a frowning bone ridge that shadows the eyes
+def brow(s) = fbone(mp([(0.012, -0.245, 0.405, 0.012, -0.170, 0.41, 0.1, 0, 0.99, 0.5), (0.06, -0.245, 0.40, 0.06, -0.160, 0.40, 0.15, 0, 0.98, 1), (0.14, -0.205, 0.365, 0.14, -0.115, 0.365, 0.35, 0, 0.93, 1), (0.22, -0.165, 0.30, 0.22, -0.085, 0.30, 0.6, 0, 0.8, 1), (0.285, -0.125, 0.20, 0.285, -0.065, 0.20, 0.75, 0, 0.65, 0.3)], s, 0.045, 0.015))
+brow_r = brow(1)
+brow_l = brow(-1)
+# slit eyes sunk under the ridge
+def eye(s) = place(sheet([[(s * x, y - 0.009 * e, z - 0.003 * abs(e)) for e in [-1, 0, 1]] for (x, y, z) in [(0.066, -0.272, 0.336), (0.10, -0.262, 0.334), (0.14, -0.243, 0.318), (0.168, -0.226, 0.300)]], t=0.012) | mat("eye", color=(0.50, 0.25, 0.08), roughness=0.35))
+eye_r = eye(1)
+eye_l = eye(-1)
+# hooked nose: narrow bridge, ridge, tip that overhangs, flared nostril wings
+nose = fbone(block([(-0.175, 0.040, 0.36, 0.014, 0.425, 0.435), (-0.235, 0.036, 0.36, 0.014, 0.435, 0.450), (-0.30, 0.046, 0.37, 0.016, 0.465, 0.485), (-0.352, 0.058, 0.38, 0.022, 0.495, 0.520), (-0.385, 0.054, 0.38, 0.020, 0.500, 0.522), (-0.408, 0.040, 0.38, 0.012, 0.462, 0.470)]))
+def nostril(s) = fbone(mp([(0.030, -0.318, 0.435, 0.050, -0.300, 0.415, 0.6, 0.2, 0.8, 0), (0.034, -0.365, 0.455, 0.082, -0.335, 0.405, 0.6, 0.2, 0.8, 1), (0.034, -0.398, 0.450, 0.098, -0.378, 0.395, 0.6, 0, 0.8, 1), (0.052, -0.408, 0.425, 0.090, -0.402, 0.392, 0.6, -0.2, 0.8, 0)], s, 0.028))
+nostril_r = nostril(1)
+nostril_l = nostril(-1)
+# cheekbone: from beside the nose, out under the eye and up to the temple
+def cheek(s) = fbone(mp([(0.062, -0.345, 0.375, 0.055, -0.290, 0.375, 0.2, 0, 1, 0.3), (0.115, -0.385, 0.375, 0.110, -0.292, 0.375, 0.3, 0.1, 0.95, 1), (0.185, -0.385, 0.330, 0.180, -0.272, 0.325, 0.55, 0.1, 0.8, 1), (0.250, -0.345, 0.250, 0.248, -0.232, 0.245, 0.8, 0.1, 0.6, 1), (0.300, -0.270, 0.130, 0.300, -0.175, 0.130, 1, 0, 0.3, 0.3)], s, 0.042))
+cheek_r = cheek(1)
+cheek_l = cheek(-1)
+# muzzle: runs from under the cheekbone to the lip; the lower ends make the arched, down-turned mouth
+def muzzle(s) = fbone(mp([(0.072, -0.392, 0.385, 0.118, -0.372, 0.375, 0.3, 0, 0.95, 0.4), (0.048, -0.425, 0.405, 0.152, -0.415, 0.352, 0.35, 0, 0.93, 1), (0.018, -0.440, 0.420, 0.172, -0.480, 0.330, 0.4, 0, 0.9, 1), (0.004, -0.456, 0.425, 0.172, -0.555, 0.312, 0.4, -0.1, 0.9, 1), (0.004, -0.466, 0.415, 0.164, -0.592, 0.302, 0.4, -0.4, 0.8, 0.3)], s, 0.045, 0.04, 0.10))
+muzzle_r = muzzle(1)
+muzzle_l = muzzle(-1)
+# short teeth along the frown, two of them fangs
+teeth = fbone(union([cone(0.011, 0.002, 0.042 + 0.03 * max(0, abs(i) - 2), segs=8) | rot(90, 0, 0) | rot(0, 0, 0 - 14 * i / 3) | move(0.030 * i, -0.492 - 0.0062 * i * i - 0.012 * max(0, abs(i) - 2), 0.398 - 0.0075 * i * i) for i in range(-3, 4)]))
+# chin: pointed, faceted, split by a ridge, jutting past the brow
+chin = fbone(block([(-0.512, 0.040, 0.34, 0.020, 0.405, 0.418), (-0.540, 0.090, 0.325, 0.045, 0.425, 0.452), (-0.600, 0.138, 0.310, 0.058, 0.432, 0.482), (-0.670, 0.108, 0.325, 0.046, 0.448, 0.515), (-0.740, 0.062, 0.360, 0.026, 0.465, 0.532), (-0.800, 0.020, 0.420, 0.008, 0.478, 0.505)]))
+# jaw strut: hangs from the temple with a black gap in front of it, and ends in a spike
+def strut(s) = fbone(mp([(0.262, -0.225, 0.150, 0.312, -0.205, 0.060, 0.95, 0, 0.35, 0.3), (0.250, -0.360, 0.205, 0.300, -0.350, 0.105, 0.9, 0, 0.45, 1), (0.215, -0.470, 0.255, 0.268, -0.480, 0.160, 0.85, 0, 0.5, 1), (0.178, -0.560, 0.280, 0.236, -0.590, 0.200, 0.8, -0.1, 0.6, 1), (0.176, -0.640, 0.282, 0.214, -0.660, 0.236, 0.8, -0.1, 0.6, 0.7), (0.182, -0.725, 0.270, 0.198, -0.730, 0.252, 0.8, -0.1, 0.6, 0.1)], s, 0.045, 0.015))
+strut_r = strut(1)
+strut_l = strut(-1)
+def jaw(s) = fbone(mp([(0.150, -0.560, 0.285, 0.200, -0.540, 0.215, 0.7, -0.2, 0.7, 0.2), (0.128, -0.640, 0.300, 0.185, -0.620, 0.210, 0.7, -0.3, 0.65, 1), (0.090, -0.705, 0.335, 0.140, -0.690, 0.240, 0.65, -0.5, 0.6, 1), (0.050, -0.745, 0.370, 0.070, -0.745, 0.310, 0.5, -0.8, 0.5, 0.2)], s, 0.030))
+jaw_r = jaw(1)
+jaw_l = jaw(-1)
+
+# helmet bowl with raised ribs, and a hem under it
+bowl = helm(sheet([[((0.40 + 0.010 * pow(abs(cos(3 * pi * i / 24)), 8)) * sin(pi * i / 24) * sin(v), (0.43 + 0.010 * pow(abs(cos(3 * pi * i / 24)), 8)) * cos(v), (0.455 + 0.010 * pow(abs(cos(3 * pi * i / 24)), 8)) * cos(pi * i / 24) * sin(v)) for i in range(48)] for v in [0.10, 0.27, 0.5, 0.75, 1.0, 1.25, 1.5, 1.72]], t=0.012, closed=true))
+# visor: thick band that dips to a point between the eyes
+visor = fbone(sheet([[(0.93 * (0.468 + 0.075 * v + 0.035 * v * pow(2.718, 0 - pow(u / 0.22, 2))) * sin(u), (0.10 - 0.05 * abs(u)) * (1 - v) + (0.03 * abs(u) - 0.06 - 0.13 * pow(2.718, 0 - pow(u / 0.22, 2))) * v, 1.04 * (0.468 + 0.075 * v + 0.035 * v * pow(2.718, 0 - pow(u / 0.22, 2))) * cos(u)) for u in [-1.25 + 0.1 * i for i in range(26)]] for v in [0, 0.35, 0.7, 1.0]], t=0.045))
+# neck guard: three flaring tiers. Each has two rows of blocks (some dark, as drawn) under a heavy rim.
+def tier(y0, r0, y1, r1, f, a, b, v0, v1, d, t) = sheet([[((r0 + (r1 - r0) * v + 0.03 * v * v + d) * sin(a + (b - a) * i / 4), y0 + (y1 - y0) * v, 1.04 * (r0 + (r1 - r0) * v + 0.03 * v * v + d) * cos(a + (b - a) * i / 4)) for i in range(5)] for v in [v0, (v0 + v1) / 2, v1]], t=t)
+def rimrow(y0, r0, y1, r1, f, v0, v1, d, t) = sheet([[((r0 + (r1 - r0) * v + 0.03 * v * v + d) * sin(f + (2 * pi - 2 * f) * i / 60), y0 + (y1 - y0) * v, 1.04 * (r0 + (r1 - r0) * v + 0.03 * v * v + d) * cos(f + (2 * pi - 2 * f) * i / 60)) for i in range(61)] for v in [v0, (v0 + v1) / 2, v1]], t=t)
+_t = [(0.03, 0.43, -0.16, 0.62, 0.73, 1), (-0.10, 0.50, -0.33, 0.71, 0.80, 2), (-0.27, 0.57, -0.52, 0.80, 0.87, 3)]
+def cells(k, m) = [union([tier(y0, r0, y1, r1, f, f + (2 * pi - 2 * f) * (j + 0.03) / 14, f + (2 * pi - 2 * f) * (j + 0.97) / 14, 0.02 + 0.42 * (1 - k), 0.42 + 0.44 * (1 - k), 0.012 * (1 - m), 0.03) for j in range((k + g + m) % 2, 14, 2)]) for (y0, r0, y1, r1, f, g) in _t]
+guard_bone = fbone(union(cells(0, 0) + cells(0, 1) + cells(1, 0)))
+guard_dark = helm(union(cells(1, 1)))
+guard_back = fdark(union([rimrow(y0, r0, y1, r1, f, -0.10, 0.95, -0.03, 0.025) for (y0, r0, y1, r1, f, g) in _t]))
+guard_rim = fbone(union([rimrow(y0, r0, y1, r1, f, 0.84, 1.02, 0.022, 0.05) for (y0, r0, y1, r1, f, g) in _t]))
+# turned-back wings beside the visor, crest and horns
+def wing(s) = fbone(mp([(0.36, 0.02, 0.27, 0.37, 0.10, 0.25, 0.5, 0, 0.85, 0.4), (0.46, -0.05, 0.22, 0.46, 0.15, 0.20, 0.4, 0, 0.9, 1), (0.56, -0.02, 0.15, 0.55, 0.17, 0.13, 0.4, 0, 0.9, 1), (0.61, 0.09, 0.10, 0.60, 0.17, 0.09, 0.4, 0, 0.9, 0.2)], s, 0.04))
+wing_r = wing(1)
+wing_l = wing(-1)
+crest = helm(mp([(-0.012, 0.31, 0.44, 0.012, 0.31, 0.44, 0, 0.3, 1, 0), (-0.075, 0.20, 0.48, 0.075, 0.20, 0.48, 0, 0.3, 1, 1), (-0.085, 0.10, 0.50, 0.085, 0.10, 0.50, 0, 0.3, 1, 1), (-0.02, -0.01, 0.53, 0.02, -0.01, 0.53, 0, 0.3, 1, 0.4)], 1, 0.06, 0.06))
+horn_a = fbone(mp(_horn_a, 1, 0.055, 0.05, 0.14))
+horn_b = fbone(mp(_horn_b, 1, 0.055, 0.05, 0.14))
+# cracks in the mask and horns
+def scratch(p) = place(tube(p, r=0.0022) | mat("dark", color=(0.10, 0.065, 0.055), roughness=0.9))
+mask_cracks = scratch([(0.13, -0.31, 0.417), (0.145, -0.33, 0.409), (0.15, -0.352, 0.405)])

@@ -1,12 +1,8 @@
-"""Bone plates. Visible ones are traced on the reference picture and projected onto the muscle body;
-hidden ones (back, far sides, lower legs) are laid out directly on the limbs in the same shapes."""
+"""Plate outlines traced on the reference picture, and the maths that drops them onto the posed body."""
 import numpy as np
-from math import pi, radians
-from mathutils import Vector
+from math import pi
 from mathutils.bvhtree import BVHTree
-from mathutils.geometry import delaunay_2d_cdt
 import body as B
-BONE, FLESH = (.50, .40, .30), (.150, .017, .021)
 LIMBS = B.limbs()
 
 # ---------- tracing: outlines in the pixel grid of six enlarged crops ----------
@@ -28,7 +24,6 @@ TRACED = [
  ("torso", "T", .0, .10, "998,320 990,380 950,440 900,490 830,520 850,460 890,400 950,350"),
  ("torso", "T", .0, .10, "1045,415 1035,470 1000,530 940,590 915,690 900,755 870,690 865,620 890,540 920,470 980,430"),
  ("torso", "T", .02, .11, "1210,380 1205,470 1180,560 1155,610 1090,630 1085,570 1100,490 1140,430"),
- ("torso", "T", .0, .06, "1130,370 1120,400 1070,410 1020,430 1060,390"),
  # belly
  ("torso", "T", .01, .08, "605,560 660,490 692,620 660,592"),
  ("torso", "T", .02, .08, "662,545 730,485 740,560 700,640 685,625"),
@@ -50,7 +45,6 @@ TRACED = [
  ("shoulderL trapL", "S", .12, .18, "1045,315 1130,345 1200,380 1270,450 1300,490 1308,540 1250,520 1210,490 1130,410"),
  ("shoulderL trapL", "S", .10, .14, "350,655 440,538 600,543 720,588 860,665 700,620 500,615"),
  ("shoulderL trapL upperL", "S", .16, .26, "210,720 350,655 500,605 700,605 850,655 960,690 1060,705 1120,672 1285,705 1160,830 1040,855 850,835 700,845 560,890 440,895 320,840 260,770"),
- ("shoulderL upperL", "S", .06, .10, "1355,670 1425,720 1410,742 1290,735 1330,712"),
  ("trapL torso", "S", .05, .12, "80,540 140,520 210,535 215,570 130,605 95,595"),
  ("trapL torso", "S", .02, .10, "15,540 80,530 180,520 310,540 215,562 100,560"),
  ("trapL torso", "S", .04, .13, "150,605 210,600 285,675 215,700 135,760 140,660"),
@@ -91,7 +85,6 @@ TRACED = [
  ("shieldR", "R", .12, .17, "265,890 340,945 270,1010 200,1060 165,1140 145,1240 140,1400 145,1600 125,1690 105,1600 85,1400 75,1200 100,1100 150,1000 210,930"),
  ("shieldR", "R", .09, .17, "150,600 165,680 130,830 80,940 75,1080 85,1180 85,1400 105,1600 125,1690 85,1610 50,1402 30,1200 25,980 60,800 100,680"),
  ("shieldR", "R", .04, .13, "325,660 300,740 270,810 200,880 160,920 185,830 210,780 270,710"),
- ("shieldR", "R", .02, .10, "220,430 210,447 175,520 130,600 105,670 140,560 190,440"),
  ("shieldR", "R", .0, .10, "350,430 400,408 450,480 480,520 470,540 440,510 400,460 355,470"),
  # his right thigh
  ("thighR", "G", .10, .12, "500,255 480,300 400,360 330,400 280,430 300,380 380,330 430,300"),
@@ -110,10 +103,6 @@ TRACED = [
  ("thighL", "G", .02, .12, "1565,690 1620,715 1700,770 1720,880 1600,850 1550,770"),
  ("thighL", "G", .0, .08, "1080,490 1140,580 1200,680 1290,762 1340,850 1250,780 1160,660 1110,570"),
 ]
-# loose muscle hooks behind his left shoulder
-HOOKS = [("shoulderL", "S", .02, .16, "1290,518 1390,525 1470,590 1520,680 1532,810 1500,815 1430,755 1405,650 1350,570"),
-         ("shoulderL", "S", .06, .16, "1240,515 1310,540 1390,610 1415,690 1390,710 1330,620"), ("shoulderL", "S", .08, .16, "1110,560 1240,545 1330,630 1360,700 1300,705 1160,690 1080,665")]
-
 # ---------- plate builder ----------
 def chaikin(P, sharp=112):
     """Round the shallow corners once, keep the pointed ones."""
@@ -127,56 +116,6 @@ def inside(q, P):
     x, y = q[:, :1], q[:, 1:]; a, b = P, np.roll(P, -1, 0)
     c = ((a[:, 1] > y) != (b[:, 1] > y)) & (x < (b[:, 0] - a[:, 0]) * (y - a[:, 1]) / np.where(b[:, 1] == a[:, 1], 1e-9, b[:, 1] - a[:, 1]) + a[:, 0])
     return c.sum(1) % 2 == 1
-def segdist(q, a, b):
-    ab = b - a; t = np.clip(((q[:, None] - a) * ab).sum(-1) / np.maximum((ab ** 2).sum(-1), 1e-12), 0, 1)
-    return np.linalg.norm(q[:, None] - a - t[..., None] * ab, axis=-1)
-def noise(p, seed):
-    r = np.random.default_rng(seed); out = np.zeros(len(p))
-    for f, a in ((3, .6), (7, .3), (17, .1)):
-        for _ in range(3): k = r.normal(size=3); out += a / 3 * np.sin(p @ (k / np.linalg.norm(k)) * f * 2.2 + r.uniform(0, 6))
-    return out
-def plate(P, fmap, m, lift, thick, res, seed, cracks=1.0, back=.10, crest=.26, skirt=.30):
-    """P: outline, fmap: outline plane -> (point, normal), m: metres per outline unit, res: mesh spacing in metres."""
-    rng = np.random.default_rng(seed); P = chaikin(chaikin(np.asarray(P, float)))
-    s = res / m; E = []
-    for a, b in zip(P, np.roll(P, -1, 0)): k = max(1, int(np.linalg.norm(b - a) / s)); E += [a + (b - a) * i / k for i in range(k)]
-    E = np.array(E); ctr = E.mean(0)
-    lo, hi = E.min(0), E.max(0); gx, gy = np.meshgrid(np.arange(lo[0], hi[0], s), np.arange(lo[1], hi[1], s * .87)); gx[1::2] += s / 2
-    q = np.stack([gx.ravel(), gy.ravel()], 1); q = q[inside(q, E)]; a, b = E, np.roll(E, -1, 0)
-    # a ring of points one bevel width in from the outline keeps the edge crisp
-    deep = segdist(q, a, b).min(1).max() if len(q) else s; bv = min(.075 / m, .32 * deep); sg = np.sign(((a[:, 0] * b[:, 1]) - (b[:, 0] * a[:, 1])).sum()); t = np.roll(E, -1, 0) - np.roll(E, 1, 0); r = E + np.stack([-t[:, 1], t[:, 0]], 1) / (np.linalg.norm(t, axis=1)[:, None] + 1e-9) * sg * bv
-    r = r[inside(r, E)]; dr = segdist(r, a, b).min(1) if len(r) else np.zeros(0); r = r[dr > .93 * bv]; keep = []
-    for p in r:
-        if not keep or min(np.linalg.norm(p - k) for k in keep[-3:] + keep[:2]) > .35 * s: keep.append(p)
-    r = np.array(keep).reshape(-1, 2); d = segdist(q, a, b).min(1) if len(q) else np.zeros(0); ok = d > bv + .5 * s; q, d = np.vstack([r, q[ok]]), np.r_[np.full(len(r), bv), d[ok]]
-    Q = np.vstack([E, q]) if len(q) else E; dist = np.r_[np.zeros(len(E)), d] * m; ne = len(E)
-    edges = [(i, (i + 1) % ne) for i in range(ne)]
-    v, _, f, ov, _, _ = delaunay_2d_cdt([Vector(p) for p in Q], edges, [], 1, 1e-7)
-    Q = np.array([tuple(p) for p in v]); dist = np.array([dist[o[0]] if o else 0 for o in ov]); F = [tuple(t) for t in f]
-    W, N = fmap(Q); dm = max(dist.max(), 1e-6); bw = max(bv * m, 1e-6)
-    h = thick * ((1 - crest) * np.minimum(dist / bw, 1) + crest * np.minimum(dist / dm, 1))
-    shade = 1 + .10 * noise(W, seed % 9)
-    h = h + .007 * noise(W * 1.3, 5) * np.minimum(dist / bw, 1)
-    # cracks follow the long axis of the plate, and small pits
-    ax = np.linalg.svd(E - ctr, full_matrices=False)[2][0]; area = len(Q) * res * res; g = np.zeros(len(Q))
-    for _ in range(int(cracks * area * 13) + 1):
-        c = Q[rng.integers(len(Q))]; L = rng.uniform(.08, .55) / m * (.4 if rng.random() < .5 else 1); an = rng.normal(0, .22); u = np.array([ax[0] * np.cos(an) - ax[1] * np.sin(an), ax[0] * np.sin(an) + ax[1] * np.cos(an)])
-        k = 5; w = np.array([c + u * L * i / k + np.array([-u[1], u[0]]) * rng.normal(0, .006) / m for i in range(k + 1)])
-        near = np.linalg.norm(Q - c, axis=1) < L * 1.3
-        if near.any(): g[near] = np.maximum(g[near], np.clip(1 - segdist(Q[near], w[:-1], w[1:]).min(1) * m / max(.010, res * .62), 0, 1))
-    h = h - .012 * g * np.minimum(dist / bw * 2, 1); shade = shade * (1 - .50 * g) * np.where(dist < 1e-9, .62, 1)
-    top = W + N * (lift + h)[:, None]; n = len(top); ring = {}
-    for t in F:
-        for i in range(3): e = (t[i], t[(i + 1) % 3]); ring[e] = 1
-    rim = [e for e in ring if (e[1], e[0]) not in ring]
-    ids = sorted({i for e in rim for i in e}); loc = {i: n + k for k, i in enumerate(ids)}; bot = W[ids] - N[ids] * back; mid = n + len(ids); bot = np.vstack([bot, bot.mean(0) + 0])
-    # face orientation: outward along the normals
-    t = F[len(F) // 2]; nn = np.cross(top[t[1]] - top[t[0]], top[t[2]] - top[t[0]])
-    flip = np.sum([np.cross(top[t[1]] - top[t[0]], top[t[2]] - top[t[0]]) @ N[t[0]] for t in F[::max(1, len(F) // 60)]]) < 0
-    faces = F + [(loc[b], loc[a], mid) for a, b in rim] + [(b, a, loc[a], loc[b]) for a, b in rim]
-    if flip: faces = [f[::-1] for f in faces]
-    return np.vstack([top, bot]), faces, np.r_[shade, np.full(len(bot), skirt)]
-
 def grid_normals(f, Q, e):
     P = f(Q); return np.cross(f(Q + (e, 0)) - P, f(Q + (0, e)) - P)
 def smooth_tree(names):
@@ -211,45 +150,3 @@ def image_map(names, P):
         N = grid_normals(pos, Q, 2.0); N /= np.linalg.norm(N, axis=1)[:, None]; N *= np.sign((N * view).sum(1))[:, None]; N = .45 * N + .55 * view
         return W, N / np.linalg.norm(N, axis=1)[:, None]
     return f, float(D.mean()) / B.F
-def tube_map(name, t0, th0):
-    T = LIMBS[name]; L = np.linalg.norm(np.diff(T.C, axis=0), axis=1).sum()
-    def f(Q):
-        t = np.clip(t0 + Q[:, 1] / L, 0, 1); x = t * (T.n - 1); i = np.minimum(x.astype(int), T.n - 2); w = (x - i)[:, None]; I = lambda X: X[i] * (1 - w) + X[i + 1] * w
-        a, b = I(T.A[:, None]), I(T.B[:, None]); r = (a + b) / 2; th = radians(th0) + Q[:, :1] / r; U, V = I(T.U), I(T.V)
-        N = U * np.cos(th) / a + V * np.sin(th) / b; N /= np.linalg.norm(N, axis=1)[:, None]
-        return I(T.C) + a * np.cos(th) * U + b * np.sin(th) * V, N
-    return f
-def leaf(L, W, lean=0, kind="leaf"):
-    k = {"leaf": "0,-.5 .24,-.27 .46,-.02 .42,.16 .20,.34 0,.5 -.20,.30 -.46,.06 -.42,-.12 -.20,-.32", "shard": "-.1,-.5 .35,-.42 .5,-.1 .38,.2 .05,.5 -.25,.25 -.5,-.05 -.42,-.36",
-         "scute": "0,-.34 .3,-.5 .5,-.2 .42,.2 0,.5 -.42,.2 -.5,-.2 -.3,-.5", "slab": "-.5,-.3 -.3,-.5 .3,-.5 .5,-.3 .46,.25 .2,.5 -.2,.5 -.46,.25"}[kind]
-    p = pts(k) * (W, L); a = radians(lean); return p @ np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
-
-# ---------- hidden sides: limb, place along it, angle round it (90 front, 270 back), length, width, lean, shape, lift, thickness ----------
-def hidden():
-    H = []
-    def a(n, t, th, L, W, ln, kd, lift, tk): k = kd == "leaf"; H.append((n, t, th, L * (1.5 if k else 1.12), W * (1.32 if k else 1.12), ln, kd, lift + .03 * (len(H) % 3), tk))
-    for i in range(9): a("torso", .15 + .085 * i, 270, .50, .52 - .02 * i, 0, "scute", .10, .15)                       # spine
-    for s in (-1, 1):
-        for t, o, L, W, ln in ((.17, 34, .95, .85, 12), (.29, 45, 1.15, .95, 20), (.42, 31, .95, .62, 24), (.53, 47, .85, .5, 26), (.63, 26, .7, .46, 24), (.71, 48, .6, .42, 30)): a("torso", t, 270 + s * o, L, W, s * ln, "leaf", .06, .15)
-        a("torso", .86, 270 + s * 38, .95, .8, s * -14, "shard", .06, .16)                                                       # seat
-    for t, th in ((.38, 178), (.48, 186), (.58, 190), (.36, 2), (.47, -6), (.60, -10)): a("torso", t, th, .8, .42, 14 if th > 90 else -14, "leaf", .02, .11)
-    a("torso", .955, 270, .5, .36, 0, "shard", .05, .12)
-    for i, (t, th) in enumerate(((.25, 270), (.5, 278), (.72, 268))): a("trapL", t, th, .6, .55, 8 * i, "leaf", .06, .13)
-    for t, th in ((.3, 270), (.65, 275)): a("trapR", t, th, .55, .5, 0, "leaf", .06, .13)
-    for t, th in ((.25, 300), (.42, 345), (.45, 262), (.6, 300), (.68, 230)): a("shoulderL", t, th, .85, .8, 20, "slab", .14, .22)
-    for t, th in ((.35, 300), (.5, 250), (.62, 330), (.68, 280)): a("shoulderR", t, th, .75, .7, 0, "slab", .12, .20)
-    for t, th in ((.4, 270), (.62, 240), (.66, 310), (.5, 200)): a("upperL", t, th, .8, .48, 14, "leaf", .04, .13)
-    for t, th in ((.42, 270), (.58, 230), (.6, 320), (.7, 180)): a("upperR", t, th, .8, .5, 12, "leaf", .04, .13)
-    for n in "LR":
-        for t, th, L, W in ((.18, 270, .8, .6), (.42, 240, 1.0, .5), (.45, 305, 1.0, .5), (.68, 272, .9, .46), (.72, 200, .7, .36), (.72, 340, .7, .36)): a("fore" + n, t, th, L, W, 8, "leaf", .04, .12)
-        for t, th in ((.2, 270), (.34, 235), (.36, 305), (.52, 270), (.66, 238), (.68, 302), (.82, 270)): a("shield" + n, t, th, 1.05, .6, 0, "leaf", .03, .11)
-        s = 1 if n == "L" else -1
-        for t, th, L, W, ln in ((.24, 270, 1.15, .75, 14), (.44, 236, 1.2, .55, 10), (.47, 300, 1.2, .55, -8), (.68, 268, 1.1, .6, 0), (.40, 186 if n == "L" else -6, 1.1, .5, 10), (.66, 200 if n == "L" else -20, 1.0, .5, 0), (.84, 236, .7, .45, 0), (.86, 305, .7, .45, 0)): a("thigh" + n, t, th, L, W, s * ln, "leaf", .05, .15)
-        # knee cap, shin blades, calf, ankle
-        a("thigh" + n, .93, 90, .9, .9, 0, "scute", .08, .2); a("shin" + n, .11, 90, .95, .85, 0, "scute", .16, .22)
-        a("shin" + n, .40, 92, 2.0, .62, 0, "leaf", .10, .2); a("shin" + n, .72, 90, 1.5, .5, 0, "leaf", .07, .16)
-        for sg in (-1, 1):
-            a("shin" + n, .30, 90 + sg * 52, 1.6, .55, sg * 8, "leaf", .06, .15); a("shin" + n, .58, 90 + sg * 62, 1.5, .5, sg * 7, "leaf", .05, .14); a("shin" + n, .84, 90 + sg * 58, 1.0, .4, sg * 4, "leaf", .05, .12)
-            a("shin" + n, .24, 270 + sg * 36, 1.4, .6, sg * -6, "leaf", .05, .15); a("shin" + n, .50, 270 + sg * 32, 1.3, .5, sg * -5, "leaf", .04, .14)
-        a("shin" + n, .74, 270, 1.1, .42, 0, "leaf", .04, .13); a("shin" + n, .93, 270, .6, .5, 0, "scute", .06, .14)
-    return H

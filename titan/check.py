@@ -1,13 +1,15 @@
-"""Does every armour piece touch the body or another piece, and do the feet stand on the ground?"""
-import bpy, numpy as np, build, muscle
+"""Is every part joined to the body, directly or through a neighbour, and do the feet stand on the ground? check.py GLB"""
+import sys, bpy, numpy as np
 from mathutils.bvhtree import BVHTree
-bpy.ops.wm.read_factory_settings(use_empty=True)
-V, F, _ = muscle.skin(.04); body = BVHTree.FromPolygons(V.tolist(), F.tolist()); parts = build.armour(.05); ex = build.extras(.04)
-print("lowest muscle point %.3f m, lowest armour point %.3f m, top %.2f m" % (V[:, 2].min(), min(np.asarray(p[1])[:, 2].min() for p in parts), max(np.asarray(p[1])[:, 2].max() for p in parts + ex)))
-T = [BVHTree.FromPolygons(np.asarray(p[1]).tolist(), [list(map(int, f)) for f in p[2]]) for p in parts + ex]; free = []
-for i, p in enumerate(parts + ex):
-    if not T[i].overlap(body): free.append(i)
-grounded = set(range(len(T))) - set(free); todo = set(free); go = True
-while go:
-    go = [i for i in todo if any(T[i].overlap(T[j]) for j in grounded)]; grounded |= set(go); todo -= set(go)
-print(len(T), "pieces;", len(T) - len(free), "sit in the muscle,", len(free) - len(todo), "attach through another piece, floating:", [((parts + ex)[i][0], i) for i in todo])
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=sys.argv[1]); T = {}; lo = {}; hi = 0
+for o in bpy.data.objects:
+    if o.type != "MESH": continue
+    V = [o.matrix_world @ v.co for v in o.data.vertices]; T[o.name] = BVHTree.FromPolygons(V, [p.vertices[:] for p in o.data.polygons]); z = [v.z for v in V]; lo[o.name] = min(z); hi = max(hi, max(z))
+done = {"muscle_torso"}; edge = ["muscle_torso"]
+while edge:
+    a = edge.pop()
+    for b in T:
+        if b not in done and T[a].overlap(T[b]): done.add(b); edge.append(b)
+low = min(lo, key=lo.get); print(len(T), "parts,", len(done), "joined. LOOSE:", sorted(set(T) - done) or "none", "| lowest", low, round(lo[low], 3), "m | top", round(hi, 2), "m")
+hit = [(a, b) for a in T if a.startswith(("finger", "thumb", "palm", "knuckle", "hand_plate")) for b in T if b.startswith(("wrap", "frame", "panel")) and T[a].overlap(T[b])]
+print("fist parts cutting through a shield:", hit or "none")

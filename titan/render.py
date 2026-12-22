@@ -8,9 +8,11 @@ def look(eye, tgt, lens, w, h): eye, tgt = Vector(eye), Vector(tgt); c.location 
 if view == "ref":
     M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = B.RIGHT, B.UP, -B.FWD, B.EYE; c.matrix_world = Matrix(M.tolist()); c.data.lens = 36 * B.F / B.W; r.resolution_x, r.resolution_y = px, round(px * B.H / B.W)
 elif view == "head": look(head.w((-.6, -.35, 6)), head.w((.02, -.10, .1)), 118, 1, 1)
-elif view == "feet": look((1, -14, 2.2), (0, 0, 1.6), 50, 16, 9)
+elif view == "feet": look((0, -13, 3.6), (0, 0, 1.75), 48, 16, 9)
+elif view == "backtop": look((3, 17, 14.5), (-.3, 0, 7.6), 60, 1, 1)
+elif view == "shield": look((17, -9, 7.5), (1.8, -2.5, 7.4), 62, 1, 1)
 else: a = np.radians({"front": 0, "body": 12, "back": 180, "backq": 215, "side": 90, "left": 270}[view]); look((26 * np.sin(a), -26 * np.cos(a), 5.2), (0, 0, 5.05), 66, 1, 1)
-bk = view in ("back", "backq", "side")
+bk = view in ("back", "backq", "side", "backtop")
 s = bpy.data.lights.new("sun", "SUN"); s.energy = 4.2; s.angle = .02; s.color = (1, .90, .76); o = bpy.data.objects.new("sun", s); sc.collection.objects.link(o); d = Vector((-.62, .25, -.80)) if not bk else Vector((.45, -.62, -.75)); o.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 wd = bpy.data.worlds.new("w"); sc.world = wd; wd.use_nodes = True; nt = wd.node_tree; N = nt.nodes.new; L = nt.links.new; bg = nt.nodes["Background"]
 # blue sky with broken cloud for the camera, plain soft light for the model
