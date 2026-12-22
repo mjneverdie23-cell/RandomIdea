@@ -1,0 +1,36 @@
+# Elf warrior, detailed - 08 arm armour: pauldron with raised rim, layered leather under it, arm bands, bracers with framed plate and raised diamond
+units("cm")
+def put(m, n, c, r, s) = m | mat(n, color=c, roughness=r) | smooth(s) | scale(0.196, 0.196, 0.196)
+def strap(m) = put(m, "strap_leather", (0.45, 0.335, 0.295), 0.48, 60)
+def pale(m) = put(m, "pale_trim", (0.56, 0.55, 0.52), 0.5, 70)
+def steel(m) = put(m, "steel", (0.50, 0.515, 0.52), 0.34, 40)
+def plate(m) = put(m, "steel_plate", (0.43, 0.45, 0.46), 0.36, 40)
+def bright(m) = put(m, "steel_light", (0.70, 0.71, 0.71), 0.3, 45)
+def rows(q, t) = sheet([[(x, y, 972 - v) for (x, y, v) in r] for r in q], t=t)
+# ring = middle (x, y, v), half width across, half width front to back, tilt in degrees
+def limb(q, n, t) = sheet([[(cx + a * cos(2 * pi * i / n) * cos(k * pi / 180), cy + b * sin(2 * pi * i / n), 972 - cv + a * cos(2 * pi * i / n) * sin(k * pi / 180)) for i in range(n)] for (cx, cy, cv, a, b, k) in q], t=t, closed=true)
+# ---- pauldron: a folded plate over the right shoulder. The back half mirrors the front half about y = 14.
+def fold(q) = [[(ax, ay, 972 - av), (bx, by, 972 - bv), (cx, 14, 972 - cv), (bx, 28 - by, 972 - bv), (ax, 28 - ay, 972 - av)] for (ax, ay, av, bx, by, bv, cx, cv) in q]
+pauldron = plate(sheet(fold([(-47, -26, 251, -57, -22, 222, -67, 197), (-66, -36, 270, -92, -32, 242, -113, 231), (-85, -36, 283, -106, -27, 276, -118.5, 268), (-100, -28, 294, -113, -10, 301, -122, 307)]), t=3) | bevel(sharp, 0.6, 3))
+_low = [(-44, -28, 255, -55, -29.6, 244), (-65, -39.4, 274, -74, -39, 261.6), (-85, -39.6, 287.5, -91, -39, 276.6), (-101, -31.4, 299, -105, -30, 287), (-114, -11.5, 306.5, -115, -13.4, 294.4)]
+_low_back = [(-114, 39.5, 306.5, -115, 41.4, 294.4), (-101, 59.4, 299, -105, 58, 287), (-85, 67.6, 287.5, -91, 67, 276.6), (-65, 67.4, 274, -74, 67, 261.6), (-44, 56, 255, -55, 57.6, 244)]
+def strip(q) = [[(ax, ay, 972 - av), (bx, by, 972 - bv)] for (ax, ay, av, bx, by, bv) in q]
+pauldron_rim = bright(sheet(strip(_low + [(-123.8, 14, 312, -123.6, 14, 299.6)] + _low_back), t=3.6) | bevel(sharp, 0.8, 3))
+pauldron_ridge = bright(sheet(strip([(-43.6, -29, 256, -54, -32, 257), (-53.6, -26, 218, -66, -30, 223), (-64, 14, 190.6, -77.4, 14, 198.6), (-53.6, 54, 218, -66, 58, 223), (-43.6, 57, 256, -54, 60, 257)]), t=3.6) | bevel(sharp, 0.8, 3))
+# leather under it: shoulder piece with folds, two overlapping flaps, a stack of bands
+shoulder_leather = put(limb([(70, 14, 251, 27.5, 32, 58), (77, 14.6, 260, 25, 34, 34), (81, 15, 272, 22.4, 34.5, 18), (82.4, 15.6, 283, 21.2, 32.6, 8), (83.4, 16, 292, 20, 30.4, 2), (84.4, 16.2, 302, 20.4, 29.6, 2)], 12, 2) | mirror(x, union=false) | subsurf(2), "corset", (0.31, 0.23, 0.21), 0.36, 80)
+shoulder_flap = strap(limb([(76, 14.4, 262, 27.6, 36.6, 36), (80, 15, 273, 25, 36.6, 22), (82.4, 15.6, 284, 23, 34.4, 10)], 12, 2) | mirror(x, union=false) | subsurf(2))
+arm_stack = strap(union([limb([(83 + (v - 306) * 0.12, 16 + (v - 306) * 0.04, v, 21.8 - (v - 306) * 0.03, 29.8 - (v - 306) * 0.12, 2), (83 + (v - 306) * 0.12, 16 + (v - 306) * 0.04, v + 6, 22.8 - (v - 306) * 0.03, 30.4 - (v - 306) * 0.12, 2), (84.4 + (v - 306) * 0.12, 16.4 + (v - 306) * 0.04, v + 13, 22.4 - (v - 306) * 0.03, 29.4 - (v - 306) * 0.12, 1)], 32, 2.2) for v in [304, 317.4, 331]]) | mirror(x, union=false))
+arm_bands = put(union([limb([(83.6, 16, v0, 18, 26.6, 5), (84.8, 16.4, v0 + 6, 18.2, 26, 4), (86, 16.7, v0 + 12, 18, 25, 3)], 32, 1.8) | move((v0 - 308) * 0.16, 0, 0) for v0 in [308, 326]]), "dark_band", (0.28, 0.295, 0.27), 0.6, 70)
+arm_band_top = pale(limb([(83.2, 16, 301.6, 17.8, 26.8, 5), (83.8, 16, 307.4, 17.8, 26.6, 5)], 32, 1.4))
+# ---- bracers, both arms: pale turned cuff, leather wraps that step like shingles
+cuffs = pale(limb([(108.6, 17.6, 399, 23, 23.6, 6), (109, 17.4, 401, 24.6, 25, 6), (110.4, 16.4, 410, 24.6, 25, 6.6), (111.6, 15.6, 418, 23.6, 24, 7)], 32, 2.4) | mirror(x))
+def turn(v, g) = [(111 + 0.294 * (v - 415), 16 - 0.1625 * (v - 415), v, 20 - 0.1 * (v - 415) + g, 20 - 0.075 * (v - 415) + g, 9)]
+bracer_wraps = put(limb(turn(415, 1.4) + turn(425, 3.2) + turn(428, 3.6) + turn(429, 1.8) + turn(438, 3.2) + turn(441, 3.6) + turn(442, 1.8) + turn(451, 3.2) + turn(454, 3.6) + turn(455, 1.8) + turn(464, 3.2) + turn(467, 3.6) + turn(468, 1.8) + turn(477, 3.2) + turn(480, 3.4), 32, 1) | mirror(x), "corset", (0.31, 0.23, 0.21), 0.36, 60)
+bracer_ends = strap(union([limb(turn(480, 3.4) + turn(482, 5) + turn(492, 5.6) + turn(494.6, 4.8), 32, 1.6), limb(turn(419, 3.6) + turn(421, 4.8) + turn(426, 5) + turn(428.6, 4.4), 32, 1.4)]) | mirror(x))
+# ---- plate on the outside of the bracer: sunken bed, bright frame, raised diamond that runs down into a long keel, V-shaped tip
+plate_bed = put(rows([[(133, 21, 388), (135.6, 30, 380.6), (133, 37, 389)], [(129.6, -9, 406), (138, 20, 408), (129.6, 45, 414)], [(135.6, -5, 436), (142, 19, 441), (135.6, 38, 444)], [(144, 0, 476), (147, 14, 480), (144, 27, 477)], [(148, 4, 492), (150, 9.5, 500), (148, 20, 490)]], 2.4) | mirror(x), "steel_dark", (0.36, 0.38, 0.38), 0.34, 40)
+plate_keel = steel(rows([[(137, 21, 402), (137.6, 23.4, 399.4), (137, 26, 402.6)], [(134.6, -7, 419), (151, 17, 440), (134.6, 39, 428)], [(141, -2.6, 451), (152, 15, 459), (141, 32.4, 455)], [(147, 1.6, 478), (154, 12, 484), (147, 24, 480)], [(149, 4, 493), (154.6, 9.6, 502), (149, 18, 492)]], 2.4) | bevel(sharp, 0.45, 2) | mirror(x))
+_loop = [(135.8, 30, 375.4, 138.4, 28.4, 388), (127.6, 50.4, 412.6, 135, 40.4, 415), (143, 31, 479, 148, 23.6, 474), (147, 23.6, 494, 151.6, 17, 487), (152, 9, 508, 155, 10, 497), (144, -8, 487, 150.6, 3, 484), (142.4, -5, 478, 148, 2.8, 474), (127.6, -14, 403.6, 135, -4, 408.4)]
+plate_frame = put(sheet([[(ax, ay, 972 - av) for (ax, ay, av, bx, by, bv) in _loop], [(bx, by, 972 - bv) for (ax, ay, av, bx, by, bv) in _loop]], t=3.4, closed=true) | bevel(sharp, 0.6, 2) | mirror(x), "steel_frame", (0.60, 0.61, 0.60), 0.32, 45)
+plate_tip = bright(rows([[(146, -9.6, 483), (149.4, -4, 477)], [(151, -1.6, 494), (154.4, 0.6, 485.6)], [(156, 7.4, 508.6), (158.6, 8, 497)], [(152.6, 17.6, 498), (156, 15.4, 490)], [(148.4, 24.6, 491), (151.6, 20.4, 484)]], 4) | bevel(sharp, 0.7, 2) | mirror(x))

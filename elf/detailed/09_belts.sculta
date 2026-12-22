@@ -1,0 +1,23 @@
+# Elf warrior, detailed - 09 belts: two tilted belts with raised edges that cross in front and behind, framed diamond buckle, round studs, hanging strap
+units("cm")
+def put(m, n, c, r, s) = m | mat(n, color=c, roughness=r) | smooth(s) | scale(0.196, 0.196, 0.196)
+def strap(m) = put(m, "strap_leather", (0.45, 0.335, 0.295), 0.48, 50)
+def bright(m) = put(m, "steel_light", (0.70, 0.71, 0.71), 0.3, 45)
+# belt line: s = +1 is high on her left and low on her right; g = how far out it lies. Point from its angle a (0 = front, 90 = high side)
+def lie(s, a, g, h) = (s * (sin(a) * (83 + g) - 17.5 * pow(sin(a), 4)), 0 - cos(a) * pow(abs(cos(a)) + 0.0001, 0 - 0.25) * (68 + g + (2 - 24 * clamp(sin(a), 0, 1) + 22 * clamp(0 - sin(a) * abs(cos(a)) * 1.6, 0, 1)) * (0.5 - 0.5 * cos(pi * clamp(0.5 - cos(a) * 3, 0, 1)))) - 9 + 2 * cos(a), 972 - 447 + 37 * sin(a) - h)
+# cross-section from the top edge to the bottom edge: rounded edge, thin groove, flat middle, groove, rounded edge
+_cut = [(-13, -1.9), (-12, -0.7), (-10.6, -0.6), (-9.8, -1.3), (9.6, 1.6), (10.4, 2.3), (11.8, 2.4), (12.8, 1.5)]
+def belt(s, g) = sheet([[lie(s, a, g + e, h) for a in [2 * pi * (i + 0.5) / 88 for i in range(88)]] for (h, e) in _cut], t=3, closed=true)
+belt_a = strap(belt(1, 2.4))
+belt_b = strap(belt(-1, 5.8))
+# ---- buckle: bevelled frame, sunken step, four-sided stone with a clear ridge
+buckle_frame = bright(loft([(k * 1.0, [(0, 32.5 * f), (0 - 28 * f, 0), (0, 0 - 32.5 * f), (28 * f, 0)]) for (k, f) in [(0, 0.98), (4.4, 1), (7, 0.88), (7.2, 0.8)]]) | rot(90, 0, 0) | bevel(sharp, 0.5, 2) | move(0, -81.4, 972 - 447.5))
+buckle_step = put(loft([(0, [(0, 25), (-21.6, 0), (0, -25), (21.6, 0)]), (1, [(0, 24.6), (-21.2, 0), (0, -24.6), (21.2, 0)])]) | rot(90, 0, 0) | move(0, -88.2, 972 - 447.5), "seam_shadow", (0.12, 0.09, 0.085), 0.7, 30)
+buckle_stone = put(loft([(0, [(0, 23), (-19.8, 0), (0, -23), (19.8, 0)]), (8.4, [(0, 0.7), (-0.7, 0), (0, -0.7), (0.7, 0)])]) | rot(90, 0, 0) | bevel(sharp, 0.35, 2) | move(0, -88.8, 972 - 447.5), "steel_dark", (0.36, 0.38, 0.38), 0.36, 30)
+# round studs with a flat base ring, placed by belt and angle
+_studs = [(1, 2.4, 31), (1, 2.4, 58), (1, 2.4, -23), (1, 2.4, -36), (-1, 5.8, 31), (-1, 5.8, 58), (-1, 5.8, -35), (-1, 5.8, -49), (-1, 5.8, -68), (-1, 5.8, 150), (-1, 5.8, 172), (-1, 5.8, 190), (-1, 5.8, 209), (-1, 5.8, 229), (1, 2.4, 143), (1, 2.4, 222)]
+studs = put(union([sphere(3.5, segs=20, rings=12, at=lie(s, a * pi / 180, g + 0.9, 1)) for (s, g, a) in _studs]), "stud", (0.72, 0.66, 0.61), 0.3, 80)
+# a keeper loop on the low belt; a small steel clasp on two thin straps beside the tabard
+keeper = strap(union([sheet([[lie(1, a * pi / 180, g, h) for a in [a0, a0 + 1.8, a0 + 3.6]] for (g, h) in [(4, -15), (5.4, -14), (7, 0), (8.8, 14), (7.4, 15.4)]], t=2) for a0 in [-48, -43]]))
+hangers = strap(union([sheet([[(x + e, y, 972 - v) for e in [-3.2, 3.2]] for (x, y, v) in q], t=2.2) for q in [[(-48, -79, 466), (-44.6, -81.4, 478), (-42, -82.4, 490), (-40.6, -82.8, 512)], [(-28, -84.4, 464), (-32, -84.4, 478), (-35.4, -84, 490), (-38.6, -83.6, 512)]]]) | bevel(sharp, 0.5, 2) | move(0, -2, 0))
+clasp = put(union([extrude2d([(-7, -11), (7, -11), (7, 3), (0, 13), (-7, 3)], 0, 4.6), extrude2d([(-8, -11.6), (8, -11.6), (8, -7.6), (-8, -7.6)], 0, 6.2), extrude2d([(-8, -3), (8, -3), (8, 1), (-8, 1)], 0, 6.2), loft([(4, [(-4.6, 2), (4.6, 2), (0, 10)]), (6.6, [(-0.6, 4.4), (0.6, 4.4), (0, 5.6)])])]) | bevel(sharp, 0.4, 2) | rot(90, 0, 0) | move(-39.6, -84, 972 - 512), "steel_light", (0.70, 0.71, 0.71), 0.3, 45)

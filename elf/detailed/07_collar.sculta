@@ -1,0 +1,26 @@
+# Elf warrior, detailed - 07 collar: stand-up collar open at the throat with a pale rim, leather yoke, halter straps with keeper loops, diamond brooch
+units("cm")
+def put(m, n, c, r, s) = m | mat(n, color=c, roughness=r) | smooth(s) | scale(0.196, 0.196, 0.196)
+def strap(m) = put(m | bevel(sharp, 0.6, 2), "strap_leather", (0.45, 0.335, 0.295), 0.48, 50)
+def pale(m) = put(m, "pale_trim", (0.56, 0.55, 0.52), 0.5, 60)
+# Collar = open ring from one side of the throat round the neck to the other. Point = x, y, v; mirrored half first
+def collar_row(q) = [[(x, y, 972 - v) for (x, y, v) in [(0 - ax, ay, av), (0 - bx, by, bv), (0 - cx, cy, cv), (0 - dx, dy, dv), (0 - ex, ey, ev), (0, fy, fv), (ex, ey, ev), (dx, dy, dv), (cx, cy, cv), (bx, by, bv), (ax, ay, av)]] for (ax, ay, av, bx, by, bv, cx, cy, cv, dx, dy, dv, ex, ey, ev, fy, fv) in q]
+collar = put(sheet(collar_row([(1.6, -26.6, 228, 16, -25.4, 222, 33, -14, 214, 37, 6, 211, 26, 27, 210, 33, 210), (4.5, -22.8, 211, 16, -20.6, 209, 25.4, -11.6, 206, 27.6, 4, 203, 19.4, 20, 201, 25, 200), (12, -22.4, 194.5, 17.6, -19.6, 192, 24.4, -11.6, 189, 25.8, 3, 187, 18.6, 17.6, 185, 22.6, 184)]), t=2.2) | subsurf(2), "collar", (0.27, 0.285, 0.275), 0.42, 80)
+# rim: a flat raised band with rounded edges that runs up both sides of the opening and round the top
+collar_rim = pale(sheet(collar_row([(11.6, -24, 199.6, 18, -21.2, 197.4, 25.4, -12.4, 194.4, 26.8, 3, 192.2, 19.2, 18.8, 190, 24, 189), (12, -24, 191.4, 18, -20.8, 189.4, 25.2, -12.2, 186.6, 26.6, 3, 184.6, 19.2, 18.4, 182.6, 23.6, 181.6)]), t=3) | subsurf(2))
+collar_edges = pale(union([sheet([[(s * (x + e), y + 0.26 * e, 972 - v - 0.6 * e) for e in [-1.8, 4]] for (x, y, v) in [(1.8, -28.6, 231), (2.8, -26.6, 222), (5, -24.6, 211), (8.8, -24.2, 202), (12.8, -24.2, 191)]], t=2.8) | bevel(sharp, 0.7, 2) for s in [1, -1]]))
+# leather yoke that lies on the shoulders, with a turned edge along the outside
+yoke = put(sheet(collar_row([(4, -40.5, 251, 25, -39, 243, 47, -21, 231, 57, 10, 223, 40, 42, 231, 46, 238), (3.4, -37.4, 240, 22, -35.4, 234, 39, -17.6, 224.4, 46, 9, 218.6, 32.4, 35, 222.6, 40, 226.4), (3, -34, 231, 19, -31, 226, 33, -14.6, 218, 37, 8, 214, 27, 30, 214, 36, 214)]), t=2.2) | subsurf(2), "strap_leather", (0.45, 0.335, 0.295), 0.48, 80)
+yoke_edge = put(sheet(collar_row([(4, -42.4, 252.4, 25.6, -41, 244.4, 48.4, -22, 232.6, 58.4, 10, 224.6, 41, 43.6, 232.6, 47.6, 239.6), (4, -41.4, 247.4, 24.6, -39.6, 240, 45.4, -20.6, 228.6, 54.6, 10, 220.8, 38.4, 41, 228.4, 45, 235)]), t=2.4) | subsurf(2), "corset", (0.31, 0.23, 0.21), 0.36, 80)
+# halter straps from the brooch round the outside of the breastplate, each with a second narrow strap on top and a keeper loop
+def band(q) = sheet([[(x, y, 972 - v) for (x, y, v) in [(ax, ay, av), (bx, by, bv)]] for (ax, ay, av, bx, by, bv) in q], t=2.4)
+halter = strap(union([band([(s * 3, -43, 238, s * 3, -45, 250), (s * 14, -43.4, 241, s * 12, -47.4, 252), (s * 24, -42.4, 245, s * 20, -48.6, 255), (s * 34, -41, 250.6, s * 29.4, -49, 259), (s * 42.6, -38.4, 257, s * 37.4, -48.6, 264.4), (s * 50.4, -34, 266, s * 44.6, -47, 271.6), (s * 56.6, -28, 277, s * 50.6, -44, 281), (s * 61, -20.4, 289, s * 55, -38.6, 291), (s * 63.4, -12, 301, s * 57.6, -32, 301)]) for s in [1, -1]]))
+keepers = put(union([band([(s * 23.6, -44.4, 243.8, s * 18.8, -50.2, 256), (s * 29.4, -43.8, 246.8, s * 24.4, -50.6, 258.6)]) | bevel(sharp, 0.6, 2) for s in [1, -1]]), "corset", (0.31, 0.23, 0.21), 0.4, 50)
+# leather that covers her right shoulder between the yoke and the pauldron, with folds
+shoulder_cape = put(sheet([[(x, y * (1 + n * 0.02), 972 - v + n) for (x, y, v, n) in [(ax, ay, av, 0), (bx, by, bv, 0.4 + g), (cx, cy, cv, 1), (dx, dy, dv, 1), (ex, ey, ev, 0.4 + g), (fx, fy, fv, 0)]] for (ax, ay, av, bx, by, bv, cx, cy, cv, dx, dy, dv, ex, ey, ev, fx, fy, fv, g) in [
+  (-20, -46, 258, -28, -41, 243, -37, -16, 224, -38, 14, 216, -31, 40, 226, -28, 46, 246, 0), (-34, -48, 266, -39, -40, 247, -44, -16, 226, -46, 14, 218, -42, 41, 229, -40, 47, 252, 1.6), (-46, -44, 276, -50, -36, 253, -54, -14, 228.6, -56, 14, 220.4, -54, 41, 233, -53, 46, 262, -0.8), (-57, -34, 288, -61, -28, 259, -65, -12, 231, -67, 14, 222.4, -66, 40, 237, -66, 44, 272, 1.8), (-66, -22, 298, -72, -22, 266, -77, -9, 236, -79, 14, 228, -78, 38, 243, -76, 44, 284, 0)]], t=1.8) | subsurf(3), "corset", (0.31, 0.23, 0.21), 0.36, 80)
+# ---- brooch: pale frame with bevelled edges, a sunken step and a four-sided stone
+def gem(w, h, d, k) = loft([(0, [(0, h), (0 - w, 0), (0, 0 - h), (w, 0)]), (d * 0.6, [(0, h), (0 - w, 0), (0, 0 - h), (w, 0)]), (d, [(0, h * k), (0 - w * k, 0), (0, 0 - h * k), (w * k, 0)])]) | rot(90, 0, 0)
+brooch_frame = put(gem(18, 16.6, 6, 0.86) | bevel(sharp, 0.5, 2) | rot(-14, 0, 0) | move(0, -42, 972 - 246.5), "steel_light", (0.70, 0.71, 0.71), 0.3, 40)
+brooch_step = put(gem(12.8, 11.8, 1.6, 0.97) | rot(-14, 0, 0) | move(0, -47.4, 972 - 245.2), "seam_shadow", (0.12, 0.09, 0.085), 0.7, 40)
+brooch_stone = put(loft([(0, [(0, 10.8), (-11.8, 0), (0, -10.8), (11.8, 0)]), (5, [(0, 0.5), (-0.5, 0), (0, -0.5), (0.5, 0)])]) | rot(90, 0, 0) | bevel(sharp, 0.25, 2) | rot(-14, 0, 0) | move(0, -48.2, 972 - 245), "steel_dark", (0.36, 0.38, 0.38), 0.4, 30)
