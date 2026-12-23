@@ -1,0 +1,3 @@
+# Harness: rear end in the sleigh's front, front end in Rudolph's rump, cross bars resting between the girths of each pair.
+def across(a) = box(7.5, 2.2, 2.4) | bevel("vertical", 0.7, segs=3) | move(RT, 0.6, 16) | rot(0, 0, a)
+harness = gold(union([bar(0, 14.0, 76.2), across(34.5), across(58.5)]))

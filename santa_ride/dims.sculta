@@ -1,0 +1,38 @@
+# Santa Ride - shared sizes and colours. build.sh puts this in front of every part file. Millimetres, Z up.
+units("mm")
+# Gears: module 2, 84-tooth ring and 28-tooth crank gear, so three turns of the crank make one lap.
+MOD = 2
+ZR = 84
+ZP = 28
+D = MOD * (ZR + ZP) / 2 + 0.3        # crank axis from the middle; 0.3 extra gives printed teeth room (about 0.4 play)
+RT = 75                              # radius of the ride, and of the slot
+# Heights
+Z_FLOOR = 2.4
+Z_GEAR = 3.4                         # the gears ride on thin ribs, 1 mm above the floor
+H_GEAR = 7
+Z_DECK = 11.2                        # 0.8 above the gears
+Z_TOP = 14.4                         # walking surface
+Z_RIDE = 15.0                        # underside of the sleigh and the clouds
+RM = 7.6                             # slot width
+# Outline: a big and a small circle joined by straight sides. a = radius round the middle, the crank end is 56.2 smaller.
+def hull(a) = [(a * cos(t), a * sin(t)) for t in [acos(56.2 / D) + (2 * pi - 2 * acos(56.2 / D)) * i / 144 for i in range(145)]] + [(D + (a - 56.2) * cos(t), (a - 56.2) * sin(t)) for t in [0 - acos(56.2 / D) + 2 * acos(56.2 / D) * i / 40 for i in range(41)]]
+def circ(r, n=144) = [(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n)) for i in range(n)]
+def disc(r, z0, z1, n=144) = extrude2d(circ(r, n), z0, z1)
+def band(r0, r1, z0, z1) = extrude2d(circ(r1), z0, z1, holes=[circ(r0)])
+# Harness: a bar along the ride (75 mm radius) that links sleigh and reindeer; g = extra room, a0..a1 = degrees
+def bar(g, a0, a1) = extrude2d([((RT + 1.2 + g) * cos((a0 + (a1 - a0) * i / 40) * pi / 180), (RT + 1.2 + g) * sin((a0 + (a1 - a0) * i / 40) * pi / 180)) for i in range(41)] + [((RT - 1.2 - g) * cos((a1 - (a1 - a0) * i / 40) * pi / 180), (RT - 1.2 - g) * sin((a1 - (a1 - a0) * i / 40) * pi / 180)) for i in range(41)], 14.8 - g, 17.2 + g)
+# the same bar seen from a piece that sits at angle 'at' on the ride
+def bar_in(m, at) = m | rot(0, 0, -90 - at) | move(0, RT, 0)
+# Colours
+def red(m) = m | mat("red", color=(0.62, 0.02, 0.03), roughness=0.5)
+def white(m) = m | mat("white", color=(0.90, 0.90, 0.88), roughness=0.6)
+def green(m) = m | mat("green", color=(0.02, 0.30, 0.12), roughness=0.5)
+def brown(m) = m | mat("brown", color=(0.29, 0.135, 0.06), roughness=0.6)
+def gold(m) = m | mat("gold", color=(0.80, 0.45, 0.05), roughness=0.4)
+def black(m) = m | mat("black", color=(0.02, 0.02, 0.022), roughness=0.5)
+def skin(m) = m | mat("skin", color=(0.78, 0.47, 0.28), roughness=0.6)
+def ice(m) = m | mat("ice", color=(0.35, 0.62, 0.85), roughness=0.4)
+# The scene in the middle is drawn with its front towards -Y, then turned by F, so the crank ends up front right.
+F = 40
+def scene(m, x, y, z=0) = m | move(x, y, z) | rot(0, 0, F)
+def mound(r, h) = sphere(1, segs=40) | scale(r, r, h)

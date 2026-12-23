@@ -1,0 +1,2 @@
+# Trunks (print four), candy cane (print two, lying flat), snowman.
+trunk = brown(extrude2d(circ(3, 40), 0, 12.4) | bevel("sharp", 0.3))

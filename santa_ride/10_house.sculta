@@ -1,0 +1,23 @@
+# House walls, z = 0 at the bottom. Hollow and open underneath, so a battery tea light (up to 37 mm) fits inside and shines through the windows.
+PITCH = 1.15
+def gable(hw, zb, ze) = [(0 - hw, zb), (hw, zb), (hw, ze), (0, ze + hw * PITCH), (0 - hw, ze)]
+_main = extrude2d(gable(21, 0, 22), -28, 28) | rot(90, 0, 90)
+_wing = extrude2d(gable(11, 0, 22), 0, 25) | rot(90, 0, 0)
+_in = union([box(52.4, 38.4, 140), box(18.4, 24, 140) | move(0, -11.2, 0)])
+# windows: x, z of the middle, width, height, turn (0 front, 90 right, 180 back, 270 left), distance of that wall
+_win = [(-19.5, 11.5, 9, 10, 0, 21), (19.5, 11.5, 9, 10, 0, 21), (-14, 11.5, 11, 10, 180, 21), (14, 11.5, 11, 10, 180, 21), (0, 12, 14, 12, 90, 28), (0, 12, 14, 12, 270, 28)]
+def wp(m, x, z, a, d) = m | move(x, 0 - d, z) | rot(0, 0, a)
+_cuts = [wp(box(w + 1, 8, h + 1), x, z, a, d) for (x, z, w, h, a, d) in _win] + [wp(cyl(4.2, 8, segs=40, axis="y"), 0, 32.5, a, 28) for a in [90, 270]] + [cyl(3.0, 8, segs=36, axis="y") | move(0, -25, 25.5)]
+house_walls = red(union([_main, _wing]) | cut(_in) | cut(_cuts))
+# white frames with cross bars, corner posts and a door frame
+def frame(w, h) = box(w + 3, 2.1, h + 3) | cut([box((w - 1.3) / 2, 9, (h - 1.3) / 2) | move(i * (w + 1.3) / 4, 0, j * (h + 1.3) / 4) for (i, j) in [(1, 1), (1, -1), (-1, 1), (-1, -1)]])
+_fr = [wp(frame(w, h), x, z, a, d - 0.15) for (x, z, w, h, a, d) in _win]
+def rose(r) = union([torus(r, 0.95, segs=40, rings=12) | rot(90, 0, 0) | scale(1, 1.3, 1), box(2 * r, 1.5, 1.2), box(1.2, 1.5, 2 * r)])
+_ro = [wp(rose(4.4), 0, 32.5, a, 27.9) for a in [90, 270]] + [rose(3.2) | move(0, -24.9, 25.5)]
+_co = [box(2.6, 2.6, 21.2) | move(x, y, 10.6) for (x, y) in [(-27.6, -20.6), (27.6, -20.6), (-27.6, 20.6), (27.6, 20.6), (-10.6, -24.6), (10.6, -24.6)]]
+_dfr = extrude2d([(-5.4, 0), (5.4, 0), (5.4, 11)] + [(5.4 * cos(pi * i / 12), 11 + 5.4 * sin(pi * i / 12)) for i in range(1, 12)] + [(-5.4, 11)], 0, 2.0) | rot(90, 0, 0) | move(0, -24.0, 0)
+house_trim = white(union(_fr + _ro + _co + [_dfr]) | cut(_in | scale(0.985, 0.985, 1)))
+house_door = brown(extrude2d([(-4.2, 0), (4.2, 0), (4.2, 11)] + [(4.2 * cos(pi * i / 12), 11 + 4.2 * sin(pi * i / 12)) for i in range(1, 12)] + [(-4.2, 11)], 0.5, 2.7) | rot(90, 0, 0) | move(0, -24.0, 0))
+house_knob = white(sphere(0.8, segs=16) | move(2.6, -26.9, 6.2))
+house_wreath = green(torus(2.3, 0.85, segs=32, rings=12) | rot(90, 0, 0) | move(0, -26.8, 10.8))
+house_bow = red(union([sphere(0.95, segs=16) | move(0, -27.3, 8.6), sphere(1, segs=16) | scale(1.2, 0.7, 0.8) | move(-1.3, -27.2, 8.7), sphere(1, segs=16) | scale(1.2, 0.7, 0.8) | move(1.3, -27.2, 8.7)]))

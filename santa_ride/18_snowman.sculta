@@ -1,0 +1,6 @@
+# Snowman, z = 0 at the bottom, stands in a round pocket.
+def ell(x, y, z, a, b, c) = sphere(1, segs=36) | scale(a, b, c) | move(x, y, z)
+snowman = white(union([ell(0, 0, 6.2, 7.9, 7.9, 7.6), ell(0, 0, 15.8, 5.6, 5.6, 5.4), ell(0, 0, 23.0, 4.3, 4.3, 4.2)]) | intersect(box(40, 40, 60) | move(0, 0, 30)) | cut(band(7.0, 12, -1, 0.9)))
+snowman_hat = black(union([extrude2d(circ(5.0, 40), 25.6, 26.8), extrude2d(circ(3.3, 40), 26.2, 31.6), ell(1.5, -3.8, 24.0, 0.65, 0.5, 0.7), ell(-1.5, -3.8, 24.0, 0.65, 0.5, 0.7), ell(0, -5.5, 16.9, 0.75, 0.5, 0.75), ell(0, -5.3, 14.0, 0.75, 0.6, 0.75)]))
+snowman_scarf = red(union([torus(4.1, 1.25, segs=40, rings=14) | scale(1, 1, 0.9) | move(0, 0, 19.7), box(2.4, 1.6, 7) | rot(-8, 8, 0) | move(2.7, -5.0, 16.6), extrude2d(circ(3.55, 40), 27.0, 28.4)]))
+snowman_nose = skin(cone(0.95, 0.35, 3.6, segs=20) | rot(80, 0, 0) | move(0, -5.4, 22.6))

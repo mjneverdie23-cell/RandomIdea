@@ -1,0 +1,5 @@
+# Ring gear: carries the ride. Shouldered pins come up through the slot; pairs of pins stop each piece from twisting.
+# Angles of the pieces round the ride: sleigh 0, first pair 34.5, second pair 58.5, Rudolph 82.
+_pins = [(0, 8), (34.5, 6), (58.5, 6), (82, 6)]
+def pin(a) = union([extrude2d(circ(3, 40), 9, Z_RIDE), extrude2d(circ(2.2, 40), 14, 19.2), cone(2.2, 1.6, 0.8, segs=40, z0=19.15)]) | move(RT, 0, 0) | rot(0, 0, a)
+ring_gear = gold(union([gear(ZR, m=MOD, h=H_GEAR, bore=58) | move(0, 0, Z_GEAR + H_GEAR / 2)] + [pin(a - d) for (a, d) in _pins] + [pin(a + d) for (a, d) in _pins]))

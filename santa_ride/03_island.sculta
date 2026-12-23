@@ -1,0 +1,17 @@
+# Middle: stands on the hub. Mounds with holes hold the trees and candy canes, shallow pockets hold the presents and snowman.
+_plate = disc(RT - RM / 2, Z_DECK, Z_TOP)
+_keys = union([box(8, 4.4, 10) | move(55.8, 0, 9) | rot(0, 0, a) for a in [90, 200, 320]])
+_groove = band(54.85, 56.75, 9, 13.2) | cut(_keys)
+# x, y, mound radius, height, hole radius
+_trees = [(-8, 47, 10, 2.6), (46, 9, 10, 2.6), (-47, 6, 10, 2.6), (33, 38, 8, 2.6)]
+_canes = [(-11, -33), (11, -33)]
+_gifts = [(28, -29, 10, 15), (39, -24, 8, -20), (33, -40, 8, 40), (-31, 39, 10, 25), (-42, 30, 8, -10), (-19, -47, 8, 30)]
+_mounds = [scene(mound(r, h), x, y, Z_TOP - 0.1) for (x, y, r, h) in _trees] + [scene(mound(5.5, 2.4), x, y, Z_TOP - 0.1) for (x, y) in _canes]
+_drift = [scene(mound(r, h), x, y, Z_TOP - 0.1) for (x, y, r, h) in [(20, -51, 6, 1.0), (27, -52, 4, 0.7), (51, -14, 5, 1.0), (56, -7, 3, 0.6), (50.5, 24.5, 5, 0.9), (46.4, 32, 4, 0.7), (14, 54, 5.5, 1.0), (22, 53, 3.4, 0.7), (-24, 51, 4, 0.8), (-51.5, 20.5, 4.4, 0.9), (-56, -9, 5, 1.0), (-51, -17, 4, 0.7), (-16, -57, 3.4, 0.6), (45, -33, 4.4, 0.8), (-6, 58, 3, 0.6)]]
+# stepping stones up to the door
+_steps = [scene(mound(r, 0.7), x, y, Z_TOP) for (x, y, r) in [(0, -28.5, 3.6), (1.6, -36, 3.9), (-1.2, -43.6, 4.1), (1.4, -50.8, 4.1), (-0.6, -57.6, 3.6)]]
+_locator = scene(box(51.8, 37.8, 2.6) | bevel("vertical", 1.5) | bevel("top_rim", 0.5), 0, 4, Z_TOP + 0.3)
+_holes = [scene(extrude2d(circ(3.15, 40), 12.4, 20), x, y) for (x, y, r, h) in _trees] + [scene(box(3.6, 3.6, 8), x, y, 12.4 + 4) for (x, y) in _canes] + [scene(box(s + 0.4, s + 0.4, 6) | rot(0, 0, a), x, y, 13.6 + 3) for (x, y, s, a) in _gifts] + [scene(extrude2d(circ(7.25, 48), 13.6, 20), -29, -34)]
+island_snow = white(union([_plate] + _mounds + _drift + [_locator]) | cut(_groove) | cut(band(65.5, 68.5, 13.4, 20)) | cut(_holes) | cut([scene(mound(r + 0.5, 1.0), x, y, Z_TOP) for (x, y, r) in [(0, -28.5, 3.6), (1.6, -36, 3.9), (-1.2, -43.6, 4.1), (1.4, -50.8, 4.1), (-0.6, -57.6, 3.6)]]))
+island_steps = brown(union(_steps) | intersect(disc(80, 13.0, 30)) | add([scene(extrude2d(circ(r - 1, 24), 12.8, 14.2), x, y) for (x, y, r) in [(0, -28.5, 3.6), (1.6, -36, 3.9), (-1.2, -43.6, 4.1), (1.4, -50.8, 4.1), (-0.6, -57.6, 3.6)]]))
+island_track = ice(band(65, 69, 12.6, 13.8))

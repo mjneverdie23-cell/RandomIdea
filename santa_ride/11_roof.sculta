@@ -1,0 +1,13 @@
+# Roof: lifts off, held in place by the gables. The slopes are steep enough to print upright without supports.
+PITCH = 1.15
+def zi(d, hw) = 22.25 + (hw - d) * PITCH
+def vee(hw, e, t) = [(0 - e, zi(e, hw)), (0, zi(0, hw)), (e, zi(e, hw)), (e, zi(e, hw) + t), (0, zi(0, hw) + t + 0.6), (0 - e, zi(e, hw) + t)]
+def tent(hw, lift) = [(-60, -40), (60, -40), (60, zi(60, hw) + lift), (0, zi(0, hw) + lift), (-60, zi(60, hw) + lift)]
+_main = extrude2d(vee(21, 24.4, 4), -30.6, 30.6) | rot(90, 0, 90)
+_wing = extrude2d(vee(11, 14.4, 4), 4, 28) | rot(90, 0, 0)
+# soft snow: puffs along the eaves, the ends and the ridge
+_puff = [sphere(2.1 + 1.3 * rand(k), segs=20) | move(-29.4 + 3.46 * (k % 18), 23.3 * (2 * (k // 18) - 1), 20.9 + 1.1 * rand(k + 30)) for k in range(36)] + [sphere(2.1 + 1.1 * rand(k + 60), segs=20) | move(29.8 * (2 * (k // 18) - 1), -22.6 + 2.66 * (k % 18), 23.4 + (22 - abs(-22.6 + 2.66 * (k % 18))) * PITCH) for k in range(36)] + [sphere(2.0 + 1.0 * rand(k + 100), segs=20) | move(-13 + 2.17 * k, -27.2, 23.0 + (13 - abs(-13 + 2.17 * k)) * PITCH) for k in range(13)] + [sphere(2.2 + 1.3 * rand(k + 120), segs=20) | move(-28 + 3.5 * k, 0.8 * rand(k + 9) - 0.4, 49.4) for k in range(17)]
+_soft = union([_main, _wing] + _puff) | remesh(0.75) | subsurf(1) | decimate(ratio=0.22)
+_room = union([extrude2d(tent(21, 0), -70, 70) | rot(90, 0, 90), extrude2d(tent(11, 0), 7, 70) | rot(90, 0, 0)])
+# the tent shapes also trim everything below the eaves flat, so the roof stands on the print bed
+roof_snow = white(_soft | cut(_room) | cut(box(200, 200, 40) | move(0, 0, 18.4 - 20)) | cut(box(5.4, 5.4, 40) | move(18, -9, 40)))
