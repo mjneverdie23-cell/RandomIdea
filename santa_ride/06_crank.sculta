@@ -1,8 +1,8 @@
 # Crank: a peppermint sweet with a round knob.
-_disc = extrude2d(circ(19, 96), Z_RIDE, 21.4) | bevel("top_rim", 1.6, segs=3)
-_hole = box(8.3, 8.3, 11.3) | move(0, 0, 14.95)
+_disc = extrude2d(circ(21, 96), Z_RIDE, 21.4) | bevel("top_rim", 1.6, segs=3)
+_hole = box(10.1, 10.1, 11.3) | bevel("vertical", 1.1) | move(0, 0, 14.95)
 # swirl: six curved wedges, 0.5 mm proud
-_w = [extrude2d([(r * cos(0.035 * r + s), r * sin(0.035 * r + s)) for (r, s) in [(4, 0), (6, 0), (8, 0), (10, 0), (12, 0), (14, 0), (16, 0), (17.4, 0)]] + [(r * cos(0.035 * r + s), r * sin(0.035 * r + s)) for (r, s) in [(17.4, 0.52), (16, 0.52), (14, 0.52), (12, 0.52), (10, 0.52), (8, 0.52), (6, 0.52), (4, 0.52)]], 20.9, 21.9) | rot(0, 0, 60 * k) for k in range(6)]
+_w = [extrude2d([(r * cos(0.035 * r + s), r * sin(0.035 * r + s)) for (r, s) in [(4, 0), (6, 0), (8, 0), (10, 0), (12, 0), (14, 0), (16, 0), (18, 0), (19.4, 0)]] + [(r * cos(0.035 * r + s), r * sin(0.035 * r + s)) for (r, s) in [(19.4, 0.52), (18, 0.52), (16, 0.52), (14, 0.52), (12, 0.52), (10, 0.52), (8, 0.52), (6, 0.52), (4, 0.52)]], 20.9, 21.9) | rot(0, 0, 60 * k) for k in range(6)]
 crank_disc = white(_disc | cut(_hole))
 crank_swirl = red(union(_w))
-crank_knob = red(revolve([(0, 20), (5.2, 20), (4.4, 24), (4.0, 30), (5.0, 33.5), (5.6, 36.5), (5.0, 39), (3.2, 40.4), (0, 40.8)], segs=48) | move(13, 0, 0))
+crank_knob = red(revolve([(0, 20), (5.0, 20), (4.3, 22.6), (4.2, 25), (5.0, 27.5), (5.4, 29.5), (4.9, 31.6), (3.2, 32.8), (0, 33.2)], segs=48) | move(15.5, 0, 0))

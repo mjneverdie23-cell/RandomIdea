@@ -1,5 +1,7 @@
-# Crank gear: turns on the pin in the base, its shaft turns in the hole in the deck, and the crank pushes onto the square end.
-_g = gear(ZP, m=MOD, h=H_GEAR) | move(0, 0, Z_GEAR + H_GEAR / 2)
+# Crank gear: turns on the long axle in the base, its shaft passes freely through the deck, and the crank pushes onto the square end.
+# It is a little thinner than the ring gear, so its rim never rubs on the floor or the deck.
+_g = gear(ZP, m=MOD, h=6.4) | move(0, 0, 3.7 + 3.2)
 _shaft = extrude2d(circ(7, 64), 9, Z_RIDE)
-_square = box(8, 8, 7) | bevel("vertical", 0.8) | move(0, 0, 13.2 + 3.5)
-crank_gear = gold(union([_g, _shaft, _square]) | cut(extrude2d(circ(4.1, 48), 0, 9.0)))
+_square = box(9.8, 9.8, 7) | bevel("vertical", 1.2) | move(0, 0, 13.2 + 3.5)
+_bore = revolve([(0, 0), (4.1, 0), (4.1, 9.3), (3.2, 10.3), (3.2, 30), (0, 30)], segs=48)
+crank_gear = gold(union([_g, _shaft, _square]) | cut(_bore))

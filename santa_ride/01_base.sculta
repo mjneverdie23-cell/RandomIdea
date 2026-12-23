@@ -5,5 +5,6 @@ _lip = extrude2d(hull(90.6), 10, 12.8, holes=[hull(89.0)])
 _hub = union([band(54, 57.6, 1.5, Z_DECK), band(55, 56.6, 10, 12.8) | cut([box(8, 5, 10) | move(55.8, 0, 16.2) | rot(0, 0, a) for a in [90, 200, 320]])])
 _ribs = union([band(63, 65, 1.5, Z_GEAR), band(76, 78, 1.5, Z_GEAR)])
 _posts = union([cyl(5, 9.7, segs=40) | move(32 * cos(a), 32 * sin(a), 1.5 + 4.85) for a in [0.5, 2.6, 4.7]])
-_pin = union([disc(7, 1.5, Z_GEAR, 48), extrude2d(circ(3.8, 48), 1.5, 7.6), cone(3.8, 3.0, 0.8, segs=48, z0=7.55)]) | move(D, 0, 0)
+# Long axle that reaches right up into the crank: pushing the knob sideways must not tip the gear, or it would jam.
+_pin = union([disc(7, 1.5, 3.7, 48), revolve([(0, 1.5), (3.85, 1.5), (3.85, 9.0), (3.0, 9.9), (3.0, 18.8), (2.4, 19.4), (0, 19.4)], segs=48)]) | move(D, 0, 0)
 base = white(union([_tray, _lip, _hub, _ribs, _posts, _pin]))

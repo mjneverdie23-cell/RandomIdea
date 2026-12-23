@@ -29,7 +29,7 @@ Print plates 1 and 4 first and try the gears before printing the rest.
 ## Putting it together
 
 1. Lay the ring gear in the base, over the round wall in the middle, pins up.
-2. Put the crank gear on the small pin at the narrow end so that the teeth meet. Turn it: it should run freely.
+2. Slide the crank gear over the tall axle at the narrow end so that the teeth meet. Turn it: it should run freely.
 3. Press the outer deck on. The crank shaft comes up through its hole.
 4. Press the middle deck on. It has three keys and fits only one way round.
 5. Push the crank onto the square shaft.
@@ -50,5 +50,18 @@ Not for children under three: small parts.
 |---|---|
 | Gears | module 2, 84 and 28 teeth, 20 degree involute, 7 mm thick |
 | Play between teeth | about 0.46 mm |
-| Play of turning parts | 0.3 to 0.8 mm |
+| Play of turning parts | 0.2 to 0.8 mm |
 | Push fits | 0.15 mm per side |
+
+## Physics simulation
+
+`simulation/santa_ride_sim.py` runs the toy in MuJoCo: a finger pushes the knob, and only contact between the parts moves the rest. The sleigh and reindeer sit loose on their pins, without glue. At 1.5 crank turns a second:
+
+| Friction between plastic parts | Push on the knob | Result |
+|---|---|---|
+| 0.2 (greased) | 0.4 N | runs |
+| 0.35 (normal PLA) | 0.8 N | runs |
+| 0.5 (rough) | 1.5 N | runs |
+| 0.7 (very rough) | 2.9 N | runs |
+
+The first design, with a short axle and a tall knob, jammed at 0.5. That is why the axle now reaches up into the crank. The simulation assumes perfectly sized rigid parts, so it does not replace a test print.
