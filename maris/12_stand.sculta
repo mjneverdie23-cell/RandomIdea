@@ -1,0 +1,7 @@
+# Stand: round piece of jetty with planks and rope. Pins fit any of the holes and the holes under the boots.
+_disc = cyl(46, 6, segs=96) | move(0, 0, -3)
+_gaps = [box(100, 0.9, 1.6) | move(0, y, -0.6) for y in [-38.5, -27.5, -16.5, -5.5, 5.5, 16.5, 27.5, 38.5]]
+_holes = [cyl(2.1, 4.6, segs=28) | move(9 * (i % 9) - 36, 11 * (i // 9) - 22, -2.2) for i in range(45)]
+planks = wood(_disc | cut(_gaps) | cut(_holes))
+rope2 = coral(tor(46, 1.7) | move(0, 0, -3))
+pin = navy(cyl(1.95, 8.2, segs=32) | move(60, 0, 0))

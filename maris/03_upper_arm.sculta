@@ -1,0 +1,9 @@
+# Left upper arm, drawn around the shoulder: square hole towards the body, elbow socket at z = -14. The right one is its mirror image.
+_arm = limb([(5.6, 2.6), (4.6, 4.6), (1.5, 6.0), (-3, 6.0), (-8, 5.6), (-12, 5.8), (-15.4, 5.4), (-17.2, 4.4)])
+_cuts = [hole(SM, 5.4) | rot(0, 90, 0) | move(-6.2, 0, 0), socket(BM, SM) | move(0, 0, -14)]
+sleeve = navy(_arm | cut(_cuts))
+band = coral(tor(5.75, 0.75, 1, 1, 1.5) | move(0, 0, -7.4) | cut(_cuts))
+# shoulder armour: three rows of overlapping scales on a dome
+def scale1(e, f, w, h, R) = ell(0, 0, 0, 1.0, w, h) | rot(0, 0 - e - 13, 0) | move(R * cos(e * pi / 180), 0, R * sin(e * pi / 180)) | rot(0, 0, f)
+_dome = ell(0, 0, 0, 7.0, 7.0, 6.8) | cut(box(30, 30, 20) | move(0, 0, -11.2)) | cut(box(10, 30, 30) | move(-9.6, 0, 0))
+pauldron = silver(union([_dome, ell(0.2, 0, 7.0, 2.6, 2.6, 1.0)] + [scale1(-4, f, 2.2, 3.0, 7.2) for f in [-105 + 30 * i for i in range(8)]] + [scale1(24, f, 2.1, 2.8, 7.2) for f in [-90 + 30 * i for i in range(7)]] + [scale1(50, f, 1.8, 2.6, 7.1) for f in [-100 + 40 * i for i in range(6)]]) | cut(_cuts) | cut(box(10, 30, 30) | move(-10.6, 0, 0)))

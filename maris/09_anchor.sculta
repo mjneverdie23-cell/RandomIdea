@@ -1,0 +1,16 @@
+# Anchor, standing on its crown (z = 0), flat in front view, 6 mm shaft. The top (stock and ring) comes off so the hand can slide on.
+def bar(pts, z0, z1, d) = extrude2d(pts, 0 - d / 2, d / 2) | rot(90, 0, 0)
+_arc = [(23 * cos(t * pi / 180), 26 + 25 * sin(t * pi / 180)) for t in [208 + 8 * i for i in range(17)]]
+_arc2 = [(18.5 * cos(t * pi / 180), 27.6 + 19 * sin(t * pi / 180)) for t in [334 - 8 * i for i in range(17)]]
+_arms = extrude2d(_arc + _arc2, -3.2, 3.2) | rot(90, 0, 0) | bevel("sharp", 0.7)
+_fluke = extrude2d([(24.6, 13.2), (27.4, 20.4), (26.2, 30.2), (20.6, 25.4), (13.2, 23.4), (17.4, 17.6)], -3.6, 3.6) | rot(90, 0, 0) | bevel("sharp", 1.0)
+_foot = extrude2d([(-8, 0), (8, 0), (6.4, 7), (0, 11), (-6.4, 7)], -4.2, 4.2) | rot(90, 0, 0) | bevel("sharp", 0.9)
+_shaft = cyl(3.0, 58, segs=48) | move(0, 0, 35)
+anchor = silver(union([_arms, both(_fluke), _foot, _shaft, box(SM, SM, 5) | move(0, 0, 66.3)]))
+# rope wound round the lower shaft
+rope = coral(union([tor(3.35, 1.1) | rot(9, 0, 0) | move(0, 0, 13.5 + 1.75 * i) for i in range(8)] + [tor(3.7, 1.4) | move(0, 0, z) for z in [12.2, 27.2]]) | cut(cyl(2.6, 60, segs=32) | move(0, 0, 30)))
+gem = blue(both(sphere(2.5, segs=28) | scale(1, 1.75, 1) | move(0, 0, 5.2)))
+_h = hole(SM, 5.1) | move(0, 0, 64)
+_ring = tor(5.2, 1.5) | rot(90, 0, 0) | move(0, 0, 79)
+_stock = revolve([(0, -15), (2.3, -14.6), (2.6, -13), (2.2, -11), (3.0, 0), (2.2, 11), (2.6, 13), (2.3, 14.6), (0, 15)], segs=32) | rot(0, 90, 0) | move(0, 0, 70)
+stock = silver(union([_stock, both(sphere(3.1, segs=28) | move(15, 0, 70)), revolve([(0, 64), (4.3, 64), (4.6, 65), (4.6, 71), (3, 75), (0, 75.4)], segs=40), _ring]) | cut(_h) | cut(box(40, 40, 10) | move(0, 0, 59)))
