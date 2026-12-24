@@ -1,5 +1,0 @@
-# Half cape, in standing position behind the back, hung from one square peg. Six soft folds.
-def cp(u, v, g) = ((-8 + 22 * u) * (1 + 0.62 * v) + 1.5 * v, 11.6 + 11.8 * v + g + (0.25 + 1.75 * v) * cos(u * 6 * 2 * pi / 1.55 + 0.6) - 3.2 * (2 * u - 1) * (2 * u - 1) * (1 - 0.8 * v), 69 - v * (41 + 11 * u - 2.4 * cos(u * 6 * 2 * pi / 1.55 + 0.6)))
-def cloth(v0, v1, nv, g, t) = sheet([[((-8 + 22 * u) * (1 + 0.62 * v) + 1.5 * v, 11.6 + 11.8 * v + g + (0.25 + 1.75 * v) * cos(u * 24 + 0.6) - 3.2 * (2 * u - 1) * (2 * u - 1) * (1 - 0.8 * v), 69 - v * (41 + 11 * u)) for u in [i / 60 for i in range(61)]] for v in [v0 + (v1 - v0) * j / nv for j in range(nv + 1)]], t=t)
-cape = coral(union([cloth(0, 1, 30, 0, 1.9), box(SS, 7, SS) | move(4, 8.6, 63), box(7, 4, 7) | bevel("all", 1) | move(4, 10.4, 63)]))
-hem = silver(union([cloth(0.945, 1.012, 3, 0, 2.9), cloth(-0.012, 0.055, 3, 0, 2.9)]))

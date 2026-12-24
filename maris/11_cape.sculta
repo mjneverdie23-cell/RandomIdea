@@ -1,0 +1,7 @@
+# Cape in standing position; two square pegs go into the back of the torso.
+_pegs = both(box(SS, 7.4, SS) | move(4.2, 8.6, 62.6))
+cape = navy(load("out/s_cape.stl"))
+pegs = navy(_pegs)
+lining = coral(load("out/s_lining.stl"))
+hem = silver(load("out/s_hem.stl"))
+hem_line = silver(load("out/s_hem2.stl"))

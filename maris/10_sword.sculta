@@ -1,0 +1,7 @@
+# Sword, tip at 0. The pommel comes off, so that the hand can slide on.
+_peg = box(2.3, 2.3, 4) | bevel("vertical", 0.3) | move(0, 0, 61)
+blade = silver(load("out/s_blade.stl"))
+guard = silver(load("out/s_guard.stl") | move(0, 0, 3.5))
+leather = umber(union([load("out/s_swordgrip.stl"), _peg]) | move(0, 0, 3.5))
+wire = silver(load("out/s_wire.stl") | move(0, 0, 3.5))
+pommel = silver(load("out/s_pommel.stl") | cut(hole(2.3, 3.2) | move(0, 0, 59.98)) | move(0, 0, 3.5))

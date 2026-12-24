@@ -8,5 +8,7 @@ def load(n):
 if __name__ == '__main__':
     for n in sys.argv[1:]:
         for name, m, c in load(n):
-            x = mf.Manifold(mf.Mesh(m.vertices.astype(np.float32), m.faces.astype(np.uint32))); ok = x.status() == mf.Error.NoError; d = sorted([round(q.volume(), 2) for q in x.decompose()], reverse=True) if ok else []
+            try: x = mf.Manifold(mf.Mesh(m.vertices.astype(np.float32), m.faces.astype(np.uint32))); ok = x.status() == mf.Error.NoError
+            except Exception as e: print(f'{n}/{name}: NOT CLOSED ({e})'); continue
+            d = sorted([round(q.volume(), 2) for q in x.decompose()], reverse=True) if ok else []
             print(f'{n}/{name:12s} {c:7s} {"closed" if ok else "NOT CLOSED " + str(x.status())}  tris {len(m.faces):6d}  size {np.round(m.extents, 1)}  z {m.bounds[0][2]:.1f}..{m.bounds[1][2]:.1f}  lumps {d[:6]}')

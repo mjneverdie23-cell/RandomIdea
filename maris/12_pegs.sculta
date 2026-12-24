@@ -1,0 +1,7 @@
+# Joint pegs: ball and square shaft, flat on one side for printing lying down.
+def peg(r, s, l) = union([sphere(r, segs=48), box(s, s, l) | bevel("vertical", 0.45) | move(0, 0, 0 - l / 2)]) | cut(box(40, 10, 60) | move(0, 5 + r * 0.88, 0))
+peg_m = navy(peg(BM, SM, 10.6))
+peg_l = white(peg(BL, SL, 12.3) | move(15, 0, 0))
+peg_neck = skin(peg(BL, SL, 10.6) | move(30, 0, 0))
+peg_s = skin(peg(BS, SS, 7.4) | move(45, 0, 0))
+pin = umber(cyl(2.0, 7.4, segs=40) | bevel("all", 0.4) | move(60, 0, 0))

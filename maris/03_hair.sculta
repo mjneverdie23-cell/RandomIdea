@@ -1,0 +1,3 @@
+# Hair from sculpt/hair.py, split along the parting into two halves: each one is pushed on from its side and has a flat face to print on. Origin = neck ball.
+hair_L = blonde(load("out/s_hair_L.stl") | move(0, -3.2, 11.4))
+hair_R = blonde(load("out/s_hair_R.stl") | move(0, -3.2, 11.4))
