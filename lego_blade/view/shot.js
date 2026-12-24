@@ -1,0 +1,6 @@
+// node shot.js SCENE.json 'OUT.png={json options}' ... : pictures of the brick model (needs three and playwright)
+const http=require('http'),fs=require('fs'),path=require('path');const JS=process.env.THREE_DIR||'.';const {chromium}=require('playwright');const [,,scene,...v]=process.argv;
+(async()=>{const S=http.createServer((q,s)=>{const f=q.url=='/scene.json'?scene:q.url=='/'?path.join(__dirname,'bricks.html'):path.join(JS,q.url);fs.readFile(f,(e,d)=>{s.writeHead(e?404:200,{'content-type':/js$/.test(f)?'text/javascript':/html$/.test(f)?'text/html':'application/json'});s.end(d)})}).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>/error/i.test(m.text())&&console.log(m.text().slice(0,200)));await p.goto(`http://localhost:${S.address().port}/`);await p.waitForFunction('window.ready',null,{timeout:60000});console.log('triangles',await p.evaluate('window.ready'));
+for(const x of v.flatMap(a=>a[0]=='@'?JSON.parse(fs.readFileSync(a.slice(1))):[a])){const i=x.indexOf('='),o=JSON.parse(x.slice(i+1));const d=await p.evaluate(o=>shot(o),o);fs.mkdirSync(path.dirname(x.slice(0,i)),{recursive:true});fs.writeFileSync(x.slice(0,i),Buffer.from(d.split(',')[1],'base64'))}
+await b.close();S.close()})()
