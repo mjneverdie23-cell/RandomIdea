@@ -1,16 +1,12 @@
-# Head. The skin comes from sculpt/face.py; here: neck joint, eye openings with channels for the eye rods, lashes, brows and lips.
-# Origin while building: z = 0 a little above the chin. At the end it moves so that the neck ball is the origin.
-_sock = union([sphere(BL + 0.12, segs=48), cyl(BL * 0.86, 3 * BL, segs=48) | move(0, 0, -1.5 * BL), cone(BL * 1.5, BL * 0.8, BL * 0.7, segs=48) | move(0, 0, -1.45 * BL)] + [box(0.8, 3.2 * BL, 9) | rot(0, 0, a) | move(0, 0, -5.4) for a in [45, 135]])
+# Head. The skin comes from sculpt/face.py; here: eye openings, lashes, brows and lips.
+# Origin while building: z = 0 a little above the chin. At the end it moves so that the base of the neck is the origin.
 def pair(p, y0, y1) = union([front(p, y0, y1), front(p, y0, y1) | mirror(x, union=false)])
 _eyepts = @eye@
-_rod = union([sphere(7.32, segs=96) | move(-1.15, 2.3, 0) | intersect(cyl(4.85, 20, segs=64) | rot(90, 0, 0) | move(0, -4, 0)), cyl(4.85, 40, segs=64) | rot(90, 0, 0) | move(0, 20.5, 0), box(1.2, 40, 1.2) | move(0, 20, 4.85)]) | move(7.9, -11.2, 18)
-_rods = union([_rod, _rod | mirror(x, union=false)])
 _skin = load("out/s_face.stl")
-_cuts = [_sock | move(0, 3.2, -11.4), _rods, box(60, 60, 20) | move(0, 0, -24.6)]
 def out(m) = m | move(0, -3.2, 11.4)
 _near = _skin | move(0, 1.0, 0)
 def drawn(m, d) = _skin | move(0, 0 - d, 0) | intersect(m) | cut(_near)
-face = skin(out(_skin | cut(pair(_eyepts, -11, -30)) | cut(_cuts)))
-lash = umber(out(union([drawn(pair(@lash@, -11, -30), 0.34), drawn(pair(@lashlow@, -11, -30), 0.12)]) | cut(pair(_eyepts, -11, -30)) | cut(_rods)))
+face = skin(out(_skin | cut(pair(_eyepts, -11, -30))))
+lash = umber(out(union([drawn(pair(@lash@, -11, -30), 0.34), drawn(pair(@lashlow@, -11, -30), 0.12)]) | cut(pair(_eyepts, -11, -30))))
 brow = umber(out(load("out/s_brow.stl")))
 lips = rose(out(drawn(front(@lip@, -11, -30), 0.1)))

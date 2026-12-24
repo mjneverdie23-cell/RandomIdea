@@ -1,0 +1,5 @@
+# Sleeves with the elbows bent as in the pose, around the shoulder; band and shell armour. Left side, the right one is mirrored.
+sleeve_L = navy(load("out/s_sleeve_L.stl"))
+sleeve_R = navy(load("out/s_sleeve_R.stl"))
+band = coral(load("out/s_band.stl"))
+pauldron = silver(load("out/s_pauldron.stl"))

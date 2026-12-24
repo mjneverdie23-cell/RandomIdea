@@ -1,13 +1,8 @@
-# Torso in standing position (floor = 0), clothes from sculpt/torso.py. Ball sockets: shoulders (9.6, 0, SHZ), hips (7.6, 0, 42). Square holes: neck and cape.
-_hips = both(socket(BL, SL) | rot(0, -10, 0) | move(7.6, 0, 42))
-_shoulders = both(socket(BM, SM) | rot(0, -90, 0) | rot(-90, 0, 0) | move(9.6, 0, SHZ))
-_neck = union([hole(SL, 7) | move(0, 0.5, NKZ - 11.4), cyl(8.4, 20, segs=72) | move(0, 0.5, NKZ + 5.8)])
-_back = both(hole(SS, 4.6) | rot(90, 0, 0) | move(4.2, 9.2, SHZ - 3.4))
-_top = [_shoulders, _neck, _back]
-shirt = white(load("out/s_shirt.stl") | cut(_top))
-coat = navy(load("out/s_coat.stl") | cut(_top))
-trim = silver(load("out/s_trim.stl") | cut([_shoulders, _back]))
-breeches = white(load("out/s_breeches.stl") | cut(_hips))
+# Torso and legs, clothes from sculpt/torso.py. The legs end inside the boots.
+shirt = white(load("out/s_shirt.stl"))
+coat = navy(load("out/s_coat.stl"))
+trim = silver(load("out/s_trim.stl"))
+breeches = white(load("out/s_breeches.stl"))
 sash = coral(load("out/s_sash.stl"))
-scarf = coral(load("out/s_scarf.stl") | cut(both(union([sphere(BM + 0.2, segs=32), cyl(2.4, 8, segs=24) | rot(0, 90, 0) | move(4, 0, 0)]) | move(9.6, 0, SHZ))))
+scarf = coral(load("out/s_scarf.stl"))
 buckle = silver(load("out/s_buckle.stl"))

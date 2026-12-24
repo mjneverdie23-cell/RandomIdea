@@ -1,3 +1,0 @@
-# Piece of jetty with holes for the two boots and a slot for the tip of the sword. z = 0 is the top.
-planks = wood(load("out/s_planks.stl") | cut(@holes@))
-rope = white(load("out/s_rope.stl"))

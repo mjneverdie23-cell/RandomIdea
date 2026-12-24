@@ -1,0 +1,2 @@
+# Side stripe of the left trouser leg, around the hip.
+stripe = coral(load("out/s_stripe.stl"))

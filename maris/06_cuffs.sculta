@@ -1,0 +1,3 @@
+# Linen and silver edges of the left cuff, around the elbow.
+linen = white(load("out/s_linen.stl"))
+cuff_trim = silver(load("out/s_cufftrim.stl"))

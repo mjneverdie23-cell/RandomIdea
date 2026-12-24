@@ -1,0 +1,3 @@
+# Round piece of jetty, the foot of the statue. z = 0 is the top.
+planks = wood(load("out/s_planks.stl"))
+rope = white(load("out/s_rope.stl"))
