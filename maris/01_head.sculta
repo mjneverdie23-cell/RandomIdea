@@ -3,7 +3,7 @@
 _sock = union([sphere(BL + 0.12, segs=48), cyl(BL * 0.86, 3 * BL, segs=48) | move(0, 0, -1.5 * BL), cone(BL * 1.5, BL * 0.8, BL * 0.7, segs=48) | move(0, 0, -1.45 * BL)] + [box(0.8, 3.2 * BL, 9) | rot(0, 0, a) | move(0, 0, -5.4) for a in [45, 135]])
 def pair(p, y0, y1) = union([front(p, y0, y1), front(p, y0, y1) | mirror(x, union=false)])
 _eyepts = @eye@
-_rod = union([sphere(7.32, segs=96) | move(-0.9, 2.3, 0) | intersect(cyl(4.85, 20, segs=64) | rot(90, 0, 0) | move(0, -4, 0)), cyl(4.85, 40, segs=64) | rot(90, 0, 0) | move(0, 20.5, 0), box(1.2, 40, 1.2) | move(0, 20, 4.85)]) | move(7.9, -11.2, 18)
+_rod = union([sphere(7.32, segs=96) | move(-1.15, 2.3, 0) | intersect(cyl(4.85, 20, segs=64) | rot(90, 0, 0) | move(0, -4, 0)), cyl(4.85, 40, segs=64) | rot(90, 0, 0) | move(0, 20.5, 0), box(1.2, 40, 1.2) | move(0, 20, 4.85)]) | move(7.9, -11.2, 18)
 _rods = union([_rod, _rod | mirror(x, union=false)])
 _skin = load("out/s_face.stl")
 _cuts = [_sock | move(0, 3.2, -11.4), _rods, box(60, 60, 20) | move(0, 0, -24.6)]

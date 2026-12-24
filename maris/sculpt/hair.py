@@ -47,5 +47,5 @@ if __name__ == '__main__':
     low = mf.Manifold.cube([80, 80, 40], True).translate([0, 0, -14]); c = M(c) - kn - low; h = mf.Manifold.batch_boolean(B + [c], mf.OpType.Add); tol = .012
     while h.num_tri() > 190000: h = h.simplify(tol); tol *= 1.25                                 # Sculta reads at most 200,000 triangles
     # room for the head, then split along the parting: each half goes on from its own side
-    import face as F_; h = h - man(F_.solid([grid(O + (G[::2, ::3] - O) * 1.012), F_.neck()]), .02); k = mf.Manifold.cube([80, 200, 200], True).translate([40, 0, 0]).rotate([0, 0, -4.66]).translate([1.9, 3.3, 0])
+    import face as F_; h = h - man(F_.solid([grid(O + (F_.bust()[::2, ::3] - O) * 1.012)]), .02); k = mf.Manifold.cube([80, 200, 200], True).translate([40, 0, 0]).rotate([0, 0, -4.66]).translate([1.9, 3.3, 0])
     for n, q in (('hair_L', h ^ k.translate([.02, 0, 0])), ('hair_R', h - k)): x = q.to_mesh(); save(n, trimesh.Trimesh(x.vert_properties[:, :3], x.tri_verts, process=False), .004, .5)

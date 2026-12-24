@@ -1,4 +1,4 @@
 # Left hands around the wrist ball: grip (for the sword) and open.
-_cuts = [box(20, 20, 10) | move(0, 0, 2.4), hole(SS, 5) | rot(180, 0, 0) | move(0, 0, -2.55)]
+_cuts = [box(20, 20, 10) | move(0, 0, 2.4), hole(SS, 4.1) | rot(180, 0, 0) | move(0, 0, -2.55)]
 grip = skin(load("out/s_grip.stl") | cut(_cuts))
 open = skin(load("out/s_open.stl") | cut(_cuts))

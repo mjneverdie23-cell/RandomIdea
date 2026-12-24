@@ -1,5 +1,5 @@
-# Left forearm around the elbow; wrist socket at z = -14.2 in the linen cuff.
-_cuts = [hole(SM, 5.8) | rot(180, 0, 0) | move(0, 0, -4.9), socket4(BS) | move(0, 0, -14.2)]
+# Left forearm around the elbow; wrist socket at z = -FAL in the linen cuff.
+_cuts = [hole(SM, 5.8) | rot(180, 0, 0) | move(0, 0, -4.9), socket4(BS) | move(0, 0, 0 - FAL)]
 forearm = navy(load("out/s_forearm.stl") | cut(_cuts))
 linen = white(load("out/s_linen.stl") | cut(_cuts))
 cuff_trim = silver(load("out/s_cufftrim.stl"))

@@ -1,7 +1,7 @@
-# Left upper arm around the shoulder axis: square hole towards the body, elbow socket at z = -14, slot in front. The right one is its mirror image.
+# Left upper arm around the shoulder axis: square hole towards the body, elbow socket at z = -UAL, slot in front. The right one is its mirror image.
 # elbow socket for 0 to 70 degrees: the slot in front ends at the height of the ball, so that the sleeve hides it
 _elbow = union([sphere(BM + 0.12, segs=48), cyl(BM * 0.86, 3 * BM, segs=48) | move(0, 0, -1.5 * BM), cone(BM * 1.5, BM * 0.8, BM * 0.7, segs=48) | move(0, 0, -1.45 * BM), box(SM + 0.5, 3 * BM, 9) | move(0, -1.5 * BM, -4.5), box(0.8, 3 * BM, 9) | move(0, 1.5 * BM, -4.9)])
-_cuts = [hole(SM, 6.0) | rot(0, 90, 0) | move(-6.6, 0, 0), _elbow | move(0, 0, -14)]
+_cuts = [hole(SM, 6.0) | rot(0, 90, 0) | move(-6.6, 0, 0), _elbow | move(0, 0, 0 - UAL)]
 sleeve = navy(load("out/s_sleeve.stl") | cut(_cuts))
 band = coral(load("out/s_band.stl") | cut(_cuts))
 pauldron = silver(load("out/s_pauldron.stl"))

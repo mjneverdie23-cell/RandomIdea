@@ -1,5 +1,5 @@
 """Sculpting helpers: dense surfaces from formulas, written as STL. Sculta loads them, cuts the joints and joins the parts."""
-import numpy as np, trimesh, os
+import numpy as np, trimesh, os, re
 from skimage.measure import marching_cubes
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'out'); os.makedirs(OUT, exist_ok=True)
 A = lambda *a: np.array(a, float)
@@ -18,6 +18,23 @@ def grid(G):
     r, n = G.shape[:2]; V = G.reshape(-1, 3); i = np.arange(r - 1)[:, None] * n; j = np.arange(n)[None]; k = (j + 1) % n; a, b, c, d = i + j, i + k, i + n + k, i + n + j
     F = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)]); V = np.r_[V, [G[0].mean(0)], [G[-1].mean(0)]]; q = np.arange(n); z = (q + 1) % n; e = (r - 1) * n
     F = np.r_[F, np.c_[z, q, np.full(n, r * n)], np.c_[e + q, e + z, np.full(n, r * n + 1)]]; return trimesh.Trimesh(V, F, process=False)
+SIZE = {k: float(v) for k, v in re.findall(r"^([A-Z]{3}) = ([\d.]+)", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../dims.sculta')).read(), re.M)}
+NOW = {}
+class Pull:
+    """makes a drawn part longer: heights `old` move to `new`, smoothly in between. Whatever must keep its shape (balls, buttons) asks for real(p)."""
+    def __init__(s, old, new):
+        from scipy.interpolate import PchipInterpolator as Pc
+        o, n = np.array(old, float), np.array(new, float); k = np.unique(np.concatenate([[a, a + min(1.2, (b - a) / 3), b - min(1.2, (b - a) / 3), b] for a, b in zip(o[:-1], o[1:])])); new, old = np.interp(k, o, n), k      # straight inside every stretch, only the joints between them are soft
+        s.inv = Pc(new, old); s.d = s.inv.derivative(); s.t = np.linspace(new[0], new[-1], 40001); s.o = s.inv(s.t)
+    def up(s, z): return np.interp(z, s.o, s.t)
+    def mesh(s, m): m.vertices[:, 2] = s.up(m.vertices[:, 2]); return m
+    def __call__(s, f):
+        def h(p):
+            q = p.copy(); q[:, 2] = s.inv(p[:, 2]); NOW.update(p=p, k=(1 / s.d(p[:, 2])).astype(np.float32))
+            try: return f(q)
+            finally: NOW.clear()
+        return h
+def real(p): return NOW.get('p', p)
 def g(x, w=1.0): return np.exp(-(x / w) ** 2)
 def ss(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 # --- distance fields; p = (N, 3) float32
@@ -40,7 +57,7 @@ def folds(t, z, L, wrap=True):
     """cloth folds on a tube: (angle, height, slope, curve, length, width above, width below, depth): round ridge, sharper valley"""
     s = np.zeros_like(z)
     for a, h, sl, cu, l, wu, wd, dp in L:
-        q = t - a; q = (q + np.pi) % (2 * np.pi) - np.pi if wrap else q; c = z - (h + sl * q + cu * q * q); w = np.where(c > 0, wu, wd); s += dp * (np.exp(-(c / w) ** 2) - .35 * np.exp(-((c + wd * 1.5) / (wd * .7)) ** 2)) * np.exp(-np.abs(q / l) ** 3)
+        q = t - a; q = (q + np.pi) % (2 * np.pi) - np.pi if wrap else q; c = (z - (h + sl * q + cu * q * q)) * NOW.get('k', 1); w = np.where(c > 0, wu, wd); s += dp * (np.exp(-(c / w) ** 2) - .35 * np.exp(-((c + wd * 1.5) / (wd * .7)) ** 2)) * np.exp(-np.abs(q / l) ** 3)
     return s
 def march(f, lo, hi, h, sm=0, block=8):
     """surface of f = 0; the fine grid is only computed near the surface"""

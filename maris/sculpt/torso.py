@@ -1,5 +1,6 @@
 """Torso in standing position (floor = 0): shirt, open coat with lapels and a pleated skirt, breeches, sash, neckerchief, buckle."""
 from lib import *; import sys
+UP = SIZE['SHZ'] - 66; LONG = Pull([-40, 24, 41, 44.5, 48.5, 54.5, 64.5, 72, 100], [-78, 14.4, 41, 44.5, 52, 58, 64.5 + UP, 72 + UP, 100 + UP]); LOW = Pull([-40, 44.5, 48.5, 100], [-40, 44.5, 52, 103.5])      # skirt, waist and chest; breeches
 Zb = [36, 39, 42, 45, 48, 50.5, 53, 56, 59, 62, 65, 67.5, 70, 72, 74]
 P = {'w': [11.2, 13.0, 13.6, 13.2, 11.8, 10.4, 9.7, 10.0, 11.0, 12.1, 12.7, 12.2, 10.6, 9.0, 8.2], 'f': [6.0, 7.2, 7.8, 7.9, 7.4, 7.0, 6.9, 7.6, 8.8, 9.3, 8.7, 7.9, 7.2, 6.9, 6.8], 'b': [6.6, 8.0, 8.8, 8.8, 7.8, 6.9, 6.6, 6.8, 7.3, 7.7, 7.9, 7.7, 7.2, 6.8, 6.6]}
 from scipy.interpolate import CubicSpline, PchipInterpolator
@@ -21,12 +22,12 @@ FC += [(-a, z + .7, -s, 0, l, u, d, k) for a, z, s, c, l, u, d, k in FC]
 def V(z): return np.interp(z, [50, 53, 60, 66, 70, 74], [.5, .9, 3.0, 4.9, 6.0, 6.6])                # opening of the coat
 _seam = lambda t, z: -.22 * (g(np.abs(t) - np.interp(z, [50, 60, 70], [1.02, .98, 1.12]), .018) + g(np.abs(t) - 2.45, .018) + g(np.abs(t) - np.pi, .02))
 def body(p):
-    t, r = pol(p); z = p[:, 2]; d = r - core(t, z) - .95 - folds(t, z, FC) - _seam(t, z); k = np.minimum(ball(p, (9.6, 0, 66), 6.0), ball(p, (-9.6, 0, 66), 6.0)); d = smin(d, k, 1.6)
+    t, r = pol(p); z = p[:, 2]; d = r - core(t, z) - .95 - folds(t, z, FC) - _seam(t, z); k = np.minimum(ball(real(p), (9.6, 0, SIZE['SHZ']), 6.0), ball(real(p), (-9.6, 0, SIZE['SHZ']), 6.0)); d = smin(d, k, 1.6)
     return np.maximum(np.maximum(d, z - 72.4 + .12 * np.abs(p[:, 0])), 47.5 - z)
 def coat_top(p): x, z = np.abs(p[:, 0]), p[:, 2]; return smax(body(p), np.where(p[:, 1] < 0, V(z) - x, -9), .25)
 LAP = [(.7, 52.4), (3.0, 59.6), (4.95, 65.6), (6.1, 70), (6.9, 73.5), (10.4, 71.6), (10.5, 67.3), (8.5, 66.5), (10.6, 65.3), (8.6, 60.2), (4.6, 55.2)]
 def lapel(p, off=0, grow=0):
-    t, r = pol(p); x, z = np.abs(p[:, 0]), p[:, 2]; q = poly(x, z, LAP) - grow; d = r - core(t, z) - 1.75 - off - .35 * g(q + .1, .6) - .3 * ss(-q, 0, 3); k = np.minimum(ball(p, (9.6, 0, 66), 6.55 + off), ball(p, (-9.6, 0, 66), 6.55 + off)); d = smin(d, k, 1.4)
+    t, r = pol(p); x, z = np.abs(p[:, 0]), p[:, 2]; q = poly(x, z, LAP) - grow; d = r - core(t, z) - 1.75 - off - .35 * g(q + .1, .6) - .3 * ss(-q, 0, 3); k = np.minimum(ball(real(p), (9.6, 0, SIZE['SHZ']), 6.55 + off), ball(real(p), (-9.6, 0, SIZE['SHZ']), 6.55 + off)); d = smin(d, k, 1.4)
     return np.maximum(np.maximum(smax(smax(d, q, .3), -(d + 1.6), .1), p[:, 1] + 1), z - 69.6), q
 def piping(p): d, q = lapel(p, .3, .16); return smax(d, -(q + .62), .25)
 # skirt of the coat
@@ -44,15 +45,15 @@ def coat_low(p): return np.minimum(skirt(p), flap(p)[0])
 def flap_trim(p): d, q = flap(p, .3, .14); return smax(d, -(q + .6), .25)
 def silver(p):
     d = np.minimum(np.minimum(piping(p), skirt_trim(p)), flap_trim(p))
-    for x, y, z, br in BUT: q = p - np.float32((x, y, z)); n = np.float32((x * .55, y, 0)); n /= np.linalg.norm(n); h = q @ n; rr = np.sqrt(np.clip((q * q).sum(1) - h * h, 0, None)); d = np.minimum(d, smax(np.minimum(np.abs(h) - .55 - .35 * np.clip(1 - (rr / br / .72) ** 2, 0, 1), 9), rr - br, .22))
+    for x, y, z, br in BUT: q = real(p) - np.float32((x, y, z)); n = np.float32((x * .55, y, 0)); n /= np.linalg.norm(n); h = q @ n; rr = np.sqrt(np.clip((q * q).sum(1) - h * h, 0, None)); d = np.minimum(d, smax(np.minimum(np.abs(h) - .55 - .35 * np.clip(1 - (rr / br / .72) ** 2, 0, 1), 9), rr - br, .22))
     return d
 def onto(f, x, z, y0=-20):                                                                     # y of the front of f at (x, z)
-    y = np.arange(y0, 0, .02, np.float32); d = f(np.c_[np.full(len(y), x), y, np.full(len(y), z)].astype(np.float32)); return y[np.argmax(d < 0)]
+    y = np.arange(y0, 0, .02, np.float32); d = LONG(f)(np.c_[np.full(len(y), x), y, np.full(len(y), z)].astype(np.float32)); return y[np.argmax(d < 0)]
 BUT = []
 def buttons():
     for s in (1, -1):
-        for x, z in ((8.6, 63.0), (7.0, 59.7), (5.1, 56.9)): BUT.append((s * x, onto(lambda p: lapel(p)[0], s * x, z), z, 1.05))
-        for a in (0,): t = s * (1.12 + a / 15); R = skR(np.array([t]), np.array([43.4]))[0] + .8; BUT.append((R * np.sin(t), -R * np.cos(t), 43.4, .85))
+        for x, z in ((8.6, LONG.up(63.0)), (7.75, LONG.up(61.1)), (6.65, LONG.up(59.1)), (5.2, LONG.up(57.0))): BUT.append((s * x, onto(lambda p: lapel(p)[0], s * x, z), z, 1.05))
+        for a in (0,): t = s * (1.12 + a / 15); R = skR(np.array([t]), np.array([43.4]))[0] + .8; BUT.append((R * np.sin(t), -R * np.cos(t), LONG.up(43.4), .85))
 def breeches(p):
     t, r = pol(p); z = p[:, 2]; F = [(.55, 42.2, 3.2, 0, .4, .7, .45, .35), (-.6, 41.6, -3.0, 0, .4, .7, .45, .35), (.7, 45, 1.5, 0, .4, .6, .4, .25), (-.65, 44.6, -1.2, 0, .4, .6, .4, .25), (.85, 39.6, 4.5, 0, .3, .6, .4, .3), (-.9, 39.2, -4.5, 0, .3, .6, .4, .3)]
     d = r - core(t, z) - .1 - folds(t, z, F); k = np.minimum(ball(p, (7.6, 0, 42), 6.3), ball(p, (-7.6, 0, 42), 6.3)); d = smin(d, k, 1.2); d = np.maximum(smax(d, 36.6 - z, .8), z - 50)
@@ -74,15 +75,15 @@ def scarf(p):                                                                   
 def buckle(p):
     q = p - np.float32((0, BK, 51.7)); r = np.hypot(q[:, 0], q[:, 2]); a = np.arctan2(q[:, 2], q[:, 0]); d = smax(r - 3.7, np.maximum(-q[:, 1] - .8, q[:, 1] - 2.0), .3); rope = np.hypot(r - 3.5, q[:, 1] + .7) - .62 - .14 * np.sin(14 * a + 5 * (r - 3.5)); wave = np.abs(q[:, 2] + .7 - .95 * np.abs(np.sin(1.05 * q[:, 0] + .3)) ** .6) - .28; w2 = np.abs(q[:, 2] + 1.7 - .8 * np.abs(np.sin(1.05 * q[:, 0] + 1.7)) ** .6) - .24
     rel = np.maximum(smin(smin(wave, w2, .1), np.hypot(q[:, 0] - .1, q[:, 2] - 1.75) - .75, .1), np.maximum(r - 2.9, np.abs(q[:, 1] + .9) - .42)); return np.minimum(np.minimum(d, rope), rel)
-BK = onto(sash, 0, 51.7) - .15
+BK = onto(sash, 0, LONG.up(51.7)) - .15; B0 = LONG.up(51.7) - 51.7
 if __name__ == '__main__':
     j = sys.argv[1]
-    if j == 'shirt': save(j, march(shirt, (-14, -11, 46.5), (14, 10, 72), .17))
-    if j == 'coat': save(j, march(lambda p: np.minimum(np.minimum(coat_top(p), lapel(p)[0]), np.where(p[:, 2] < 55, coat_low(p), 9)), (-25, -22, 29.5), (25, 22, 74.5), .2))
-    if j == 'trim': buttons(); save(j, march(silver, (-25, -22, 29.5), (25, 22, 74.5), .16, 6))
-    if j == 'breeches': save(j, march(breeches, (-15, -11, 35), (15, 11, 50.5), .19))
+    if j == 'shirt': save(j, march(LONG(shirt), (-14, -11, 46.5), (14, 10, 72 + UP), .17))
+    if j == 'coat': save(j, march(LONG(lambda p: np.minimum(np.minimum(coat_top(p), lapel(p)[0]), np.where(p[:, 2] < 55, coat_low(p), 9))), (-25, -22, 21), (25, 22, 74.5 + UP), .2))
+    if j == 'trim': buttons(); save(j, march(LONG(silver), (-25, -22, 21), (25, 22, 74.5 + UP), .16, 6))
+    if j == 'breeches': save(j, march(LOW(breeches), (-15, -11, 35), (15, 11, 55), .19))
     if j == 'sash':
-        a = march(sash, (-15, -13, 47), (15, 12, 56), .16); Rk = rot([0, 0, 1], -52); c = (8.8, -7.2, 51.2); k = march(knot(c, Rk), (4, -12, 46), (14, -2, 56), .13); save(j, solid([a, k] + [ribbon([(8.8, -7.6, 51.5), (10.2, -9.2, 48.5), (11.4, -12.0, 43), (12.0, -14.6, 37), (12.6, -16.2, 31)], 2.7, .8, seed=1), ribbon([(9.4, -7.0, 51), (11.8, -8.0, 48), (14.2, -9.8, 42.5), (15.8, -11.6, 36.5)], 2.3, .7, 1.8, seed=2.4)]))
+        a = march(LONG(sash), (-15, -13, 48), (15, 12, 60), .16); Rk = rot([0, 0, 1], -52); c = (8.8, -7.2, 51.2); k = march(knot(c, Rk), (4, -12, 46), (14, -2, 56), .13); k.apply_translation([0, 0, B0]); save(j, solid([a, k] + [LONG.mesh(m) for m in (ribbon([(8.8, -7.6, 51.5), (10.2, -9.2, 48.5), (11.4, -12.0, 43), (12.0, -14.6, 37), (12.6, -16.2, 31)], 2.7, .8, seed=1), ribbon([(9.4, -7.0, 51), (11.8, -8.0, 48), (14.2, -9.8, 42.5), (15.8, -11.6, 36.5)], 2.3, .7, 1.8, seed=2.4))]))
     if j == 'scarf':
-        a = march(scarf, (-13.5, -13, 65.5), (13.5, 14, 77), .15); c = (1.2, -12.0, 68.2); k = march(knot(c, rot([0, 0, 1], -6), .92), (-3, -15.5, 64), (5.5, -8, 72.5), .12); save(j, solid([a, k] + [ribbon([(1.2, -12.2, 68), (2.6, -12.4, 65), (3.6, -11.9, 61), (3.9, -11.0, 56.5)], 2.3, .7, 1.8, seed=.7), ribbon([(.8, -12.2, 68), (-.8, -12.5, 65.4), (-2.0, -12.2, 62.2), (-2.3, -11.6, 59.5)], 2.0, .65, 1.6, seed=3)]))
-    if j == 'buckle': save(j, march(buckle, (-4.8, BK - 2.2, 46.8), (4.8, BK + 2.4, 56.6), .1))
+        a = march(scarf, (-13.5, -13, 65.5), (13.5, 14, 77), .15); c = (1.2, -12.0, 68.2); k = march(knot(c, rot([0, 0, 1], -6), .92), (-3, -15.5, 64), (5.5, -8, 72.5), .12); m = solid([a, k] + [ribbon([(1.2, -12.2, 68), (2.6, -12.4, 65), (3.6, -11.9, 61), (3.9, -11.0, 56.5)], 2.3, .7, 1.8, seed=.7), ribbon([(.8, -12.2, 68), (-.8, -12.5, 65.4), (-2.0, -12.2, 62.2), (-2.3, -11.6, 59.5)], 2.0, .65, 1.6, seed=3)]); m.apply_translation([0, 0, UP]); save(j, m)
+    if j == 'buckle': m = march(buckle, (-4.8, BK - 2.2, 46.8), (4.8, BK + 2.4, 56.6), .1); m.apply_translation([0, 0, B0]); save(j, m)

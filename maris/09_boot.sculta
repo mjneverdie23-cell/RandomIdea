@@ -1,6 +1,6 @@
-# Left boot around the knee; sole at z = -23.5, a 4 mm hole underneath takes the stand pin.
-_cuts = [hole(SM, 6.2) | rot(180, 0, 0) | move(0, 0, -4.7), cyl(2.1, 10.4, segs=40) | move(0, 0, -23.5)]
-_floor = box(60, 60, 20) | move(0, 0, -33.5)
+# Left boot around the knee; sole at z = -SHL, a 4 mm hole underneath takes the stand pin.
+_cuts = [hole(SM, 6.2) | rot(180, 0, 0) | move(0, 0, -4.7), cyl(2.1, 10.4, segs=40) | move(0, 0, 0 - SHL)]
+_floor = box(60, 60, 20) | move(0, 0, 0 - SHL - 10)
 boot = umber(union([load("out/s_boot.stl"), load("out/s_strap.stl")]) | cut(_cuts) | cut(_floor))
 trim = silver(load("out/s_boottrim.stl"))
 buckle = silver(load("out/s_bootbuckle.stl"))

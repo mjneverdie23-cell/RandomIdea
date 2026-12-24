@@ -1,4 +1,4 @@
-# Left thigh around the hip; knee socket at z = -18.5, slot at the back.
-_cuts = [hole(SL, 7.2) | rot(180, 0, 0) | move(0, 0, -5.2), socket(BM, SM) | rot(0, 0, 180) | move(0, 0, -18.5)]
+# Left thigh around the hip; knee socket at z = -THL, slot at the back.
+_cuts = [hole(SL, 7.2) | rot(180, 0, 0) | move(0, 0, -5.2), socket(BM, SM) | rot(0, 0, 180) | move(0, 0, 0 - THL)]
 thigh = white(load("out/s_thigh.stl") | cut(_cuts))
 stripe = coral(load("out/s_stripe.stl"))

@@ -5,6 +5,14 @@ def ell(x, y, z, a, b, c) = sphere(1, segs=32) | scale(a, b, c) | move(x, y, z)
 def both(m) = union([m, m | mirror(x, union=false)])
 def other(m) = m | mirror(x, union=false)
 # --- joints: a loose peg (ball + square shaft, printed lying down so it does not snap) sits in a ball socket on one side and is pressed into a square hole on the other
+# --- body lengths; the Python files read them from here
+SHZ = 78.5      # shoulders above the floor of the torso (hips 42)
+NKZ = 84.5      # neck
+UAL = 18.0      # shoulder to elbow
+FAL = 17.4      # elbow to wrist
+THL = 29.0      # hip to knee
+SHL = 32.0      # knee to sole
+SWL = 22.9      # blade longer than first drawn
 BS = 3.0        # ball radius small: wrists
 BM = 3.6        # medium: shoulders, elbows, knees, ponytail
 BL = 4.6        # large: neck, hips

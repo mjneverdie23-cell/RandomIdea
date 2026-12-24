@@ -1,6 +1,8 @@
 """Left arm, hand, leg and boot, each around its own joint (0, 0, 0); the right ones are mirror images. x+ = outside, y- = front."""
 from lib import *; import sys
 from scipy.interpolate import PchipInterpolator as Pc
+_a, _f, _t, _s = SIZE['UAL'] - 14, SIZE['FAL'] - 14.2, SIZE['THL'] - 18.5, SIZE['SHL'] - 23.5
+ARM = Pull([-40, -14, -11.5, -3, 20], [-40 - _a, -14 - _a, -11.5 - _a, -3, 20]); FORE = Pull([-60, -13, -4, 20], [-60 - _f, -13 - _f, -4, 20]); THIGH = Pull([-60, -15.5, -4, 20], [-60 - _t, -15.5 - _t, -4, 20]); SHIN = Pull([-60, -15.2, -9.6, -2.5, 20], [-60 - _s, -15.2 - _s, -9.6 - .3 * _s, -2.5, 20])
 def tube(p, Z, R, F, k=1.0, cx=None, cy=None, sq=1.0, extra=None):
     z = p[:, 2]; x = p[:, 0] - (np.interp(z, Z, cx) if cx else 0); y = p[:, 1] - (np.interp(z, Z, cy) if cy else 0); t = np.arctan2(x, -y); r = np.hypot(x, y / sq); R = Pc(Z, R)(np.clip(z, Z[0], Z[-1])); R = R + folds(t, z, F) + (extra(t, z) if extra else 0); return (r - R) * k
 # ---- upper arm: shoulder axis at 0, elbow at z = -14. Angles: 0 front, pi/2 outside
@@ -28,10 +30,10 @@ def forearm(p):
     c = r - cuffR(t, z); c = smax(smax(c, -(c + 1.5), .2), np.maximum(z - CF(t), -15.9 - z + .25 * np.cos(t)), .45); return smin(d, np.maximum(c, -14.6 - z + 99 * 0), .12)
 def cuff_trim(p):
     z = p[:, 2]; t = np.arctan2(p[:, 0], -p[:, 1]); r = np.hypot(p[:, 0], p[:, 1]); c = r - cuffR(t, z) - .2; s = smax(c, -(c + 1.2), .2); d = smax(s, np.minimum(np.abs(z - CF(t) + .66) - .62, np.abs(z + 15.3 - .25 * np.cos(t)) - .62), .32)
-    for a in (1.05, 1.57, 2.09): R = cuffR(np.array([a]), np.array([-12.0]))[0]; c = np.array([R * np.sin(a), -R * np.cos(a), -12.0]); n = np.float32([np.sin(a), -np.cos(a), 0]); q = p - np.float32(c); h = q @ n; rr = np.sqrt(np.clip((q * q).sum(1) - h * h, 0, None)); d = np.minimum(d, smax(np.abs(h) - .55 - .35 * np.clip(1 - (rr / .75) ** 2, 0, 1), rr - 1.0, .22))
+    for a in (1.05, 1.57, 2.09): R = cuffR(np.array([a]), np.array([-12.0]))[0]; c = np.array([R * np.sin(a), -R * np.cos(a), FORE.up(-12.0)]); n = np.float32([np.sin(a), -np.cos(a), 0]); q = real(p) - np.float32(c); h = q @ n; rr = np.sqrt(np.clip((q * q).sum(1) - h * h, 0, None)); d = np.minimum(d, smax(np.abs(h) - .55 - .35 * np.clip(1 - (rr / .75) ** 2, 0, 1), rr - 1.0, .22))
     return d
 def shirt_cuff(p):                                                                              # white linen looking out of the sleeve; holds the wrist joint
-    z = p[:, 2]; t = np.arctan2(p[:, 0], -p[:, 1]); r = np.hypot(p[:, 0], p[:, 1]); fr = .55 * np.abs(np.sin(5 * t + .6 * np.sin(2 * t))) ** .7 * ss(z, -15, -18.4); d = smax(r - 4.75 - fr - .12 * np.cos(3 * t), np.maximum(z + 12.5, -18.6 - z), .4); return smax(d, -np.maximum(r - 3.95 - fr * .8, z + 16.3), .2)
+    z = p[:, 2]; t = np.arctan2(p[:, 0], -p[:, 1]); r = np.hypot(p[:, 0], p[:, 1]); fr = .55 * np.abs(np.sin(5 * t + .6 * np.sin(2 * t))) ** .7 * ss(z, -15, -18.4); d = smax(r - 5.2 - fr - .12 * np.cos(3 * t), np.maximum(z + 12.5, -18.6 - z), .4); return smax(d, -np.maximum(r - 3.95 - fr * .8, z + 16.3), .2)
 # ---- hands: palm faces -x (towards the body), thumb in front, fingers down
 KN = [((.25, -3.35, -9.9), 1.62), ((.55, -1.15, -10.5), 1.68), ((.35, 1.05, -10.1), 1.6), ((-.15, 3.05, -9.2), 1.42)]
 def palm(p, cup=0):
@@ -66,7 +68,7 @@ def hand_grip(p):
 # ---- thigh: hip at 0, knee at z = -18.5
 FT = [(-.7, -9.0, 2.2, 0, .9, 1.0, .5, .5), (.2, -7.6, -1.6, 0, .8, .9, .5, .4), (-1.5, -11.5, 1.6, 0, .9, .9, .5, .5), (.5, -13.2, 1.2, .3, 1.0, .8, .45, .55), (-.4, -15.2, -1.0, 0, 1.1, .7, .4, .55), (2.4, -14.4, 1.2, 0, 1.0, .8, .45, .5), (2.8, -10.5, -1.4, 0, .8, .9, .5, .4), (1.7, -16.0, .8, 0, .9, .7, .4, .4), (3.1, -16.6, -.6, 0, 1.0, .6, .4, .5)]
 _side = lambda t, z: -.2 * g(t - np.pi / 2, .03)
-def thigh(p): d = tube(p, [-20, -17, -13, -9, -5, 0], [5.0, 5.35, 5.95, 6.6, 6.6, 6.4], FT, extra=_side, cx=[0, 0, 0, .15, .2, .2]); d = smax(d, p[:, 2] + 1.0 - .5 * p[:, 0] * .4, 1.2); d = smax(d, -18.0 - p[:, 2], .6); d = smin(d, ball(p, (0, 0, -18.5), 5.6), .7); return np.maximum(d, 6.55 - ln(p))
+def thigh(p): d = tube(p, [-20, -17, -13, -9, -5, 0], [5.0, 5.35, 5.95, 6.6, 6.6, 6.4], FT, extra=_side, cx=[0, 0, 0, .15, .2, .2]); d = smax(d, p[:, 2] + 1.0 - .5 * p[:, 0] * .4, 1.2); d = smax(d, -18.0 - p[:, 2], .6); d = smin(d, ball(p, (0, 0, -18.5), 5.6), .7); return smax(d, 6.55 - ln(p), .5)
 def stripe(p): t = np.arctan2(p[:, 0], -p[:, 1]); d = tube(p, [-20, -17, -13, -9, -5, 0], [5.0, 5.35, 5.95, 6.6, 6.6, 6.4], FT, cx=[0, 0, 0, .15, .2, .2]) - .28; x = (t - np.pi / 2) * 6.4; tw = .12 * np.sin(2.6 * p[:, 2] + 3 * np.sign(x) * np.abs(x)); return np.maximum(np.maximum(smax(smax(d - tw, -(d + 1.3), .1), np.abs(x) - .85, .25), np.abs(p[:, 2] + 9.8) - 6.6), 6.6 - ln(p))
 # ---- boot: knee at 0, sole at z = -23.5
 FB = [(0, -15.6, 0, .9, 1.4, .7, .45, .55), (.5, -17.0, 1.2, .5, 1.3, .6, .4, .5), (-.5, -14.2, -1.0, .4, 1.2, .8, .5, .4), (3.0, -16.2, .9, 0, 1.1, .7, .45, .5), (2.6, -13.6, -1.2, 0, 1.0, .8, .5, .4), (1.4, -12.0, 1.5, 0, .9, .9, .5, .35), (-1.5, -11.6, 1.6, 0, .9, .9, .5, .35), (.2, -9.8, .8, 0, .9, .8, .5, .3)]
@@ -86,5 +88,7 @@ def buckle(p):                                                                  
     c = np.float32((4.95, -1.4, -16.3)); q = p - c; f = np.maximum(np.abs(q[:, 1]) - 1.75, np.abs(q[:, 2]) - 1.6); f = smax(f, -(f + .55), .15); d = smax(f, np.abs(q[:, 0] - .15) - .75, .2); return np.minimum(d, np.maximum(np.hypot(q[:, 2], q[:, 0] - .45) - .32, np.abs(q[:, 1]) - 1.5))
 JOBS = dict(sleeve=(sleeve, (-7, -8.5, -20.5), (8.5, 8.5, 7.5), .15), pauldron=(pauldron, (-5, -10, -9), (10, 10, 10), .13), band=(band, (-7, -7.5, -11.5), (7.5, 7.5, -6.5), .13), forearm=(forearm, (-8, -8, -17), (8, 8, 2.5), .15), cufftrim=(cuff_trim, (-9, -9, -17), (9, 9, -6), .12, 5), linen=(shirt_cuff, (-7, -7, -19.5), (7, 7, -12), .13),
     open=(hand_open, (-9, -9.5, -21.5), (4, 6, 2), .115), grip=(hand_grip, (-10, -9, -18), (4, 6, 2), .115), thigh=(thigh, (-8, -9, -25), (10, 9, 2), .16), stripe=(stripe, (3, -4, -17), (10, 4, -2), .12), boot=(boot, (-10.4, -16, -24.5), (10.4, 10.4, 2.5), .16), strap=(strap, (-7, -8, -20.5), (7, 8, -12), .12), boottrim=(trimT, (-10, -10, -12), (10, 10, -4), .13, 5), bootbuckle=(buckle, (3.5, -4, -18.8), (7, 1.4, -14), .08, 3))
+LONG = dict(sleeve=ARM, band=ARM, forearm=FORE, cufftrim=FORE, linen=FORE, thigh=THIGH, stripe=THIGH, boot=SHIN, strap=SHIN, boottrim=SHIN, bootbuckle=SHIN)
 if __name__ == '__main__':
-    for n in sys.argv[1:]: save(n, march(*JOBS[n]))
+    for n in sys.argv[1:]:
+        f, lo, hi, *q = JOBS[n]; W = LONG.get(n); save(n, march(W(f), (*lo[:2], W.up(lo[2])), (*hi[:2], W.up(hi[2])), *q) if W else march(*JOBS[n]))
