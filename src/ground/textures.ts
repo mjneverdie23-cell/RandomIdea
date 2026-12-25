@@ -16,8 +16,8 @@ export const TYPES: { layer: number; tint: [number, number, number] }[] = [
   { layer: 2, tint: [.74, .74, .73] },               // 4 slabs
   { layer: 3, tint: [.8, .78, .74] },                // 5 gravel
   { layer: 4, tint: [1, 1, 1] },                     // 6 dirt
-  { layer: 5, tint: [.62, .72, .66] },               // 7 grass
-  { layer: 5, tint: [.7, .84, .72] },                // 8 garden lawn
+  { layer: 5, tint: [.56, .62, .6] },               // 7 grass
+  { layer: 5, tint: [.6, .68, .64] },                // 8 garden lawn
   { layer: 5, tint: [.42, .82, .62] },               // 9 artificial turf
   { layer: 0, tint: [2.3, .95, .8] },                // 10 running track, courts
   { layer: 6, tint: [.8, .86, .8] },                 // 11 forest floor
