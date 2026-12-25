@@ -1,0 +1,6 @@
+# Armour plates: closed solids, rings over the height. L, W = half length and half width, H = height, k = length of the crest,
+# lean = how far the crest leans back, e = how sharp the slopes are. Low ripples follow the growth rings and run up to the crest.
+def rip(a, u, s) = 1 + .020 * sin(7 * a + s + 2.4 * sin(5 * u + s)) + .012 * sin(16 * a - 5 * u + 2 * s + 2 * sin(3 * a)) + .024 * sin(17 * u + 1.8 * sin(3 * a + s)) + .012 * sin(41 * u + 2 * sin(5 * a + s)) + .05 * sin(2 * a + s) + .035 * sin(3 * a - 2 * s) + .009 * sin(31 * a + 3 * sin(4 * a + s) + 6 * sin(2.5 * u + s)) + .06 * ss(.16, 0, u)
+def pring(z, L, W, H, k, lean, e, s, M, u=clamp(z / H, 0, 1), d=max(0, -z), end=sqrt(max(.0004, 1 - pow(u, 9))), l=L * (k + (1 - k) * pow(1 - .999 * u, .62)) * end, w=W * (.07 + .93 * pow(1 - .999 * u, e)) * end) = (z, [ppt(2 * pi * j / M, l, w, lean * pow(u, 1.4), rip(2 * pi * j / M, u, s) * (1 - .06 * d)) for j in range(M)])
+def ppt(a, l, w, o, q, c=cos(a), s=sin(a) * (1 - .28 * gs(sin(a) / .36))) = (o + l * q * c, w * q * s * (1 - .18 * c))
+def plate(L, W, H, k, lean, e, s, N, M, D=1.8) = loft([pring(-D + (H + D) * i / (N - 1), L, W, H, k, lean, e, s, M) for i in range(N)]) | mat("scute", color=(.45, .38, .27), roughness=.55)

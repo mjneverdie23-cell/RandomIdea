@@ -1,0 +1,9 @@
+# Tail club: two big and two small bone knobs grown together round the stiff end of the tail; rough surface, rings across its own x.
+def ell(x, y, z, a, b, c, p, q=pow(pow(abs(x) / a, p) + pow(abs(y) / b, p) + pow(abs(z) / c, p), 1 / p)) = (q - 1) * min(b, c)
+def knobs(x, ay, z) = smin(smin(ell(x + 1, ay - 6.4, z, 13.2, 7.4, 6.6, 2.3), ell(x - 9.3, ay - 2.8, z + .3, 6.2, 4.6, 5.2, 2.2), .8), ell(x - .4, ay, z, 17.6, 4, 5.4, 2.6), 1.2)
+def crust(x, y, z) = .42 * sin(.55 * x + 1.5 * sin(.5 * y) + .4 * z) * sin(.6 * z + .8 * sin(.4 * x)) + .30 * scales(x, y, z, 3.1) + .20 * scales(x, y, z, 1.1) - .5 * gs(z / .8) * ss(5, 11, abs(y))
+def hit(x, ca, sa, r) = clamp(r - .8 * knobs(x, abs(r * ca), r * sa), .05, 24)
+def hit3(x, ca, sa, r) = hit(x, ca, sa, hit(x, ca, sa, hit(x, ca, sa, r)))
+def cpt(x, ca, sa, r, q=r + crust(x, r * ca, r * sa) * min(1, r / 4)) = (q * ca, q * sa)
+def cring(x, M) = (x, [cpt(x, cos(2 * pi * j / M), sin(2 * pi * j / M), hit3(x, cos(2 * pi * j / M), sin(2 * pi * j / M), hit3(x, cos(2 * pi * j / M), sin(2 * pi * j / M), hit3(x, cos(2 * pi * j / M), sin(2 * pi * j / M), 16)))) for j in range(M)])
+club = loft([cring(1.2 - 16.1 * cos(pi * (.02 + .96 * i / (round(150 * Q) - 1))), round(300 * Q)) for i in range(round(150 * Q))]) | rot(90, 0, 0) | rot(0, 0, 90) | rot(0, 0, -23) | move(150, swing(150), 30.4) | mat("club", color=(.36, .30, .22), roughness=.6)

@@ -1,0 +1,53 @@
+# Ankylosaurus, 1:24, in millimetres. It looks towards -x; -y is its left side; the ground is z = 0.
+# This file goes in front of every numbered script. Q is the point density (1 = about 0.33 mm between points).
+units("mm")
+Q = 1
+
+# ---- small tools. Parameters with a default work as local variables.
+def ss(a, b, x, t=clamp((x - a) / (b - a), 0, 1)) = t * t * (3 - 2 * t)
+def gs(t) = pow(2.718281828, -t * t)
+def smin(a, b, k, h=max(0, k - abs(a - b))) = min(a, b) - h * h / (4 * k)
+def smax(a, b, k, h=max(0, k - abs(a - b))) = max(a, b) + h * h / (4 * k)
+def b3(t, a=max(0, 2 - abs(t)), b=max(0, 1 - abs(t))) = (a * a * a - 4 * b * b * b) / 6
+# Smooth curve through a table of (place, value) with places h apart.
+def spl(T, h, x) = sum([v * b3((x - k) / h) for (k, v) in T])
+# Tapered capsule from a (radius ra) to b (radius rb); sy squeezes it sideways.
+def cap(x, y, z, ax, ay, az, bx, by, bz, ra, rb, sy=1, t=clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay) + (z - az) * (bz - az)) / ((bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az)), 0, 1), dx=x - ax - (bx - ax) * t, dy=(y - ay - (by - ay) * t) * sy, dz=z - az - (bz - az) * t) = sqrt(dx * dx + dy * dy + dz * dz) - ra - (rb - ra) * t
+
+# ---- trunk, neck and tail: top, bottom, half width and sideways swing along x
+TOP = [(-108, 53), (-96, 54.5), (-84, 56), (-72, 58), (-60, 60.5), (-48, 63.3), (-36, 66), (-24, 68.5), (-12, 70.5), (0, 72), (12, 72.5), (24, 71), (36, 67), (48, 60.5), (60, 53.5), (72, 47.5), (84, 43), (96, 39.8), (108, 37.6), (120, 36), (132, 35), (144, 34.5), (156, 34.3), (168, 34.3)]
+BOT = [(-108, 37), (-96, 36.5), (-84, 36), (-72, 34), (-60, 30), (-48, 26), (-36, 23.5), (-24, 22), (-12, 21.5), (0, 21.5), (12, 22.5), (24, 25), (36, 28.5), (48, 31), (60, 31.5), (72, 30.5), (84, 29.2), (96, 28), (108, 27.2), (120, 26.6), (132, 26.2), (144, 26), (156, 26), (168, 26)]
+WID = [(-108, 9), (-96, 10), (-84, 11.5), (-72, 14.5), (-60, 19.5), (-48, 25.5), (-36, 30.5), (-24, 34), (-12, 36.3), (0, 37.3), (12, 36.8), (24, 34.2), (36, 29), (48, 22.5), (60, 16.8), (72, 12.6), (84, 9.6), (96, 7.4), (108, 5.8), (120, 4.8), (132, 4.3), (144, 4.1), (156, 4), (168, 4)]
+def swing(x) = -.0020 * pow(max(0, x - 42), 2) - .003 * pow(max(0, -52 - x), 2)
+# 1 on the skin, smaller inside. The back is narrower than the belly.
+def oval(y, z, T, B, W, c=B + .43 * (T - B), v=max(z - c, 0) / (T - c), w=max(c - z, 0) / (c - B)) = pow(pow(abs(y) / W * (1 + .20 * v), 2.15) + pow(v + w, 2.15), .4651)
+def trunk(x, y, z, T, B, W, C=swing(x), c=B + .43 * (T - B), q=max(oval(y - C, z, T, B, W), .05), r=sqrt((y - C) * (y - C) + (z - c) * (z - c))) = r * (1 - 1 / q)
+# What shows through the skin of the trunk (mm outwards): two raised collars on the neck, bands of armour, a soft spine. ay = distance from the middle plane.
+def bar(x, y, z, ax, ay, az, bx, by, bz, w) = gs(max(0, cap(x, y, z, ax, ay, az, bx, by, bz, 0, 0)) / w)
+def form(x, ay, z, T, B) = 1.5 * (gs((x + 71) / 3.6) + gs((x + 57.5) / 3.8)) * ss(38, 48, z) + .42 * sin(.5712 * (x - 2.75)) * ss(-50, -44, x) * ss(108, 96, x) * ss(36, 46, z + .12 * max(0, x - 40)) + .5 * gs(ay / 3) * ss(T - 8, T - 1, z) * ss(-50, -40, x) - .5 * gs((z - T * .5 - B * .5) / 1.2) * ss(92, 104, x)
+def lump(x, y, z, T, B, W) = trunk(x, y, z, T, B, W) - form(x, abs(y - swing(x)), z, T, B)
+def lerp(a, b, t) = a + (b - a) * clamp(t, 0, 1)
+
+# ---- skin: a net of polygon scales from a 3D cell pattern, so it runs over every joint without a seam
+C8 = [(0,0,0), (1,0,0), (0,1,0), (1,1,0), (0,0,1), (1,0,1), (0,1,1), (1,1,1)]
+def cell(u, v, w, i, j, k, K, n=i + 1009 * j + 1018081 * k, a=u - i - .5 * rand(n, 1) - .25, b=v - j - .5 * rand(n, 2) - .25, c=w - k - .5 * rand(n, 3) - .25) = (pow(2.718281828, -K * (a * a + b * b + c * c)), rand(n, 4))
+def cells(u, v, w, K, i=floor(u - .5), j=floor(v - .5), k=floor(w - .5)) = [cell(u, v, w, i + a, j + b, k + c, K) for (a, b, c) in C8]
+# height 0..1: flat scales with narrow grooves, each scale a little higher or lower
+def net(L, S=sum([w for (w, h) in L]), q=sum([w * w for (w, h) in L]) / (S * S), m=sum([w * h for (w, h) in L]) / S) = .80 * ss(.45, .97, q) + .5 * m - .5
+def scales(x, y, z, s) = net(cells((.80 * x + .36 * y + .48 * z) / s, (-.60 * x + .48 * y + .64 * z) / s, (-.80 * y + .60 * z) / s, 9.5))
+# scattered large domed scales
+def dome(u, v, w, i, j, k, n=i + 1009 * j + 1018081 * k, a=u - i - .6 * rand(n, 5) - .2, b=v - j - .6 * rand(n, 6) - .2, c=w - k - .6 * rand(n, 7) - .2, d=max(0, 1 - (a * a + b * b + c * c) / (.02 + .14 * pow(rand(n, 8), 1.5)))) = d * (1.4 - .4 * d) * (.55 + .6 * rand(n, 9))
+def studs(x, y, z, s, u=(.80 * x + .36 * y + .48 * z) / s, v=(-.60 * x + .48 * y + .64 * z) / s, w=(-.80 * y + .60 * z) / s, i=floor(u - .5), j=floor(v - .5), k=floor(w - .5)) = sum([dome(u, v, w, i + a, j + b, k + c) for (a, b, c) in C8])
+# skin folds: soft ridges with sharp creases, running along the direction given by the phase p
+def fold(p) = pow(abs(sin(p)), .55) - .75
+def wob(x, y, z) = sin(.31 * x + 1.7 * sin(.23 * z) + .19 * y) + .6 * sin(.52 * z + 1.3 * sin(.37 * x) - .33 * y)
+# Everything on the body skin. up: 1 on back and flanks, 0 on belly and lower legs.
+def hide(x, y, z, ay=abs(y), up=ss(26, 44, z + .16 * max(0, x - 40)), o=wob(x, y, z)) = .36 * scales(x, y, z, 1.9) * (.45 + .55 * up) + .22 * (1 - up) * scales(x, y, z, 1.3) + up * ss(-80, -74, x) * ss(112, 98, x) * (.95 * studs(x, y, z, 4.3) + .5 * studs(x + 50, y, z, 2.7)) + .34 * ss(52, 42, z) * ss(-54, -64, x) * fold(.55 * x + .10 * z + .5 * o) + .24 * ss(38, 26, z) * ss(-34, -22, x) * ss(22, 10, x) * fold(.42 * z + .05 * x + .9 * o)
+
+# ---- outline of the ground slab: half width along x
+def edge(x) = 74 * sqrt(max(.0004, 1 - pow(abs(x - 6) / 158, 2.6)))
+
+# ---- head: built level around the joint with the neck, then tilted, turned and moved into place
+HP = -7
+HY = 16
+def seat(m) = m | rot(0, HP, 0) | rot(0, 0, HY) | move(-80, -2.4, 47)

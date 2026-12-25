@@ -1,0 +1,7 @@
+# with: skull plates
+# The four horns at the back corners of the skull: flat pyramids. The upper pair points up and back, the cheek pair down and back.
+def horn(m) = seat(m) | mat("scute", color=(.45, .38, .27), roughness=.5)
+horn_left = horn(plate(4.6, 3.0, 9.8, .05, 3.6, .85, 1, round(40 * Q), round(80 * Q)) | rot(52, 0, 0) | move(-3.6, -11, 7.4))
+horn_right = horn(plate(4.6, 3.0, 9.6, .05, 3.5, .85, 6, round(40 * Q), round(80 * Q)) | rot(-52, 0, 0) | move(-3.6, 11, 7.4))
+cheek_left = horn(plate(4.4, 2.6, 8.6, .05, 3.6, .85, 5, round(40 * Q), round(80 * Q)) | rot(118, 0, 0) | move(-7.4, -11.4, -6.4))
+cheek_right = horn(plate(4.4, 2.6, 8.8, .05, 3.7, .85, 3, round(40 * Q), round(80 * Q)) | rot(-118, 0, 0) | move(-7.4, 11.4, -6.4))

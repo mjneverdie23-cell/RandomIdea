@@ -1,0 +1,15 @@
+# Head as a field that is 0 on the skin. x runs from the beak (-32) to the neck (0), y sideways, z up; tables along x.
+KT = [(-39, 0), (-36, 1.2), (-33, 2.6), (-30, 4), (-27, 5.4), (-24, 6.5), (-21, 7.4), (-18, 8.2), (-15, 8.9), (-12, 9.4), (-9, 9.6), (-6, 9.4), (-3, 9), (0, 8.6), (3, 8.2), (6, 8), (9, 8)]
+KB = [(-39, -4), (-36, -5), (-33, -5.8), (-30, -6.5), (-27, -7.1), (-24, -7.7), (-21, -8.2), (-18, -8.7), (-15, -9.1), (-12, -9.4), (-9, -9.4), (-6, -9), (-3, -8.4), (0, -8), (3, -7.6), (6, -7.4), (9, -7.4)]
+KW = [(-39, 4.4), (-36, 5.4), (-33, 6.4), (-30, 7.3), (-27, 8.1), (-24, 8.7), (-21, 9.2), (-18, 9.9), (-15, 10.8), (-12, 11.7), (-9, 12.3), (-6, 12.2), (-3, 11.4), (0, 10.4), (3, 10), (6, 9.8), (9, 9.8)]
+# the beak is rounded: 1 behind it, 0 at its end (x = -32)
+def tip(x, t=clamp((-23.5 - x) / 8.7, 0, 1)) = sqrt(1 - pow(t, 2.7))
+def hoval(y, z, T, B, W, c=.55 * B + .45 * T, v=max(z - c, 0) / (T - c), w=max(c - z, 0) / (c - B)) = pow(pow(abs(y) / W * (1 + .16 * v + .30 * w), 2.6) + pow(v + w, 2.6), .3846)
+# brow over the eye, base of the back horn, cheek and its horn, lip behind the nostril; ay = distance from the middle plane
+def lumps(x, ay, z) = smin(smin(cap(x, ay, z, -18.5, 7.4, 6.4, -9, 9.8, 7.2, 1.9, 2.6), cap(x, ay, z, -5, 8.6, 5.5, -1.6, 11.6, 8, 4.2, 3), 2.5), smin(cap(x, ay, z, -9, 9, -4.5, -5.6, 11.4, -7, 4.2, 3), cap(x, ay, z, -27, 5.6, .8, -22, 7, 1.5, 2.9, 2.6), 1.5), 2)
+def head(x, y, z, T, B, W, c=.55 * B + .45 * T, q=max(hoval(y, z, T, B, W), .05), r=sqrt(y * y + (z - c) * (z - c))) = smin(r * (1 - 1 / q), lumps(x, abs(y), z), 2.6)
+def mouthz(x) = -4.1 - .7 * sin(.36 * (x + 22)) - 1.5 * ss(-26, -31, x)
+def eye(x, z, u=(x + 13.6) * .97 + (z - 3.7) * .24, v=(z - 3.7) * .97 - (x + 13.6) * .24) = sqrt(u * u / 3.1 + v * v / 1.35)
+def nostril(x, z, u=(x + 26.6) * .80 + (z - 1.3) * .60, v=(z - 1.3) * .80 - (x + 26.6) * .60) = sqrt(u * u / 2.1 + v * v / .95)
+# keratin beak: 1 on the beak, 0 on skin
+def beakm(x, z) = ss(-27.6, -28.2, x + .26 * z + .5 * sin(.8 * z))

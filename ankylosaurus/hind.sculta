@@ -1,0 +1,6 @@
+# Hind legs: muscles as a field that is 0 on the skin. y counts outwards from the middle. A pose is knee k, ankle a, foot f. Three toes.
+def toe(x, y, z, fx, fy, a, l, r) = cap(x, y, z, fx - 1, fy, 5.5, fx - l * cos(a), fy + l * sin(a), 2.6, r + 1, r)
+def foot(x, y, z, fx, fy) = smin(smin(toe(x, y, z, fx, fy, -.55, 8.4, 3), toe(x, y, z, fx, fy, .05, 9.6, 3.3), 1), toe(x, y, z, fx, fy, .68, 8.4, 3), 1)
+def upper(x, y, z, kx, ky, kz) = smin(smin(cap(x, y, z, 25, 17, 45, kx, ky, kz + 1, 15, 9.6, 1.1), cap(x, y, z, 38, 12, 43, kx + 5, ky - 1, kz + 2, 8, 6.6, 1.1), 6), cap(x, y, z, 14, 19, 42, kx - 2, ky - .5, kz + 2, 7, 6.8, 1.1), 7)
+def shin(x, y, z, kx, ky, kz, ax, ay, az) = smin(cap(x, y, z, kx, ky, kz, ax, ay, az, 9, 6.6, 1.05), cap(x, y, z, kx + 4, ky, kz - 3, ax + 1.5, ay, az + 2, 6.4, 5, 1.05), 4)
+def sole(x, y, z, ax, ay, az, fx, fy) = smin(smin(cap(x, y, z, ax, ay, az, fx, fy, 5.5, 6.8, 7.3), cap(x, y, z, ax + .5, ay, az - 3, fx + 4, fy, 1, 6, 6.8), 3), foot(x, y, z, fx, fy), 2)

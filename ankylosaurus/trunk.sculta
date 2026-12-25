@@ -1,0 +1,21 @@
+# Neck, trunk and tail: rings across x, rays from the middle of the body. The numbered script defines over(x, y, z) (the leg muscles
+# there, y outwards, side 0 = left, 1 = right) and the stretch X0 .. X1.
+def fix(ca, sa, r, T, B, W, c) = r / oval(r * ca, c + r * sa, T, B, W)
+def skinof(x, y, z, T, B, W) = smin(lump(x, y, z, T, B, W), over(x, abs(y), z, clamp(.5 + y * 9, 0, 1)), 5)
+def hit(x, C, c, ca, sa, T, B, W, R, r) = clamp(r - .9 * skinof(x, C + r * ca, c + r * sa, T, B, W), .1, R)
+def hit3(x, C, c, ca, sa, T, B, W, R, r) = hit(x, C, c, ca, sa, T, B, W, R, hit(x, C, c, ca, sa, T, B, W, R, hit(x, C, c, ca, sa, T, B, W, R, r)))
+def walk(x, C, c, ca, sa, T, B, W, R) = walk2(x, C, c, ca, sa, T, B, W, R, walk2(x, C, c, ca, sa, T, B, W, R, .5 * (R - 20)))
+def walk2(x, C, c, ca, sa, T, B, W, R, r) = hit3(x, C, c, ca, sa, T, B, W, R, hit3(x, C, c, ca, sa, T, B, W, R, r))
+def ringpt(x, C, c, ca, sa, T, B, W, r, dip, y=C + r * ca, z=c + r * sa, g=clamp(skinof(x, y + .4 * ca, z + .4 * sa, T, B, W) / .4, .45, 1.2), q=r + hide(x, y, z) * min(1, r / 5) / g - dip) = (C + q * ca, c + q * sa)
+def ringat(x, C, c, ca, sa, T, B, W, dip) = ringpt(x, C, c, ca, sa, T, B, W, walk(x, C, c, ca, sa, T, B, W, 20 + fix(ca, sa, fix(ca, sa, 20, T, B, W, c), T, B, W, c)), dip)
+# the tail ends inside the club
+def ring(x, M, dip, e=1 - sqrt(1 - pow(clamp((x - 140) / 20.3, 0, 1), 2)), t=spl(TOP, 12, x), b=spl(BOT, 12, x), T=t - .5 * (t - b) * e, B=b + .5 * (t - b) * e, W=spl(WID, 12, x) * (1 - e)) = (x, [ringat(x, swing(x), B + .43 * (T - B), cos(2 * pi * j / M), sin(2 * pi * j / M), T, B, W, dip) for j in range(M)])
+# A plate of armour sits at x, turned th degrees from the top of the back (minus = left): point on the skin, direction of the skin, turn
+def sk(x, y, z) = skinof(x, y, z, spl(TOP, 12, x), spl(BOT, 12, x), spl(WID, 12, x))
+def midz(x, B=spl(BOT, 12, x)) = B + .43 * (spl(TOP, 12, x) - B)
+def skinr(x, ca, sa, T=spl(TOP, 12, x), B=spl(BOT, 12, x), W=spl(WID, 12, x), c=midz(x)) = walk(x, swing(x), c, ca, sa, T, B, W, 20 + fix(ca, sa, fix(ca, sa, 20, T, B, W, c), T, B, W, c))
+def spotat(x, th, ca=sin(th * pi / 180), sa=cos(th * pi / 180), r=skinr(x, ca, sa)) = (x, swing(x) + r * ca, midz(x) + r * sa)
+def turnat(x, th, ca=sin(th * pi / 180), sa=cos(th * pi / 180), r=skinr(x, ca, sa), y=swing(x) + r * ca, z=midz(x) + r * sa, i=(sk(x + 2, y, z) - sk(x - 2, y, z)) / 4, j=(sk(x, y + 1, z) - sk(x, y - 1, z)) / 2, k=(sk(x, y, z + 1) - sk(x, y, z - 1)) / 2, l=sqrt(i * i + j * j + k * k)) = turnto(i / l, j / l, k / l)
+def turnto(a, b, c, s=sqrt(1 - a * a), p=asin(a * c / s), w=atan2(-a * b, 1 - a * a)) = (-57.2958 * atan2(b * cos(w) - a * sin(w), (a * cos(w) + b * sin(w)) * sin(p) + c * cos(p)), 57.2958 * p, 57.2958 * w)
+# neighbours overlap by 3 mm; each end sinks under the other part, so no edge shows
+def stretch(x0, x1, m, N=round((x1 - x0) * 3 * Q)) = loft([ring(x0 + (x1 - x0) * i / (N - 1), round(m * Q), .9 * ss(1.5, 0, (x1 - x0) * min(i, N - 1 - i) / (N - 1))) for i in range(N)]) | rot(90, 0, 0) | rot(0, 0, 90) | mat("skin", color=(.42, .36, .27), roughness=.8)
