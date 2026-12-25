@@ -113,7 +113,7 @@ export class World {
     if (D) for (let i = 0; i < D.length; i += 9) {
       const x0 = D[i], z0 = D[i + 2], ex = D[i + 3] - x0, ez = D[i + 5] - z0, L2 = ex * ex + ez * ez || 1e-6, t = ((x - x0) * ex + (z - z0) * ez) / L2; if (t < -.02 || t > 1.02) continue;
       const d = Math.abs((x - x0) * ez - (z - z0) * ex) / Math.sqrt(L2); if (d > D[i + 6]) continue; const y = D[i + 1] + (D[i + 4] - D[i + 1]) * Math.max(0, Math.min(1, t)); if (y > reach) continue;
-      const off = Math.abs(y - yHint), fit = Math.abs(y - yHint + .4);      // callers ask from ~0.3-0.5 m above the floor they stand on
+      const off = Math.abs(y - yHint), fit = Math.abs(y - yHint + .4) + 3 * d / D[i + 6];      // callers ask from ~0.4 m above their floor; where lanes merge, the lane you are centred on wins
       if (D[i + 7] === 2 ? fit < near && ty > y - .3 && (ty - y < 1.4 || off <= Math.abs(ty - yHint) + .02) : kind === 2 ? fit < near : y > best) { best = y; kind = D[i + 7]; const L = Math.sqrt(L2); slope = (D[i + 4] - D[i + 1]) / L; dx = ex / L; dz = ez / L; near = fit; }
     }
     if (best === -Infinity) best = ty;

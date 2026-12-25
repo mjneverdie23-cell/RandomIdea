@@ -21,6 +21,9 @@ User asked to choose between browser and Unreal/Godot. Chosen: browser (three.js
 - If more detail is wanted: wrap the same game as a desktop app with a larger texture/model pack (no 50 MB budget).
 - If Unreal is wanted later: `tools/pipeline` output (terrain, footprints, road and rail graph, trees) and the GLB models carry over; game code does not. Needs the user's own gaming PC.
 
+## Known map problems
+- Sotraveien bridge ramp at (-3992,3062), ~100 m from the west edge, rises 1 m in 2.5 m; its junction with Knappetunnelen is not drivable. The outer ~110 m should be a border zone the player is turned back from (not built yet).
+
 ## How to resume after a limit reset
 The user asked for automatic continuation (2026-12-25): a scheduled task named "Fortsett Bergen-spillet" wakes the lead session at 01:10, 06:10, 15:10 and 20:10 UTC. Delete it when the game is published.
 1. `git pull`, `npm install`, `npm test`, then `node tools/shot.mjs .shots/now.png "nomenu=1"`.
