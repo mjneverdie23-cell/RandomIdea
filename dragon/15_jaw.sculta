@@ -1,0 +1,9 @@
+# with: skull
+# Lower jaw, built shut and then opened; trough for the tongue between the tooth rows.
+def jface(x, y, z, T, B, W, pal=ss(.62, .42, abs(y) / W) * ss(T - 2.4, T - 1.1, z) * ss(-4, -9, x)) = -PJ * pal + (1 - pal) * (lerp(.24 * tiles(x, y, z, 1.4, .9, 0, .3), .46 * tiles(x, y, z, 2.4, .9, 0, .3), ss(-20, -10, x)) + .05 * scales(x, y, z, .8) + .40 * gs((z - T + 1.2) / .95) * ss(XL + 2.5, XL + 4.5, x) * ss(-6, -11, x) * (pow(abs(sin(1.45 * x + 1)), .5) - .62))
+def jhit(x, c, ca, sa, T, B, W, r) = clamp(r - .85 * blob(r * ca, c + r * sa, T, B, W, .05, .34), .1, 24)
+def jhit3(x, c, ca, sa, T, B, W, r) = jhit(x, c, ca, sa, T, B, W, jhit(x, c, ca, sa, T, B, W, jhit(x, c, ca, sa, T, B, W, r)))
+def jf(x, y, z) = blob(y, z, jtop(x), jlow(x), jwide(x), .05, .34)
+def jspot(x, c, ca, sa, T, B, W, r, y=r * ca, z=c + r * sa, f=jf(x, y, z), nx=jf(x + .15, y, z) - f, ny=jf(x, y + .15, z) - f, nz=jf(x, y, z + .15) - f, m=max(.02, sqrt(nx * nx + ny * ny + nz * nz)), d=jface(x, y, z, T, B, W) * min(1, r / 2.5) / m) = (x + d * nx * ss(JE - 1, JE - 3.5, x), y + d * ny * ss(JE, JE - 2, x), z + d * nz * ss(JE, JE - 2, x))
+def jring(x, M, T=jtop(x), B=jlow(x), W=jwide(x), c=.5 * (jtop(x) + jlow(x))) = [jspot(x, c, cos(2 * pi * j / M), sin(2 * pi * j / M), T, B, W, jhit3(x, c, cos(2 * pi * j / M), sin(2 * pi * j / M), T, B, W, jhit3(x, c, cos(2 * pi * j / M), sin(2 * pi * j / M), T, B, W, 2))) for j in range(M)]
+jaw_skin = seat(gape(sheet([jring(XL + .802 + (JE - XL) * i / round(210 * Q) * (.4 + .6 * i / round(210 * Q)), round(330 * Q)) for i in range(round(210 * Q))], t=0, closed=true))) | mat("skin", color=(.32, .10, .07), roughness=.6)

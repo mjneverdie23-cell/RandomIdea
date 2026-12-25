@@ -1,0 +1,3 @@
+# Rods along a cubic Bezier curve: horns, finger bones, tail spade. n = a direction roughly across the curve. rad(u) and rub(...) give the
+# radius along the rod and the relief on it.
+def rod(u, c, k, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, nx, ny, nz, r, tx=dbz(x0, x1, x2, x3, u), ty=dbz(y0, y1, y2, y3, u), tz=dbz(z0, z1, z2, z3, u), l=sqrt(tx * tx + ty * ty + tz * tz), ax=(ty * nz - tz * ny) / l, ay=(tz * nx - tx * nz) / l, az=(tx * ny - ty * nx) / l, m=max(.0001, sqrt(ax * ax + ay * ay + az * az)), bx=(ay * tz - az * ty) / l, by=(az * tx - ax * tz) / l, bzz=(ax * ty - ay * tx) / l) = (bz(x0, x1, x2, x3, u) + r * (c * bx + k * ax) / m, bz(y0, y1, y2, y3, u) + r * (c * by + k * ay) / m, bz(z0, z1, z2, z3, u) + r * (c * bzz + k * az) / m)

@@ -1,0 +1,7 @@
+# Neck, trunk and tail in one long sweep. s runs along the spine (in the trunk s = x). Every ring lies across the spine: a = sideways,
+# b = upwards, seen from the spine. T, B, W = distance to the back, the belly and the flank. The curve and its tables are in spine.sculta.
+def oval(a, b, T, B, W, v=max(b, 0) / T, w=max(-b, 0) / B) = pow(pow(abs(a) / W * (1 + .18 * v), 2.15) + pow(v + w, 2.15), .4651)
+def barrel(a, b, T, B, W, q=max(oval(a, b, T, B, W), .05), r=sqrt(a * a + b * b)) = r * (1 - 1 / q)
+# muscles and bones under the skin, mm outwards: cords along the neck, shoulder blade, ribs, flank, tail muscles
+def form(s, ay, b, T, B, an=atan2(b, ay + .001)) = (.55 * gs((an - .95) / .26) - .75 * gs((an - .42) / .20) + .45 * gs((an + .15) / .3) - .55 * gs((an + .75) / .16)) * ss(-52, -66, s) * ss(HEADS + 8, HEADS + 24, s) + .8 * gs(ay / 2.2) * ss(T - 5, T - 1, b) * ss(170, 120, s) + 1.4 * bar(s, ay, b, -42, 14, -2, -22, 14.5, 12, 3.2) - .9 * bar(s, ay, b, -17, 16, 11, -20, 17, -4, 2) + .42 * sin(1.05 * s + .45 * b) * ss(-20, -10, s) * ss(17, 6, s) * gs((an + .05) / .62) - .8 * bar(s, ay, b, 14, 14, 6, 19, 12.5, -9, 2.2) + 1.2 * bar(s, ay, b, 24, 12, 9, 46, 10, 6, 3) - .7 * gs((an - .05) / .16) * ss(50, 64, s) * ss(190, 130, s) + .4 * gs((an - .55) / .3) * ss(50, 64, s) * ss(190, 130, s)
+def lump(x, y, z, T, B, W) = barrel(y, z - ZC, T, B, W) - form(x, abs(y), z - ZC, T, B)

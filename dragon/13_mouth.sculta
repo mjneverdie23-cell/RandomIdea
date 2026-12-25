@@ -1,0 +1,16 @@
+# with: skull beam
+# Eyes, tongue with its forked tip, and the soft skin in the corners of the mouth. gx, gz = a point of the shut jaw after it has opened.
+eye_left = seat(icosphere(1.75, 5) | move(-14.2, -6.480, 8.7)) | mat("eye", color=(.6, .35, .05), roughness=.05)
+eye_right = seat(icosphere(1.75, 5) | move(-14.2, 6.480, 8.7)) | mat("eye", color=(.6, .35, .05), roughness=.05)
+def gx(x, z, g=-G * pi / 180) = GX + cos(g) * (x - GX) + sin(g) * (z - GZ)
+def gz(x, z, g=-G * pi / 180) = GZ - sin(g) * (x - GX) + cos(g) * (z - GZ)
+def web(u, v, s, a=lerp(-1, -11.5, pow(u, .5)), b=lerp(0, -13, pow(u, 1.2)), w=4 * v * (1 - v)) = (lerp(a, gx(b, jtop(b) - 2.2), v) + 4.2 * u * w, s * (lerp(.80 * wide(a), lerp(.84, .80, u) * jwide(b), v) - .8 * u * w + .22 * min(1, 2.5 * u) * sin(12 * u + 1.2 * sin(4 * v)) * w), lerp(low(a) + 2.8, gz(b, jtop(b) - 2.2), v))
+def side(s) = seat(sheet([[web(i / 30, j / 24, s) for j in range(25)] for i in range(31)], t=.6)) | mat("cheek", color=(.30, .09, .07), roughness=.4)
+cheek_left = side(-1)
+cheek_right = side(1)
+def tonguept(u, a, w=(.52 * jwide(lerp(-5, TX, u)) * (1 - .52 * ss(.55, 1, u))) * sqrt(min(1, (1.004 - u) / .05)), h=(1.25 - .55 * u) * sqrt(min(1, (1.004 - u) / .05)), x=lerp(-5, TX, u)) = (x, w * cos(a), jtop(x) - .6 * PJ + 2.8 * sin(pi * u) * u + 1.9 * u * u + h * sin(a) - .45 * h * gs(w * cos(a) / .6) * max(0, sin(a)) + .05 * sin(5 * x + 3 * cos(a)))
+def fork(s, N=round(40 * Q), M=round(26 * Q), z=jtop(TX) + 1.05) = sheet([[rod(i / (N - 1), cos(2 * pi * j / M), sin(2 * pi * j / M), TX + 2, s * .7, z - .1, TX - 1, s * .8, z + .5, TX - 3.6, s * 1.5, z + 1.6, TX - 6.6, s * 2.6, z + 1.5, 0, 1, .1, .82 * pow(max(0, 1 - .98 * i / (N - 1)), .6) + .03) for j in range(M)] for i in range(N)], t=0, closed=true)
+def lay(m) = seat(gape(m)) | mat("mouth", color=(.45, .15, .13), roughness=.3)
+tongue = lay(sheet([[tonguept(i / (round(80 * Q) - 1), 2 * pi * j / round(80 * Q)) for j in range(round(80 * Q))] for i in range(round(80 * Q))], t=0, closed=true))
+fork_left = lay(fork(-1))
+fork_right = lay(fork(1))

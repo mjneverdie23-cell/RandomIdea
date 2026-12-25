@@ -1,0 +1,21 @@
+# What is left of the knight: a sword driven between the stones and a shield against a fallen block.
+def bladept(a, w, t) = (w * cos(a), t * sin(a) * (1 - .45 * gs(cos(a) / .24)))
+def blade(z, w, t) = (z, [bladept(2 * pi * j / 40, w, t) for j in range(40)])
+def plant(m) = m | rot(9, -13, 24) | move(-86, -31, -3)
+sword = plant(loft([blade(38 * i / 40, 1.15 + .75 * i / 40, .34 + .10 * i / 40) for i in range(41)])) | mat("steel", color=(.55, .56, .58), roughness=.3, metallic=1)
+def guardpt(u, a, q=2 * u - 1, r=(.82 + .55 * pow(abs(q), 3)) * sqrt(max(.01, 1 - pow(abs(q), 14)))) = (8 * q, .85 * r * sin(a), 38 + r * cos(a) - .9 * q * q)
+guard = plant(sheet([[guardpt(i / 60, 2 * pi * j / 24) for j in range(24)] for i in range(61)], t=0, closed=true)) | mat("brass", color=(.55, .40, .18), roughness=.35, metallic=1)
+def gripr(z) = 1.0 + .10 * abs(sin(3.6 * z)) - .02 * z
+grip = plant(loft([(38 + 9.4 * i / 90, [(1.15 * gripr(9.4 * i / 90) * cos(2 * pi * j / 28), .95 * gripr(9.4 * i / 90) * sin(2 * pi * j / 28)) for j in range(28)]) for i in range(91)])) | mat("leather", color=(.12, .06, .03), roughness=.6)
+pommel = plant(icosphere(1.75, 4) | scale(1, .72, 1) | move(0, 0, 48.6)) | mat("brass", color=(.55, .40, .18), roughness=.35, metallic=1)
+# heater shield: v = 0 top edge .. 1 point; bowed; the cross and the rim are thin plates on top of it
+def half(v) = 9.6 * pow(max(0, 1 - pow(max(0, (v - .22) / .78), 1.75)), .75) + .02
+def shieldpt(u, v, h) = (u * half(v), -(h + 2.6 * (1 - pow(u * half(v) / 9.6, 2)) + .9 * sin(pi * v)) + .05 * scales(u * half(v), 0, 24 * v, 1.8), 24 * (1 - v))
+def lean(m) = m | rot(-31, 5, 9) | move(-47, -41.5, .6)
+shield = lean(sheet([[shieldpt(-1 + 2 * j / 48, .965 * i / 60, 0) for j in range(49)] for i in range(61)], t=.9)) | mat("cream", color=(.75, .70, .58), roughness=.5)
+cross_v = lean(sheet([[shieldpt((-1.6 + 3.2 * j / 12) / half(.02 + .86 * i / 60), .02 + .86 * i / 60, .45) for j in range(13)] for i in range(61)], t=.5)) | mat("red", color=(.42, .03, .02), roughness=.45)
+cross_h = lean(sheet([[shieldpt(.97 * (-1 + 2 * j / 48), .27 + .135 * i / 12, .46) for j in range(49)] for i in range(13)], t=.5)) | mat("red", color=(.42, .03, .02), roughness=.45)
+def edgept(t, a, s=t / max(.0001, abs(t)), v=.998 * abs(t), r=.55) = (s * half(v) + r * cos(a), -(2.6 * (1 - pow(half(v) / 9.6, 2)) + .9 * sin(pi * v)) + 1.1 * r * sin(a), 24 * (1 - v))
+rim_top = lean(sheet([[(9.62 * (-1 + 2 * i / 48), -2.6 * (1 - pow(-1 + 2 * i / 48, 2)) + .62 * sin(2 * pi * j / 14), 24 + .55 * cos(2 * pi * j / 14)) for j in range(14)] for i in range(49)], t=0, closed=true)) | mat("steel", color=(.55, .56, .58), roughness=.3, metallic=1)
+rim_left = lean(sheet([[edgept(-.0001 - i / 70, 2 * pi * j / 14) for j in range(14)] for i in range(70)], t=0, closed=true)) | mat("steel", color=(.55, .56, .58), roughness=.3, metallic=1)
+rim_right = lean(sheet([[edgept(.0001 + i / 70, 2 * pi * j / 14) for j in range(14)] for i in range(70)], t=0, closed=true)) | mat("steel", color=(.55, .56, .58), roughness=.3, metallic=1)

@@ -1,0 +1,30 @@
+# with: beam digits
+# Finger bones and the skin between them.
+S = 1
+NX = 0.3225
+NY = -0.7249
+NZ = 0.6088
+def fr(u, r0, r1) = (r0 + (r1 - r0) * pow(u, .8) + .30 * r0 * gs((u - .40) / .022) + .24 * r0 * gs((u - .72) / .018)) * sqrt(min(1, (1.004 - u) / .02))
+def fpt(u, c, k, r0, r1, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, r=fr(u, r0, r1)) = rod(u, c, k, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, 0.3225, -0.7249, 0.6088, r * (1 + .09 * tiles(bz(x0, x1, x2, x3, u) + r * c, bz(y0, y1, y2, y3, u) + r * k, bz(z0, z1, z2, z3, u), 1.4, .3, .5, .4)))
+def finger(L, r0, r1, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3) = sheet([[fpt(i / (round(1.9 * L * Q) - 1), cos(2 * pi * j / round(34 * Q)), sin(2 * pi * j / round(34 * Q)), r0, r1, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3) for j in range(round(34 * Q))] for i in range(round(1.9 * L * Q))], t=0, closed=true) | mat("bone", color=(.30, .12, .09), roughness=.6)
+def crumple(x, y, z, u, v, k) = .15 * sin(k * v + 1.6 * sin(4.2 * u + 5 * v)) * ss(.12, .35, u) * pow(max(0, sin(pi * v)), .5) + .12 * sin(34 * u + 5 * sin(2.6 * pi * v) + 3 * v) * ss(.45, .9, u) + .10 * scales(x, y, z, 2.2)
+def skinpt(u, v, k, B, x, y, z, n=B * pow(max(0, sin(pi * v)), .9) * u * (1.25 - .45 * u) + crumple(x, y, z, u, v, k)) = (x + n * NX, S * (y + n * NY), z + n * NZ)
+def scallop(u, v, c) = u * (1 - c * u * u * pow(max(0, sin(pi * v)), .85))
+bone_1 = finger(88.2326, 2.5, 0.62, -30.0, S * 55.0, 128.0, -34.358, S * 64.646, 156.579, -42.82, S * 83.501, 181.87, -52.0, S * 104.0, 198.0)
+bone_2 = finger(97.7804, 2.2, 0.5, -30.0, S * 55.0, 128.0, -12.578, S * 70.586, 151.959, 3.38, S * 96.101, 172.07, 14.0, S * 122.0, 184.0)
+bone_3 = finger(107.2474, 2.1, 0.5, -30.0, S * 55.0, 128.0, 2.932, S * 66.626, 138.099, 36.28, S * 87.701, 142.67, 61.0, S * 110.0, 142.0)
+bone_4 = finger(120.8884, 2.1, 0.5, -30.0, S * 55.0, 128.0, 10.522, S * 56.066, 122.589, 52.38, S * 65.301, 109.77, 84.0, S * 78.0, 95.0)
+def p1(u, v, w=scallop(u, v, 0.2)) = skinpt(u, v, 15, 8, lerp(bz(-30.0, -34.358, -42.82, -52.0, w), bz(-30.0, -12.578, 3.38, 14.0, w), v), lerp(bz(55.0, 64.646, 83.501, 104.0, w), bz(55.0, 70.586, 96.101, 122.0, w), v), lerp(bz(128.0, 156.579, 181.87, 198.0, w), bz(128.0, 151.959, 172.07, 184.0, w), v))
+web_1 = sheet([[p1(.05 + .95 * i / (round(128 * Q) - 1), j / (round(94 * Q) - 1)) for j in range(round(94 * Q))] for i in range(round(128 * Q))], t=.45) | mat("web", color=(.42, .13, .08), roughness=.5)
+def p2(u, v, w=scallop(u, v, 0.22)) = skinpt(u, v, 17, 9, lerp(bz(-30.0, -12.578, 3.38, 14.0, w), bz(-30.0, 2.932, 36.28, 61.0, w), v), lerp(bz(55.0, 70.586, 96.101, 122.0, w), bz(55.0, 66.626, 87.701, 110.0, w), v), lerp(bz(128.0, 151.959, 172.07, 184.0, w), bz(128.0, 138.099, 142.67, 142.0, w), v))
+web_2 = sheet([[p2(.05 + .95 * i / (round(128 * Q) - 1), j / (round(87 * Q) - 1)) for j in range(round(87 * Q))] for i in range(round(128 * Q))], t=.45) | mat("web", color=(.42, .13, .08), roughness=.5)
+def p3(u, v, w=scallop(u, v, 0.24)) = skinpt(u, v, 17, 9, lerp(bz(-30.0, 2.932, 36.28, 61.0, w), bz(-30.0, 10.522, 52.38, 84.0, w), v), lerp(bz(55.0, 66.626, 87.701, 110.0, w), bz(55.0, 56.066, 65.301, 78.0, w), v), lerp(bz(128.0, 138.099, 142.67, 142.0, w), bz(128.0, 122.589, 109.77, 95.0, w), v))
+web_3 = sheet([[p3(.05 + .95 * i / (round(128 * Q) - 1), j / (round(83 * Q) - 1)) for j in range(round(83 * Q))] for i in range(round(128 * Q))], t=.45) | mat("web", color=(.42, .13, .08), roughness=.5)
+def p4(u, v) = skinpt(u, v, 19, 7, (1 - u) * bz(-30.0, -8.147, 9.168, -22.0, v) + u * bz(84.0, 49.56, 42.84, 42.0, v) + (1 - v) * bz(-30.0, 10.522, 52.38, 84.0, u) + v * bz(-22.0, -0.667, 20.667, 42.0, u) - ((1 - u) * (1 - v) * -30.0 + (1 - u) * v * -22.0 + u * (1 - v) * 84.0 + u * v * 42.0), (1 - u) * bz(55.0, 43.699, 29.201, 9.0, v) + u * bz(78.0, 45.6, 38.28, 9.0, v) + (1 - v) * bz(55.0, 56.066, 65.301, 78.0, u) + v * bz(9.0, 9.0, 9.0, 9.0, u) - ((1 - u) * (1 - v) * 55.0 + (1 - u) * v * 9.0 + u * (1 - v) * 78.0 + u * v * 9.0), (1 - u) * bz(128.0, 106.023, 80.741, 64.0, v) + u * bz(95.0, 83.88, 81.12, 64.0, v) + (1 - v) * bz(128.0, 122.589, 109.77, 95.0, u) + v * bz(64.0, 64.0, 64.0, 64.0, u) - ((1 - u) * (1 - v) * 128.0 + (1 - u) * v * 64.0 + u * (1 - v) * 95.0 + u * v * 64.0))
+web_4 = sheet([[p4(.012 + .988 * i / (round(135 * Q) - 1), .99 * j / (round(140 * Q) - 1)) for j in range(round(140 * Q))] for i in range(round(135 * Q))], t=.45) | mat("web", color=(.42, .13, .08), roughness=.5)
+def p5(u, v) = skinpt(.6 * v, u, 8, 2.5, lerp(bz(-30.0, -8.147, 9.168, -22.0, u), bz(-30.0, -24.3, -33.34, -41.0, u), v), lerp(bz(55.0, 43.699, 29.201, 9.0, u), bz(55.0, 33.7, 15.22, 6.0, u), v), lerp(bz(128.0, 106.023, 80.741, 64.0, u), bz(128.0, 96.5, 73.5, 63.0, u), v))
+web_5 = sheet([[p5(.04 + .95 * i / (round(120 * Q) - 1), j / (round(44 * Q) - 1)) for j in range(round(44 * Q))] for i in range(round(120 * Q))], t=.45) | mat("web", color=(.42, .13, .08), roughness=.5)
+thumb = nail(9, 1.7, .5) | rot(3.2512, -56.3696, -26.5879) | move(-30.9225, 55.3856, 128.6635)
+# the wrist: a scaly ball that rounds off the end of the arm
+def knob(a, b, x=cos(a) * cos(b), y=sin(a) * cos(b), z=sin(b), r=3.36 + .30 * tiles(3.4 * x - 31, 3.4 * y + 56, 3.4 * z + 130, 1.9, -.6, .4, .7)) = (-31 + r * x, S * (56 + r * y), 130 + r * z)
+knuckle = sheet([[knob(2 * pi * j / round(80 * Q), -1.54 + 3.08 * i / (round(60 * Q) - 1)) for j in range(round(80 * Q))] for i in range(round(60 * Q))], t=0, closed=true) | mat("bone", color=(.30, .12, .09), roughness=.6)

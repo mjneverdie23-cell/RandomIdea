@@ -1,0 +1,14 @@
+# Worn paving: an oval slab, rings across x, flat underneath. Courses run along x; every stone has its own height, tilt and cracks.
+CX = 13
+CY = -20
+def rim(x) = 86 * sqrt(max(.0004, 1 - pow(abs(x) / 130, 2.4)))
+def press(x, y, fx, fy, r, d=sqrt((x - fx) * (x - fx) + (y - fy) * (y - fy)) / r) = ss(1.5, 1.0, d)
+# stones lie level and at height 0 where the dragon stands and where its tail rests
+def level(x, y) = min(1, press(x, y, 19.0, -17.5, 15.0) + press(x, y, 38.0, 17.5, 15.0) + press(x, y, -46.0, 17.5, 15.0))
+def stone(x, y, r, k, u, v, e=min(min(u, 1 - u) * 27, min(v, 1 - v) * 16) + .45 * sin(.33 * x + .6 * y + 2 * sin(.21 * x)) + .08 * scales(x, y, 0, 2.6), n=k + 57 * r, l=level(x, y)) = lerp(1.9 * (rand(n, 2) - .72) + 1.6 * (rand(n, 3) - .5) * (u - .5) + 1.3 * (rand(n, 5) - .5) * (v - .5), -.12, l) - 2.0 * ss(1.5, .2, e) - .30 * ss(2.6, .9, e) + lerp(1, .35, l) * (.26 * scales(x, y, 3 * r, 4.5) + .22 * scales(x, y, 0, 1.6) + .10 * scales(x, y, 0, .8) - .8 * ss(.72, .86, rand(n, 7)) * gs((u - .5 + .12 * sin(.6 * y + n) + .05 * sin(1.9 * y)) * 27 / .45))
+def course(x, y, r, a=(x + 1.2 * sin(.13 * x + 2 * r)) / 27 + rand(r, 1) + .5 * r, v=(y + .9 * sin(.07 * x)) / 16 - r) = stone(x, y, r, floor(a), a - floor(a), v)
+def paving(x, y) = course(x, y, floor((y + .9 * sin(.07 * x)) / 16))
+def fpt(x, E, y, d, s, e) = (s * (abs(y) + 1.8 * sin(min(d, .08) / .08 * pi / 2)) + CY, (paving(x + CX, y + CY) * e - 1.6 * (1 - e)) - (7.4 * d / .08 + .5 * scales(x, 3 * s, 90 * d, 4) * ss(0, .02, d)))
+def fat(x, E, t, y=clamp(t, -1, 1) * E, d=max(0, abs(t) - 1), s=t / max(.001, abs(t))) = fpt(x, E, y, d, s, ss(1, .965, abs(y) / E))
+def fring(x, M, E=rim(x)) = (x + CX, [fat(x, E, -1.08 + 2.16 * j / (M - 1)) for j in range(M)])
+floor_slab = loft([fring(-129.9 + 259.8 * i / (round(540 * Q) - 1), round(370 * Q)) for i in range(round(540 * Q))]) | rot(90, 0, 0) | rot(0, 0, 90) | mat("paving", color=(.24, .22, .20), roughness=.9)

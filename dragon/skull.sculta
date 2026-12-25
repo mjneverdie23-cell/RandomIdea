@@ -1,0 +1,58 @@
+# Head tables along x: snout (XL) to neck. KT, KB, KW = top, lip line and half width of the upper head; JT, JB, JW = the lower jaw, shut.
+KT = [(-45, 5.48), (-42, 6.035), (-39, 6.412), (-36, 7.616), (-33, 8.571), (-30, 7.852), (-27, 7.455), (-24, 7.641), (-21, 8.519), (-18, 10.282), (-15, 12.261), (-12, 13.504), (-9, 13.72), (-6, 13.344), (-3, 12.014), (0, 11.409), (3, 5.983), (6, 5.832), (9, 3.8), (12, 1.936), (15, -1.302)]
+KB = [(-45, -1.718), (-42, -2.548), (-39, -2.449), (-36, -3.264), (-33, -1.815), (-30, -0.911), (-27, -1.142), (-24, -1.954), (-21, -2.189), (-18, -1.495), (-15, -0.72), (-12, 0.139), (-9, 0.778), (-6, 1.191), (-3, 0.36), (0, 0.428), (3, -6.225), (6, -6.641), (9, -8.862), (12, -10.755), (15, -14.267)]
+KW = [(-45, 4.06), (-42, 4.426), (-39, 4.649), (-36, 5.321), (-33, 5.772), (-30, 5.482), (-27, 5.348), (-24, 5.773), (-21, 6.562), (-18, 7.714), (-15, 8.798), (-12, 9.767), (-9, 10.187), (-6, 10.351), (-3, 9.523), (0, 9.301), (3, 4.45), (6, 5.699), (9, 5.229), (12, 5.746), (15, 4.544)]
+JT = [(-45, -3.638), (-42, -3.948), (-39, -3.954), (-36, -4.213), (-33, -3.408), (-30, -2.494), (-27, -2.674), (-24, -3.219), (-21, -3.485), (-18, -2.892), (-15, -2.353), (-12, -2.239), (-9, -1.831), (-6, -0.768), (-3, 1.59), (0, 2.854), (3, 6.532), (6, 5.788), (9, 6.143), (12, 5.819), (15, 6.664)]
+JB = [(-45, -6.828), (-42, -7.655), (-39, -8.139), (-36, -9.012), (-33, -8.839), (-30, -8.161), (-27, -7.935), (-24, -8.389), (-21, -9.068), (-18, -10.019), (-15, -10.886), (-12, -11.688), (-9, -11.862), (-6, -11.695), (-3, -9.636), (0, -8.839), (3, 1.536), (6, -0.621), (9, 0.42), (12, -0.532), (15, 1.956)]
+JW = [(-45, 3.561), (-42, 3.921), (-39, 4.162), (-36, 4.723), (-33, 5.049), (-30, 4.88), (-27, 4.878), (-24, 5.161), (-21, 5.874), (-18, 6.893), (-15, 8.006), (-12, 9.025), (-9, 9.819), (-6, 10.214), (-3, 9.663), (0, 8.822), (3, 5.527), (6, 6.187), (9, 5.874), (12, 6.159), (15, 5.417)]
+HY = 33
+HP = -9
+G = 22
+JX = -96.6123
+JY = -18.6779
+JZ = 128.7244
+def seat(m) = m | rot(0, HP, 0) | rot(0, 0, HY) | move(JX, JY, JZ)
+XL = -37.5
+XT = -31
+TP = 2.5
+C0 = 2.2
+C1 = -6
+VT = .34
+VB = .04
+PW = 2.4
+PD = 1.6
+PJ = 1.4
+GX = 1
+GZ = 0
+TX = -30
+TH = .9
+JE = 6
+RIM = .30
+# brow, boss behind the eye, cheek bone down to the joint, two ridges along the nose, swollen nostrils
+def lumps(x, ay, z) = smin(smin(cap(x, ay, z, -21.5, 3.6, 8.6, -13.5, 7.0, 11.6, .9, 1.7), cap(x, ay, z, -13.5, 7.0, 11.6, -5.5, 8.6, 12.2, 1.7, 2.7), .8), smin(smin(cap(x, ay, z, -19, 6.0, 4.0, -9, 9.0, 5.2, 1.1, 2.1), cap(x, ay, z, -9, 9.0, 5.2, 0, 9.4, 3.2, 2.1, 2.7), 1), smin(cap(x, ay, z, -32, 2.6, 7.7, -21, 2.6, 8.0, .8, .9), cap(x, ay, z, -34.6, 3.3, 6.2, -32.8, 3.6, 6.6, 2.3, 1.9), 1), .5), .5)
+def eye(x, z, u=(x - -14.2) * .96 + (z - 8.7) * .28, v=(z - 8.7) * .96 - (x - -14.2) * .28) = sqrt(u * u / 3.0 + v * v / 1.45)
+def nostril(x, z, u=(x + 34.6) * .80 - (z - 6.4) * .60, v=(z - 6.4) * .80 + (x + 34.6) * .60) = sqrt(u * u / 1.5 + v * v / .42)
+# the neck where it leaves the head, so that both share one skin
+def nape(x, y, z) = cap(x, y, z, -0.2589, 0.3894, 1.8149, 11.9956, -1.0726, -4.6116, 7.3093, 8.8392, 1.1248)
+# scales of the head: small on the snout, large on the crown and the cheeks, a row of plates along both lips
+def rough(x, y, z, T, B, ay=abs(y), k=max(ss(-19, -9, x), ss(T - 2.6, T - .6, z) * ss(-35, -30, x))) = lerp(.22 * tiles(x, y, z, 1.35, .9, 0, -.3), .50 * tiles(x, y, z, 2.5, .95, 0, .2), k) + .05 * scales(x, y, z, .8) - .9 * gs((x + 24) / 4) * gs((z - 4.4) / 1.9) * ss(3, 4.6, ay) + .42 * gs((z - B - 1.3) / 1.0) * ss(XL + 2, XL + 4, x) * ss(-5, -10, x) * (pow(abs(sin(1.45 * x)), .5) - .62)
+# ---- shared head shape: T, B, W = top, bottom, half width of the ring at x
+def tip(x, t=clamp((XT - x) / (XT - XL), 0, 1)) = sqrt(max(0, 1 - pow(t, TP)))
+def hoval(y, z, T, B, W, vt, vb, c=.5 * (B + T), v=max(z - c, 0) / (T - c), w=max(c - z, 0) / (c - B)) = pow(pow(abs(y) / W * (1 + vt * v * v / (v + .2) + vb * w * w / (w + .2)), PW) + pow(v + w, PW), 1 / PW)
+def blob(y, z, T, B, W, vt, vb, c=.5 * (B + T), q=max(hoval(y, z, T, B, W, vt, vb), .05), r=sqrt(y * y + (z - c) * (z - c))) = r * (1 - 1 / q)
+def head(x, y, z, T, B, W) = smin(smin(blob(y, z, T, B, W, VT, VB), lumps(x, abs(y), z), 1.8), nape(x, y, z), 5)
+def top(x, e=tip(x)) = C0 + (spl(KT, 3, x) - C0) * e
+def low(x, e=tip(x)) = C0 + (spl(KB, 3, x) - C0) * e
+def wide(x, e=tip(x)) = spl(KW, 3, x) * (.03 + .97 * e)
+def jtop(x, e=tip(x - .8)) = C1 + (spl(JT, 3, x) - C1) * e
+def jlow(x, e=tip(x - .8)) = C1 + (spl(JB, 3, x) - C1) * e
+def jwide(x, e=tip(x - .8)) = spl(JW, 3, x) * (.03 + .97 * e)
+# height of the lip edge where the teeth stand, 0.7 of the way out
+def lipz(x, B, T, c=.5 * (B + T)) = c + (B - c) * pow(1 - pow(.71, PW), 1 / PW)
+# the lower jaw is built shut, then turned open by G degrees round the joint (GX, GZ)
+def gape(m) = m | move(-GX, 0, -GZ) | rot(0, -G, 0) | move(GX, 0, GZ)
+# where a point of the head ends up in the world; the same for the lower jaw
+def world(x, y, z, a=HP * pi / 180, b=HY * pi / 180, X=cos(a) * x + sin(a) * z) = (cos(b) * X - sin(b) * y + JX, sin(b) * X + cos(b) * y + JY, cos(a) * z - sin(a) * x + JZ)
+def jworld(x, y, z, g=-G * pi / 180) = world(GX + cos(g) * (x - GX) + sin(g) * (z - GZ), y, GZ - sin(g) * (x - GX) + cos(g) * (z - GZ))
+# middle and radius of the eye, for paint.py
+EYE = [-14.2, 6.48, 8.7, 1.75]

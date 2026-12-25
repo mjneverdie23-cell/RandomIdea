@@ -1,0 +1,5 @@
+# with: hind trunk spine body
+MORE = 20
+PL = 4.6
+def over(x, y, z) = upper(x, abs(y), z, lerp(10, 21, clamp(.5 + 9 * y, 0, 1)), lerp(19, 19, clamp(.5 + 9 * y, 0, 1)), lerp(34, 31.5, clamp(.5 + 9 * y, 0, 1)))
+hips = stretch(-10, 60, 340)

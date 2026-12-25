@@ -1,0 +1,5 @@
+# with: fore wing trunk spine body
+MORE = 20
+PL = 4.6
+def over(x, y, z) = smin(upper(x, abs(y), z, lerp(-27, -20, clamp(.5 + 9 * y, 0, 1)), lerp(19.5, 18.5, clamp(.5 + 9 * y, 0, 1)), lerp(37, 32, clamp(.5 + 9 * y, 0, 1))), armroot(x, abs(y), z), 4)
+chest = stretch(-59, -7, 380)

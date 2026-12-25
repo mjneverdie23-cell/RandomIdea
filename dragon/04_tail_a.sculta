@@ -1,0 +1,5 @@
+# with: trunk spine body
+MORE = 4
+PL = 4.2
+def over(x, y, z) = 99
+tail_a = stretch(57, 140, 170)
