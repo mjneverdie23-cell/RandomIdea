@@ -6,7 +6,10 @@ Read this first when resuming. Each owner keeps `docs/progress/<dir>.md` current
 - [x] Map pipeline (`tools/pipeline`): fetch 20 s, build 60 s. Needs a Python venv with `tools/pipeline/requirements.txt`.
 - [x] Engine core, contracts, headless screenshot tool, tests
 - [ ] Wave 1: ground, city, env, vehicles, traffic, people, ui (parallel subagents, one per directory)
-- [ ] Wave 2: police and wanted level, optional Google 3D Tiles mode, integration, balancing, performance
+- [x] Optional Google 3D Tiles mode (`src/google`), alignment tested offline only: no key here to test the live service
+- [x] `node tools/pack.mjs` builds `dist-pack/` for the claude.ai artifact (binaries wrapped as JSON so shared links work)
+- [ ] Wave 2: integration, balancing, performance, LiDAR building heights if the hosts get allowed
+- Missions: **dropped for now** at the user's request (2026-12-25). Do not build them unless asked again.
 - [ ] Publish build
 
 ## How to resume after a limit reset
