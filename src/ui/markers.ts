@@ -26,6 +26,7 @@ export class Markers {
       let w = this.views[k]; if (!w) { const el = h('div', 'mark', this.root), arrow = h('i', 'arrow', el), ic = icon(m.icon, el); w = this.views[k] = { el, ic, arrow, tx: new Txt(h('b', '', el)), tf: '', vis: false }; }
       setIcon(w.ic, m.icon); if (el(w) !== m.color) { w.el.style.setProperty('--c', m.color ?? COLORS.ochre); w.el.dataset.c = m.color ?? ''; } w.tx.set(d < 4 ? '' : dist(d));
       v.set(m.x, y + Math.min(6, 2.4 + d * .02), m.z).project(ctx.camera); const behind = v.z > 1; let sx = v.x, sy = v.y; if (behind) { sx = -sx; sy = -1; } const mx = 1 - 60 / W, my = 1 - 76 / H, off = behind || Math.abs(sx) > mx || Math.abs(sy) > my;
+      if (off && m.id === 'shop') { if (w.vis) { w.vis = false; w.el.style.display = 'none'; } continue; }      // shops only show when you look at them
       if (off) { const f = Math.max(Math.abs(sx) / mx, Math.abs(sy) / my, 1e-4); sx /= f; sy /= f; }
       const tf = `translate(${((sx + 1) * W / 2).toFixed(0)}px,${((1 - sy) * H / 2).toFixed(0)}px)`; if (tf !== w.tf) { w.tf = tf; w.el.style.transform = tf; } if (w.vis !== true) { w.vis = true; w.el.style.display = ''; }
       const cls = off ? 'mark off' : 'mark'; if (w.el.className !== cls) w.el.className = cls; if (off) { const a = `rotate(${Math.round(Math.atan2(sx * W, sy * H) * 57.3)}deg)`; if (w.arrow.style.transform !== a) w.arrow.style.transform = a; }

@@ -70,7 +70,7 @@ export function create(): System {
         setMarker(m: Marker) { marks.set(m); if (m.route) { gps.set({ x: m.x, z: m.z }); routed = m.id; } }, removeMarker(id) { marks.remove(id); if (routed === id) { routed = ''; gps.set(null); } },
         setWaypoint(p) { routed = p ? 'waypoint' : ''; gps.set(p); if (p) marks.set({ id: 'waypoint', x: p.x, z: p.z, icon: 'pin', color: '#ffd166', world: true, radius: 2 }); else marks.remove('waypoint'); gps.reached = () => { marks.remove('waypoint'); routed = ''; hud.toast('You have arrived'); }; },
       };
-      const draw = ctx.env.render; let covered = 0; ctx.env.render = (c2, dt) => { covered = c2.state.mode === 'map' ? covered + 1 : 0; if (covered < 8) draw.call(ctx.env, c2, dt); };      // the map hides the scene, so do not draw it
+      const draw = ctx.env.render; let covered = 0; ctx.env.render = (c2, dt) => { covered = c2.state.mode === 'map' ? covered + 1 : 0; if (covered < 3) draw.call(ctx.env, c2, dt); };      // the map hides the scene, so do not draw it
       ctx.ui = ui; (window as any).__ui = { menus, map, photo, hud, startPhoto, openMap, openPhone, phone, audio, taxi, gps, tiles, pause, play, toTitle, photos };
       const size = () => { W = innerWidth; H = innerHeight; mini.resize(); map.resize(); }; addEventListener('resize', size); size(); requestAnimationFrame(size);
       ctx.bus.on('mode', e => { if (e.mode === 'menu' && !title && !ctx.state.paused) { title = true; menus.openTitle(); ctx.input.enabled = false; audio.radio.setMenu(true); } }); ctx.bus.on('scooter:rent', () => stat(ctx, 'scooters')); ctx.bus.on('player:respawn', () => { autosave = 2; });

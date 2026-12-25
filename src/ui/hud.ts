@@ -1,5 +1,6 @@
 import type { Ctx, Vehicle, Weather } from '../core/types.ts';
 import { clock, dist, Flag, h, icon, kr, mmss, Num, setIcon, Txt } from './dom.ts';
+import { tr } from './i18n.ts';
 import { districtAt, streetAt } from './places.ts';
 import type { Gps } from './gps.ts';
 
@@ -8,7 +9,10 @@ export const temperature = (w: Weather, hour: number) => Math.round(WX[w][1] + 3
 export const weatherIcon = (w: Weather, hour: number) => w === 'clear' && (hour < 6 || hour > 21) ? 'moon' : WX[w][0];
 const arc = (r: number, a0: number, a1: number) => { const p = (a: number) => `${(100 + r * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(100 - r * Math.cos(a * Math.PI / 180)).toFixed(2)}`; return `M${p(a0)}A${r} ${r} 0 0 ${a1 > a0 ? 1 : 0} ${p(a1)}`; };
 /** What the vehicles system may tell us about a rented scooter (all optional). */
-interface Rental { seconds?: number; cost?: number; zone?: string }
+/** The running scooter rental. `lock` is the speed the rider locked in km/h, 0 = off. */
+export interface Rental { seconds?: number; cost?: number; lock?: number; setLock?(kmh: number): void }
+export const LOCKS = [0, 10, 20, 35, 50];
+export const rental = (c: Ctx): Rental => c.vehicles.rental ?? {};
 
 export class Hud {
   root: HTMLElement; mapSlot: HTMLElement; private t: Record<string, Txt> = {}; private f: Record<string, Flag> = {}; private n: Record<string, Num> = {}; private wIc: SVGSVGElement; private gunIc: SVGSVGElement; private toasts: HTMLElement; private queue: { text: string; ms: number }[] = [];
@@ -34,7 +38,8 @@ export class Hud {
     ctx.bus.on('state', e => { if (e.key === 'wanted') this.starT = 4; });
   }
   private gps: Gps;
-  toast(text: string, ms = 4200) { if (this.toasts.childElementCount < 3) this.showToast(text, ms); else if (this.queue.length < 6) this.queue.push({ text, ms }); }
+  /** The same message with a new number (speed lock steps) replaces the one on screen instead of queueing behind it. */
+  toast(text: string, ms = 4200) { if (text.startsWith('Speed lock')) { const old = [...this.toasts.children].find(e => ((e as any).src0 as string)?.startsWith('Speed lock')); if (old) { old.textContent = tr(text); (old as any).src0 = text; return; } } if (this.toasts.childElementCount < 3) this.showToast(text, ms); else if (this.queue.length < 6) this.queue.push({ text, ms }); }
   private showToast(text: string, ms: number) { const e = h('div', 'toast', this.toasts, text); requestAnimationFrame(() => e.classList.add('on')); setTimeout(() => { e.classList.remove('on'); setTimeout(() => { e.remove(); const q = this.queue.shift(); if (q) this.showToast(q.text, q.ms); }, 260); }, ms); }
   subtitle(text: string, ms = 4000, who = '') { this.t.sub.set(text); this.t.who.set(who); this.f.sub.set(!!text); this.subT = ms / 1000; }
   big(title: string, sub = '', kind: 'pass' | 'fail' | 'info' = 'info', ms = 4200) { this.t.big.set(title); this.t.bigs.set(sub); this.bigEl.className = 'big ' + kind; this.f.big = new Flag(this.bigEl); this.f.big.set(true); this.bigT = ms / 1000; }
@@ -57,7 +62,7 @@ export class Hud {
     f.veh.set(!!v && p.state !== 'passenger'); if (v) {
       const kmh = Math.abs(v.speed) * 3.6, boat = v.spec.kind === 'boat' || v.spec.kind === 'ferry'; t.kmh.set(String(Math.round(boat ? kmh / 1.852 : kmh))); t.unit.set(boat ? 'knots' : 'km/h'); n.pw.set(Math.min(1, Math.abs(v.speed) / v.spec.topSpeed));
       if (v !== this.lastV) { this.vehT = 4; t.vname.set(v.spec.name); } const e = v.battery !== undefined; f.bat.set(e); if (e) { const b = v.battery! > 1 ? v.battery! : v.battery! * 100; t.bat.set(`${Math.round(b)} %`); f.batlow.set(b < 15); }
-      const sc = v.spec.kind === 'escooter' && this.rent.on; f.rent.set(sc); f.limit.set(sc && !!ctx.vehicles.rental?.zone); if (sc) { const R: Rental = ctx.vehicles.rental ?? {}, sec = R.seconds ?? ctx.time - this.rent.t; t.rent.set(`${mmss(sec)}   ${kr(R.cost ?? 10 + sec / 60 * 2.9)}`); if (R.zone) t.limit.set(/(\d+) km/.exec(R.zone)?.[1] ?? '6'); }
+      const sc = v.spec.kind === 'escooter' && this.rent.on; const R = rental(ctx); f.rent.set(sc); f.limit.set(sc && !!R.lock); if (sc) { if (R.lock) t.limit.set(String(R.lock)); const sec = R.seconds ?? ctx.time - this.rent.t; t.rent.set(`${mmss(sec)}   ${kr(R.cost ?? 10 + sec / 60 * 2.9)}`); }
       f.dam.set(v.health < 70 && v.spec.kind !== 'escooter'); if (v.health < 70) t.dam.set(`${Math.max(0, Math.round(v.health))} %`);
     } this.lastV = v;
     const it = s.mode === 'playing' ? p.interaction : null; f.prompt.set(!!it); if (it) { t.key.set(it.key ?? 'E'); t.prompt.set(it.label); }

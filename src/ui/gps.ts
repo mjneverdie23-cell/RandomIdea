@@ -4,9 +4,11 @@ import { isDrivable, isWalkable, type Edge } from '../core/roads.ts';
 /** Walkers use paths, quiet streets and the sidewalks of bigger roads, but not motorways or road tunnels. */
 const FOOT = (e: Edge) => isWalkable(e) || e.cls >= 5 && e.cls <= 9;
 const cost = (e: Edge) => e.cls <= 1 || e.cls > 14 || e.cls <= 5 && (e.flags & 2) !== 0 ? 0 : e.cls <= 5 ? 1.25 : e.cls === 13 ? 1.15 : 1;
+/** Cars pay extra for a wrong way or a pedestrian street instead of being refused, so a walled-in start still gets a route. */
+const driveCost = (e: Edge, fwd: boolean) => e.cls > 9 ? 0 : (e.cls === 9 ? 12 : e.cls === 8 ? 2.5 : e.cls <= 4 ? 1 : 1.35) * (e.oneway === 1 && !fwd || e.oneway === -1 && fwd ? 10 : 1);
 let G: Float32Array, came: Int32Array, seen: Uint8Array;
-/** A* for people; edges of all streets are allowed so the walk network stays in one piece. */
-function walkRoute(ctx: Ctx, from: number, to: number): { edge: number; fwd: boolean }[] | null {
+/** A*; people may use all streets so their network stays in one piece. */
+function search(ctx: Ctx, from: number, to: number, drive: boolean): { edge: number; fwd: boolean }[] | null {
   const N = ctx.roads.nodes, E = ctx.roads.edges, T = N[to], heap: number[] = [], key: number[] = []; G ??= new Float32Array(N.length); came ??= new Int32Array(N.length); seen ??= new Uint8Array(N.length); G.fill(Infinity); seen.fill(0); G[from] = 0; came[from] = -1;
   const push = (n: number, f: number) => { let i = heap.push(n) - 1; key.push(f); while (i) { const p = (i - 1) >> 1; if (key[p] <= f) break; heap[i] = heap[p]; key[i] = key[p]; i = p; } heap[i] = n; key[i] = f; };
   const pop = () => { const r = heap[0], n = heap.pop()!, f = key.pop()!, L = heap.length; if (L) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= L) break; if (c + 1 < L && key[c + 1] < key[c]) c++; if (f <= key[c]) break; heap[i] = heap[c]; key[i] = key[c]; i = c; } heap[i] = n; key[i] = f; } return r; };
@@ -14,7 +16,7 @@ function walkRoute(ctx: Ctx, from: number, to: number): { edge: number; fwd: boo
   while (heap.length) {
     const n = pop(); if (seen[n]) continue; seen[n] = 1;
     if (n === to) { const r: { edge: number; fwd: boolean }[] = []; let c = n; while (came[c] >= 0) { const e = E[came[c]], fwd = e.b === c && (e.a !== c); r.push({ edge: e.id, fwd }); c = fwd ? e.a : e.b; } return r.reverse(); }
-    for (const id of N[n].edges) { const e = E[id], k = cost(e); if (!k) continue; const m = e.a === n ? e.b : e.a, g = G[n] + e.len * k; if (g < G[m]) { G[m] = g; came[m] = id; push(m, g + Math.hypot(N[m].x - T.x, N[m].z - T.z)); } }
+    for (const id of N[n].edges) { const e = E[id], k = drive ? driveCost(e, e.a === n) : cost(e); if (!k) continue; const m = e.a === n ? e.b : e.a, g = G[n] + e.len * k; if (g < G[m]) { G[m] = g; came[m] = id; push(m, g + Math.hypot(N[m].x - T.x, N[m].z - T.z)); } }
   }
   return null;
 }
@@ -22,7 +24,7 @@ export function routeBetween(ctx: Ctx, ax: number, az: number, bx: number, bz: n
   const R = ctx.roads, a = R.nearest(ax, az, 400, ok), b = R.nearest(bx, bz, 400, ok); if (!a || !b) return null;
   const out: number[] = [ax, az, a.x, a.z];
   if (a.edge !== b.edge) {
-    const find = (f: number, t: number) => mode === 'walk' ? walkRoute(ctx, f, t) : R.route(f, t, 'drive'), startB = a.edge.oneway === 1 || a.edge.oneway !== -1 && a.t > a.edge.len / 2, endA = b.edge.oneway === 1 || b.edge.oneway !== -1 && b.t < b.edge.len / 2; let path = find(startB ? a.edge.b : a.edge.a, endA ? b.edge.a : b.edge.b);
+    const find = (f: number, t: number) => search(ctx, f, t, mode === 'drive'), startB = a.edge.oneway === 1 || a.edge.oneway !== -1 && a.t > a.edge.len / 2, endA = b.edge.oneway === 1 || b.edge.oneway !== -1 && b.t < b.edge.len / 2; let path = find(startB ? a.edge.b : a.edge.a, endA ? b.edge.a : b.edge.b);
     if (!path) path = find(startB ? a.edge.a : a.edge.b, endA ? b.edge.b : b.edge.a); if (!path) return ok === FOOT ? routeBetween(ctx, ax, az, bx, bz, mode, isDrivable) : null;      // a courtyard path without a link: start from the street instead
     const cut = (e: Edge, t: number, toB: boolean) => { const p = e.pts, c = e.cum; if (toB) { for (let i = 0; i < c.length; i++) if (c[i] > t) out.push(p[i * 3], p[i * 3 + 2]); } else for (let i = c.length - 1; i >= 0; i--) if (c[i] < t) out.push(p[i * 3], p[i * 3 + 2]); };
     if (!path.length || path[0].edge !== a.edge.id) cut(a.edge, a.t, startB);
@@ -40,7 +42,7 @@ export class Gps {
     const mode = kind === 'boat' || kind === 'ferry' || ctx.player.state === 'swim' ? 'direct' : v && kind !== 'escooter' && kind !== 'bicycle' ? 'drive' : 'walk'; this.wait -= dt;
     if (mode !== this.mode) { this.mode = mode; this.line = null; this.wait = 0; }
     if (mode === 'direct') { this.line = null; this.left = direct; }
-    else if (!this.line) { this.left = direct; if (this.wait <= 0) { this.wait = 4; this.line = routeBetween(ctx, p.x, p.z, T.x, T.z, mode); this.at = 0; this.version++; if (this.line) { const L = this.line, n = L.length / 2; this.cum = new Float32Array(n); for (let i = 1; i < n; i++) this.cum[i] = this.cum[i - 1] + Math.hypot(L[i * 2] - L[i * 2 - 2], L[i * 2 + 1] - L[i * 2 - 1]); } } }
+    else if (!this.line) { this.left = direct; if (this.wait <= 0) { this.wait = 4; this.line = routeBetween(ctx, p.x, p.z, T.x, T.z, mode) ?? (mode === 'drive' ? routeBetween(ctx, p.x, p.z, T.x, T.z, 'walk') : null); this.at = 0; this.version++; if (this.line) { const L = this.line, n = L.length / 2; this.cum = new Float32Array(n); for (let i = 1; i < n; i++) this.cum[i] = this.cum[i - 1] + Math.hypot(L[i * 2] - L[i * 2 - 2], L[i * 2 + 1] - L[i * 2 - 1]); } } }
     else {
       const L = this.line, n = L.length / 2; let bd = 1e9, bi = this.at, bt = 0;
       for (let i = this.at; i < Math.min(n - 1, this.at + 40); i++) { const ex = L[i * 2 + 2] - L[i * 2], ez = L[i * 2 + 3] - L[i * 2 + 1], t = Math.max(0, Math.min(1, ((p.x - L[i * 2]) * ex + (p.z - L[i * 2 + 1]) * ez) / (ex * ex + ez * ez || 1e-9))), d = Math.hypot(p.x - L[i * 2] - ex * t, p.z - L[i * 2 + 1] - ez * t); if (d < bd - .01) { bd = d; bi = i; bt = t; } }

@@ -1,6 +1,7 @@
 import type { Ctx, Weather } from '../core/types.ts';
 import { addMoney, setState } from '../core/state.ts';
 import { button, clock, dist, h, icon, kr, mmss, Txt } from './dom.ts';
+import { LOCKS, rental } from './hud.ts';
 import { tr } from './i18n.ts';
 import { STATIONS, type Radio } from './audio/radio.ts';
 import { temperature, weatherIcon } from './hud.ts';
@@ -35,9 +36,9 @@ export class Phone {
   private scooter() {
     const c = this.ctx, p = c.player, S = c.vehicles.scooters, box = this.view; let sig = '';
     this.live = () => {
-      const riding = p.vehicle?.spec.kind === 'escooter' && p.state === 'vehicle', R = c.vehicles.rental, L = (S?.list ?? []).filter(q => !q.busy).map(q => ({ q, d: Math.hypot(q.x - p.pos.x, q.z - p.pos.z) })).sort((a, b) => a.d - b.d).slice(0, 7), s = riding + '|' + (riding ? Math.floor((R?.seconds ?? 0) / 5) : 0) + L.map(o => o.q.id + ':' + Math.round(o.d / 5)).join(); if (s === sig) return; sig = s; box.replaceChildren();
-      if (riding) { const w = h('div', 'pwx', box); icon('scooter', w); const i = h('div', '', w); h('b', '', i, kr(R?.cost ?? 10)); h('span', '', i, mmss(R?.seconds ?? 0)); h('p', 'ph', box, 'Get off to end the rental.'); button('End ride', box, () => { this.act.close(); p.exit(); }, 'btn main'); return; }
-      h('p', 'ph', box, 'kr 10 to unlock, then kr 2,90 per minute.'); if (!L.length) { h('p', 'pe', box, 'No scooters near you. Try the city centre or a Bybanen stop.'); return; }
+      const riding = p.vehicle?.spec.kind === 'escooter' && p.state === 'vehicle', R = rental(c), L = (S?.list ?? []).filter(q => !q.busy).map(q => ({ q, d: Math.hypot(q.x - p.pos.x, q.z - p.pos.z) })).sort((a, b) => a.d - b.d).slice(0, 7), s = riding + '|' + (R.lock ?? 0) + '|' + (riding ? Math.floor((R.seconds ?? 0) / 5) : 0) + L.map(o => o.q.id + ':' + Math.round(o.d / 5)).join(); if (s === sig) return; sig = s; box.replaceChildren();
+      if (riding) { const w = h('div', 'pwx', box); icon('scooter', w); const i = h('div', '', w); h('b', '', i, kr(R.cost ?? 10)); h('span', '', i, mmss(R.seconds ?? 0)); if (R.setLock) { const l = h('div', 'plock', box); h('b', '', l, 'Speed lock'); const g = h('div', 'seg', l); for (const k of LOCKS) { const b = button(k ? String(k) : 'Off', g, () => { R.setLock!(k); sig = ''; this.live?.(); }, 'sb' + ((R.lock ?? 0) === k ? ' cur' : '')); b.setAttribute('aria-pressed', String((R.lock ?? 0) === k)); } } h('p', 'ph', box, 'Get off to end the rental.'); button('End ride', box, () => { this.act.close(); p.exit(); }, 'btn main'); return; }
+      h('p', 'ph', box, 'kr 10 to unlock, then kr 2,90 per minute. Up to 50 km/h.'); if (!L.length) { h('p', 'pe', box, 'No scooters near you. Try the city centre or a Bybanen stop.'); return; }
       for (const { q, d } of L) { const r = this.item('scooter', `${q.operator} ${Math.round(q.battery)} %`, `${dist(d)}, ${streetAt(c, q.x, q.z) || districtAt(q.x, q.z, false)}`, '#18a58a'); if (d < 9 && !p.vehicle) button('Unlock', r, () => { this.act.close(); S!.rent(q.id); }, 'btn main'); else button('Show way', r, () => { c.ui.setWaypoint({ x: q.x, z: q.z }); this.act.close(); }); }
     }; this.live();
   }
