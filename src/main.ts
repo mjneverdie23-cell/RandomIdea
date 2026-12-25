@@ -4,6 +4,7 @@ import { Input } from './core/input.ts';
 import { World } from './core/world.ts';
 import { RoadGraph } from './core/roads.ts';
 import { newSettings, newState, setState } from './core/state.ts';
+import { AutoQuality, STEPS, isLevel, startStep } from './core/auto.ts';
 import { setProgress } from './core/data.ts';
 import { FlyCam, stubAudio, stubEnv, stubPeople, stubPlayer, stubTraffic, stubUi, stubVehicles } from './core/stubs.ts';
 import type { Ctx, Quality, System } from './core/types.ts';
@@ -25,8 +26,10 @@ const text = (t: string) => { const e = document.getElementById('boot-text'); if
 
 async function boot() {
   const canvas = $('game') as HTMLCanvasElement, renderer = new THREE.WebGLRenderer({ canvas, antialias: params.get('aa') !== '0', powerPreference: 'high-performance', logarithmicDepthBuffer: false });
-  let saved: string | null = null; try { saved = localStorage.getItem('bergen.quality'); } catch { /* sandboxed */ }
-  const settings = newSettings((params.get('q') ?? saved ?? 'high') as Quality), state = newState(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(settings.fov, 1, .15, 30000);
+  let saved: string | null = null, reached: string | null = null; try { saved = localStorage.getItem('bergen.quality'); reached = localStorage.getItem('bergen.autoStep'); } catch { /* sandboxed */ }
+  const chosen = params.get('q') ?? saved, auto = isLevel(chosen) ? null : new AutoQuality(startStep(reached, matchMedia('(pointer: coarse)').matches));
+  const settings = newSettings(isLevel(chosen) ? chosen : 'high'), state = newState(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(settings.fov, 1, .15, 30000);
+  if (auto) Object.assign(settings, STEPS[auto.step].set);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = settings.shadows; renderer.info.autoReset = false;
   const world = new World(), roads = new RoadGraph(); let got = 0; setProgress((_f, b) => { got += b; text(`Loading Bergen… ${(got / 1e6).toFixed(1)} MB`); });
   await Promise.all([world.load(), roads.load(world)]);
@@ -55,7 +58,13 @@ async function boot() {
     for (const s of list) if (s.update) guard(s, () => s.update!(dt, ctx)); fly?.update(Math.min(.1, real), ctx); camera.updateMatrixWorld();
     for (const s of list) if (s.late) guard(s, () => s.late!(dt, ctx));
   };
-  const frame = (now: number) => { requestAnimationFrame(frame); const real = Math.max(0, (now - last) / 1000); last = now; if ((window as any).__hold) return; step(real); renderer.info.reset(); ctx.env.render(ctx, real); (window as any).__frames = ctx.frame; };
+  let picked = false; const tune = (real: number) => {
+    if (!auto || picked) return; if (state.mode !== 'playing' || state.paused || document.hidden) return auto.reset(); const s = auto.frame(real); if (!s) return;
+    try { if (localStorage.getItem('bergen.quality')) { picked = true; return; } } catch { /* sandboxed */ }      // the player chose a level in Settings
+    Object.assign(settings, s); ctx.bus.emit('settings', settings); console.info(`[quality] ${STEPS[auto.step].name}`); try { localStorage.setItem('bergen.autoStep', String(auto.step)); } catch { /* sandboxed */ }
+    ctx.ui.toast('Picture quality lowered to keep the game smooth');
+  };
+  const frame = (now: number) => { requestAnimationFrame(frame); const real = Math.max(0, (now - last) / 1000); last = now; if ((window as any).__hold) return; step(real); tune(real); renderer.info.reset(); ctx.env.render(ctx, real); (window as any).__frames = ctx.frame; };
   /** Tests: advance the simulation n steps of dt seconds without drawing (fast on software GL). */
   (window as any).__sim = (n: number, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); };
   requestAnimationFrame(frame); (window as any).__ready = true;

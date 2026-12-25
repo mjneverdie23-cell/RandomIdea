@@ -7,7 +7,7 @@ export async function inflate(buf: ArrayBuffer): Promise<ArrayBuffer> {
 }
 /** Bytes of a file under public/. In the packaged build (tools/pack.mjs) binaries are wrapped as base64 JSON, because the host only serves text and images to everyone. */
 export async function getBytes(path: string): Promise<ArrayBuffer> {
-  const packed = (globalThis as any).__PACKED && /\.(bin|glb)$/.test(path), r = await fetch(BASE + path + (packed ? '.json' : ''));
+  const packed = (globalThis as any).__PACKED && /\.(bin|glb|woff2)$/.test(path), r = await fetch(BASE + path + (packed ? '.json' : ''));
   if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
   if (!packed) return r.arrayBuffer();
   const s: string = (await r.json())[0], U = Uint8Array as any; if (U.fromBase64) return U.fromBase64(s).buffer;
