@@ -1,16 +1,21 @@
 import { fetchAsset } from '../core/assets.ts';
 import css from './style.css?inline';
 import { ICONS } from './icons.ts';
+import { langVersion, tr } from './i18n.ts';
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.appendChild(e); return e;
+  const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) { e.textContent = tr(text); if (text) (e as any).src0 = text; } parent?.appendChild(e); return e;
 }
+/** Attribute text that follows the language. */
+export function attr(e: Element, name: 'aria-label' | 'title' | 'placeholder', text: string) { e.setAttribute(name, tr(text)); ((e as any).srcA ??= {})[name] = text; }
+/** Redo every fixed text after a language change. */
+export function retranslate(root: Element) { for (const e of root.querySelectorAll('*') as any) { if (e.src0 && e.firstChild?.nodeType === 3) e.firstChild.nodeValue = tr(e.src0); if (e.srcA) for (const k in e.srcA) e.setAttribute(k, tr(e.srcA[k])); } }
 export function icon(name: string, parent?: Element | null, cls = 'ic'): SVGSVGElement {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); p.setAttribute('fill-rule', 'evenodd'); p.setAttribute('d', ICONS[name] ?? ICONS.pin); s.appendChild(p); parent?.appendChild(s); return s;
 }
 export const setIcon = (s: SVGSVGElement, name: string) => { if (s.dataset.i !== name) { s.dataset.i = name; s.firstElementChild!.setAttribute('d', ICONS[name] ?? ICONS.pin); } };
 /** Text node wrapper that touches the DOM only when the value changes. */
-export class Txt { private v = '\0'; el: HTMLElement; constructor(el: HTMLElement) { this.el = el; } set(v: string) { if (v !== this.v) { this.v = v; this.el.textContent = v; } } }
+export class Txt { private v = '\0'; private l = 0; el: HTMLElement; constructor(el: HTMLElement) { this.el = el; } set(v: string) { if (v !== this.v || this.l !== langVersion()) { this.v = v; this.l = langVersion(); this.el.textContent = tr(v); } } }
 /** Class toggle that touches the DOM only on change. */
 export class Flag { private v: boolean | null = null; el: Element; cls: string; constructor(el: Element, cls = 'on') { this.el = el; this.cls = cls; } set(v: boolean) { if (v !== this.v) { this.v = v; this.el.classList.toggle(this.cls, v); } } get on() { return !!this.v; } }
 export class Num { private v = NaN; el: HTMLElement | SVGElement; prop: string; unit: string; q: number; constructor(el: HTMLElement | SVGElement, prop: string, unit = '', q = 1) { this.el = el; this.prop = prop; this.unit = unit; this.q = q; } set(v: number) { const r = Math.round(v / this.q) * this.q; if (r !== this.v) { this.v = r; this.el.style.setProperty(this.prop, +r.toFixed(3) + this.unit); } } }

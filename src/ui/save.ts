@@ -14,5 +14,5 @@ export function writeSave(ctx: Ctx, slot: string): boolean {
 export function applySave(ctx: Ctx, s: Save) {
   const st = { ...s.state }; const base = newState(); for (const k of KEYS) if (st[k] === undefined || typeof st[k] !== typeof base[k]) st[k] = base[k]; setState(ctx, { ...st, wanted: 0, stamina: 100 } as any); ctx.env.setWeather(ctx.state.weather, 0); if (ctx.player.vehicle) ctx.player.exit(); ctx.player.teleport(s.pos[0], s.pos[2], s.pos[3], s.pos[1] + .5);
 }
-export const START = { x: 30, z: 60, h: 0 };
+export const START = { x: -12, z: 56, h: .55 };
 export function newGame(ctx: Ctx) { const b = newState(); setState(ctx, { money: b.money, health: 100, armor: 0, stamina: 100, wanted: 0, hour: 11, weather: 'cloudy', autoWeather: true, stats: {}, flags: {} }); ctx.env.setWeather('cloudy', 0); if (ctx.player.vehicle) ctx.player.exit(); ctx.player.teleport(START.x, START.z, START.h); }

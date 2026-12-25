@@ -29,7 +29,7 @@ export class Hud {
     const bc = h('div', 'bc', r), pr = h('button', 'prompt', bc); pr.type = 'button'; F('prompt', pr); T('key', h('kbd', '', pr)); T('prompt', h('span', '', pr)); pr.addEventListener('click', () => this.onPrompt?.(ctx.player.interaction?.key ?? 'E')); const sub = h('div', 'sub', bc); F('sub', sub); T('who', h('b', '', sub)); T('sub', h('span', '', sub));
     const ra = h('div', 'radio', r); F('radio', ra); T('rname', h('b', '', ra)); T('rsong', h('span', '', ra));
     F('cross', h('div', 'cross', r)); this.dmg = h('div', 'dmg', r); F('dmg', this.dmg); F('low', h('div', 'lowhp', r)); this.bigEl = h('div', 'big', ui); F('big', this.bigEl); T('big', h('b', '', this.bigEl)); T('bigs', h('span', '', this.bigEl));
-    ctx.bus.on('scooter:rent', () => { this.rent = { t: ctx.time, on: true }; }); ctx.bus.on('scooter:return', e => { this.rent.on = false; this.toast(`Scooter returned. ${mmss(e.seconds)} ride, ${kr(e.cost)}`); });
+    ctx.bus.on('scooter:rent', () => { this.rent = { t: ctx.time, on: true }; }); ctx.bus.on('scooter:return', e => { this.rent.on = false; this.toast(`Scooter returned. ${mmss(e.seconds)}, ${kr(e.cost)}`); });
     ctx.bus.on('player:damage', e => this.hurt(ctx, e)); ctx.bus.on('player:dead', () => this.big('Wasted', 'You wake up at Haukeland hospital. The bill is real.', 'fail', 4600)); ctx.bus.on('player:busted', () => this.big('Busted', 'A night at the station in the town hall quarter.', 'fail', 4600)); ctx.bus.on('player:respawn', () => { this.bigT = 0; });
     ctx.bus.on('state', e => { if (e.key === 'wanted') this.starT = 4; });
   }
@@ -57,7 +57,7 @@ export class Hud {
     f.veh.set(!!v && p.state !== 'passenger'); if (v) {
       const kmh = Math.abs(v.speed) * 3.6, boat = v.spec.kind === 'boat' || v.spec.kind === 'ferry'; t.kmh.set(String(Math.round(boat ? kmh / 1.852 : kmh))); t.unit.set(boat ? 'knots' : 'km/h'); n.pw.set(Math.min(1, Math.abs(v.speed) / v.spec.topSpeed));
       if (v !== this.lastV) { this.vehT = 4; t.vname.set(v.spec.name); } const e = v.battery !== undefined; f.bat.set(e); if (e) { const b = v.battery! > 1 ? v.battery! : v.battery! * 100; t.bat.set(`${Math.round(b)} %`); f.batlow.set(b < 15); }
-      const sc = v.spec.kind === 'escooter' && this.rent.on; f.rent.set(sc); if (sc) { const R = ((ctx.vehicles as any).rental ?? v.userData.rental ?? {}) as Rental, sec = R.seconds ?? ctx.time - this.rent.t; t.rent.set(`${mmss(sec)}   ${kr(R.cost ?? 10 + sec / 60 * 2.9)}`); t.zone.set(R.zone ?? ''); }
+      const sc = v.spec.kind === 'escooter' && this.rent.on; f.rent.set(sc); if (sc) { const R: Rental = ctx.vehicles.rental ?? {}, sec = R.seconds ?? ctx.time - this.rent.t; t.rent.set(`${mmss(sec)}   ${kr(R.cost ?? 10 + sec / 60 * 2.9)}`); t.zone.set(R.zone ?? ''); }
       f.dam.set(v.health < 70 && v.spec.kind !== 'escooter'); if (v.health < 70) t.dam.set(`${Math.max(0, Math.round(v.health))} %`);
     } this.lastV = v;
     const it = s.mode === 'playing' ? p.interaction : null; f.prompt.set(!!it); if (it) { t.key.set(it.key ?? 'E'); t.prompt.set(it.label); }

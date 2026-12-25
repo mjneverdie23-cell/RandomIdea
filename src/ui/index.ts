@@ -5,6 +5,7 @@ import { button, Flag, h, initStyle, store } from './dom.ts';
 import { BigMap, FARE } from './bigmap.ts';
 import { PhotoMode, TitleFlight } from './cinema.ts';
 import { Gps } from './gps.ts';
+import { defaultLang, setLang, type Lang } from './i18n.ts';
 import { Hud } from './hud.ts';
 import { loadSettings, Menus } from './menus.ts';
 import { MapTiles } from './maptiles.ts';
@@ -59,7 +60,7 @@ export function create(): System {
   return {
     name: 'ui',
     init(c: Ctx) {
-      ctx = c; initStyle(); loadSettings(ctx); audio = new AudioEngine(ctx); ctx.audio = audio; tiles = new MapTiles(ctx.world, ctx.roads); tiles.warm(); marks = new Markers(root); gps = new Gps(); hud = new Hud(root, ctx, gps); hudOff = new Flag(hud.root, 'off'); mini = new MiniMap(hud.mapSlot, tiles, gps, marks); hint = h('div', 'hint', root);
+      ctx = c; const L = ctx.params.get('lang') ?? store.get('lang'); setLang(L === 'no' || L === 'en' ? L as Lang : ctx.params.has('nomenu') ? 'en' : defaultLang()); initStyle(); loadSettings(ctx); audio = new AudioEngine(ctx); ctx.audio = audio; tiles = new MapTiles(ctx.world, ctx.roads); tiles.warm(); marks = new Markers(root); gps = new Gps(); hud = new Hud(root, ctx, gps); hudOff = new Flag(hud.root, 'off'); mini = new MiniMap(hud.mapSlot, tiles, gps, marks); hint = h('div', 'hint', root);
       map = new BigMap(root, ctx, tiles, gps, marks); map.onClose = () => { click(); map.show2(false); play(); }; map.onTravel = travel; map.onClick = click; flight = new TitleFlight(); photo = new PhotoMode(root, ctx); photo.onClose = endPhoto; photo.onShot = shot;
       menus = new Menus(root, ctx, { resume: play, newGame: () => fade(() => { newGame(ctx); play(); showHint(); }), load: s => { const q = readSave(s); if (q) fade(() => { applySave(ctx, q); ctx.ui.setWaypoint(null); play(); showHint(); }); }, save, map: openMap, phone: openPhone, photo: startPhoto, quit: toTitle, click }); 
       taxi.fade = f => fade(f, 500); phone = new Phone(root, ctx, audio.radio, taxi, gps, photos, { close: play, map: openMap, camera: startPhoto }); touch = new Touch(root, ctx, { map: openMap, phone: openPhone, pause }); touchOn = new Flag(root, 'tch'); shops.init(ctx);
@@ -69,6 +70,7 @@ export function create(): System {
         setMarker(m: Marker) { marks.set(m); if (m.route) { gps.set({ x: m.x, z: m.z }); routed = m.id; } }, removeMarker(id) { marks.remove(id); if (routed === id) { routed = ''; gps.set(null); } },
         setWaypoint(p) { routed = p ? 'waypoint' : ''; gps.set(p); if (p) marks.set({ id: 'waypoint', x: p.x, z: p.z, icon: 'pin', color: '#ffd166', world: true, radius: 2 }); else marks.remove('waypoint'); gps.reached = () => { marks.remove('waypoint'); routed = ''; hud.toast('You have arrived'); }; },
       };
+      const draw = ctx.env.render; let covered = 0; ctx.env.render = (c2, dt) => { covered = c2.state.mode === 'map' ? covered + 1 : 0; if (covered < 8) draw.call(ctx.env, c2, dt); };      // the map hides the scene, so do not draw it
       ctx.ui = ui; (window as any).__ui = { menus, map, photo, hud, startPhoto, openMap, openPhone, phone, audio, taxi, gps, tiles, pause, play, toTitle, photos };
       const size = () => { W = innerWidth; H = innerHeight; mini.resize(); map.resize(); }; addEventListener('resize', size); size(); requestAnimationFrame(size);
       ctx.bus.on('mode', e => { if (e.mode === 'menu' && !title && !ctx.state.paused) { title = true; menus.openTitle(); ctx.input.enabled = false; audio.radio.setMenu(true); } }); ctx.bus.on('scooter:rent', () => stat(ctx, 'scooters')); ctx.bus.on('player:respawn', () => { autosave = 2; });

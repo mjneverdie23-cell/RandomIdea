@@ -1,6 +1,6 @@
-import type { Ctx, TransitStop } from '../core/types.ts';
+import type { Ctx, ScooterSpot, TransitStop } from '../core/types.ts';
 import { fetchAsset } from '../core/assets.ts';
-import { button, dist, h, icon, kr } from './dom.ts';
+import { attr, button, dist, h, icon, kr } from './dom.ts';
 import { drawIcon } from './icons.ts';
 import { ICON_OF, STOP_COLOR } from './minimap.ts';
 import { DISTRICTS, LANDMARKS, SHOPS, districtAt, streetAt } from './places.ts';
@@ -8,13 +8,13 @@ import type { Gps } from './gps.ts';
 import type { Markers } from './markers.ts';
 import { LEVELS, type MapTiles } from './maptiles.ts';
 
-interface Pin { x: number; z: number; i: string; c: string; n: string; sub: string; g: Group; stop?: TransitStop; min: number }
+interface Pin { x: number; z: number; i: string; c: string; n: string; sub: string; g: Group; stop?: TransitStop; min: number; zoom?: boolean }
 type Group = 'tram' | 'train' | 'ferry' | 'bus' | 'mountain' | 'scooter' | 'sight' | 'view' | 'shop';
 const GROUPS: [Group, string, string, string][] = [['tram', 'Bybanen', 'tram', '#e0694c'], ['train', 'Trains', 'train', '#c9d2d2'], ['ferry', 'Ferries', 'ferry', '#5fb6c2'], ['mountain', 'Mountain lifts', 'funicular', '#f0b545'], ['bus', 'Bus stops', 'bus', '#e98b3a'], ['scooter', 'E-scooters', 'scooter', '#7fe0c8'], ['sight', 'Landmarks', 'museum', '#eef3f1'], ['view', 'Viewpoints', 'eye', '#eef3f1'], ['shop', 'Food and garages', 'food', '#9cc26e']];
 const KIND: Record<string, string> = { tram: 'Bybanen light rail', train: 'Train station', bus: 'Bus stop', ferry: 'Ferry quay', funicular: 'Funicular', gondola: 'Cable car' };
 export const FARE = 46;
 export class BigMap {
-  root: HTMLElement; private cv: HTMLCanvasElement; private g: CanvasRenderingContext2D; private x = 0; private z = 0; private mpp = 3; private to = 3; private ax = 0; private ay = 0; private dirty = true; private pins: Pin[] = []; private off = new Set<Group>(['bus']); private card: HTMLElement; private sel: Pin | null = null; private streets: { n: string; x: number; z: number; a: number; len: number; c: number }[] | null = null; private dpr = 1; private W = 1; private H = 1; private open = false;
+  root: HTMLElement; private cv: HTMLCanvasElement; private g: CanvasRenderingContext2D; private x = 0; private z = 0; private mpp = 3; private to = 3; private ax = 0; private ay = 0; private dirty = true; private pins: Pin[] = []; private off = new Set<Group>(['bus']); private card: HTMLElement; private sel: Pin | null = null; private streets: { n: string; x: number; z: number; a: number; len: number; c: number }[] | null = null; private dpr = 1; private W = 1; private H = 1; private open = false; private scoot: ScooterSpot[] = []; private groups: { x: number; z: number; n: number; one: ScooterSpot }[] = [];
   /** Set by the owner: close the map, and travel between stops. */
   onClose = () => {}; onTravel: (s: TransitStop) => void = () => {}; onClick = () => {};
   private ctx: Ctx; private tiles: MapTiles; private gps: Gps; private marks: Markers;
@@ -22,7 +22,7 @@ export class BigMap {
     this.ctx = ctx; this.tiles = tiles; this.gps = gps; this.marks = marks; const r = this.root = h('div', 'bigmap screen', ui); this.cv = h('canvas', '', r); this.g = this.cv.getContext('2d')!;
     const leg = h('div', 'legend', r); const head = h('button', 'lh', leg); head.type = 'button'; icon('map', head); h('span', '', head, 'Show on map'); head.addEventListener('click', () => leg.classList.toggle('shut')); if (innerWidth < 760 || innerHeight < 520) leg.classList.add('shut'); const lb = h('div', 'lb', leg);
     for (const [k, n, i, c] of GROUPS) { const l = h('label', 'chk', lb), b = h('input', '', l); b.type = 'checkbox'; b.checked = !this.off.has(k); const ic = icon(i, l); ic.style.color = c; h('span', '', l, n); b.addEventListener('change', () => { b.checked ? this.off.delete(k) : this.off.add(k); this.dirty = true; }); }
-    const zo = h('div', 'zoom', r); button('+', zo, () => this.zoomBy(.6)); button('−', zo, () => this.zoomBy(1 / .6)); const me = button('', zo, () => { this.x = ctx.player.pos.x; this.z = ctx.player.pos.z; this.dirty = true; }, 'btn', 'up'); me.setAttribute('aria-label', 'Centre on me'); button('Close', r, () => this.onClose(), 'btn mapclose', 'close');
+    const zo = h('div', 'zoom', r); button('+', zo, () => this.zoomBy(.6)); button('−', zo, () => this.zoomBy(1 / .6)); const me = button('', zo, () => { this.x = ctx.player.pos.x; this.z = ctx.player.pos.z; this.dirty = true; }, 'btn', 'up'); attr(me, 'aria-label', 'Centre on me'); button('Close', r, () => this.onClose(), 'btn mapclose', 'close');
     this.card = h('div', 'card', r); const at = h('div', 'attr', r, 'Map data © OpenStreetMap contributors · Elevation © Kartverket · Tree heights Meta and WRI');
     void fetchAsset('data/meta.json').then(b => { const a = JSON.parse(new TextDecoder().decode(b)).attribution; if (Array.isArray(a)) at.textContent = a.map(String).join(' · '); }).catch(() => {});
     this.input();
@@ -38,10 +38,12 @@ export class BigMap {
     const up = (e: PointerEvent) => { if (!pts.delete(e.pointerId)) return; d0 = 0; if (e.type === 'pointerup' && moved < 8 && !pts.size) this.click(e.clientX, e.clientY, e.button); if (pts.size) moved = 99; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); this.zoomBy(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .006), e.clientX, e.clientY); }, { passive: false }); c.addEventListener('contextmenu', e => e.preventDefault());
   }
-  private hit(sx: number, sy: number): Pin | null { let b: Pin | null = null, bd = 17; for (const p of this.pins) { if (this.off.has(p.g) || this.mpp > p.min) continue; const d = Math.hypot((p.x - this.x) / this.mpp + this.W / 2 - sx, (p.z - this.z) / this.mpp + this.H / 2 - sy); if (d < bd) { bd = d; b = p; } } return b; }
+  private hit(sx: number, sy: number): Pin | null {
+    let b: Pin | null = null, bd = 17; for (const q of this.groups) { const d = Math.hypot((q.x - this.x) / this.mpp + this.W / 2 - sx, (q.z - this.z) / this.mpp + this.H / 2 - sy); if (d < bd) { bd = d; b = { x: q.x, z: q.z, i: 'scooter', c: '#7fe0c8', n: q.n > 1 ? `${q.n} e-scooters` : `${q.one.operator} e-scooter`, sub: q.n > 1 ? 'For rent' : `Battery ${Math.round(q.one.battery)} %`, g: 'scooter', min: 99, zoom: q.n > 1 }; } }
+    for (const p of this.pins) { if (this.off.has(p.g) || this.mpp > p.min) continue; const d = Math.hypot((p.x - this.x) / this.mpp + this.W / 2 - sx, (p.z - this.z) / this.mpp + this.H / 2 - sy); if (d < bd) { bd = d; b = p; } } return b; }
   private hover(sx: number, sy: number) { this.cv.style.cursor = this.hit(sx, sy) ? 'pointer' : 'crosshair'; }
   private click(sx: number, sy: number, btn: number) {
-    this.onClick(); if (btn === 2) { this.ctx.ui.setWaypoint(null); this.show(null); return; } const p = this.hit(sx, sy); if (p) { this.show(p); return; }
+    this.onClick(); if (btn === 2) { this.ctx.ui.setWaypoint(null); this.show(null); return; } const p = this.hit(sx, sy); if (p) { if (p.zoom && this.mpp > .5) this.zoomBy(.45, sx, sy); this.show(p); return; }
     const x = this.x + (sx - this.W / 2) * this.mpp, z = this.z + (sy - this.H / 2) * this.mpp, T = this.gps.target; if (T && Math.hypot(T.x - x, T.z - z) < 16 * this.mpp) { this.ctx.ui.setWaypoint(null); this.show(null); return; }
     if (Math.abs(x) > 4090 || Math.abs(z) > 4090) return; this.way(x, z); const w = this.ctx.world.isWater(x, z); this.show({ x, z, i: 'pin', c: '#ffd166', n: (!w && streetAt(this.ctx, x, z)) || districtAt(x, z, w) || 'Bergen', sub: 'Waypoint', g: 'sight', min: 99 });
   }
@@ -56,7 +58,7 @@ export class BigMap {
   private collect() {
     const c = this.ctx, P: Pin[] = this.pins = []; const near = (x: number, z: number) => P.some(p => p.g === 'view' && Math.hypot(p.x - x, p.z - z) < 60);
     for (const p of c.world.props) if (p.k === 'viewpoint' && !near(p.x, p.z)) P.push({ x: p.x, z: p.z, i: 'eye', c: '#eef3f1', n: p.n && p.n !== 'benk' && p.n !== 'Viewpoint' ? p.n : `${districtAt(p.x, p.z, false)} viewpoint`, sub: `Viewpoint, ${Math.round(p.y)} m above the sea`, g: 'view', min: 4.500 });
-    const sc = ((c.vehicles as any).scooters ?? [...c.vehicles.all].filter(v => v.spec.kind === 'escooter' && v.driver === 'none')) as any[]; for (const v of sc) { const q = v.pos ?? v; if (typeof q?.x === 'number') P.push({ x: q.x, z: q.z, i: 'scooter', c: '#7fe0c8', n: 'E-scooter', sub: v.battery !== undefined ? `Battery ${Math.round(v.battery > 1 ? v.battery : v.battery * 100)} %` : 'For rent', g: 'scooter', min: 2.200 }); }
+    this.scoot = [...(c.vehicles.scooters?.list ?? [])].filter(q => !q.busy);
     for (const l of LANDMARKS) P.push({ ...l, c: '#eef3f1', sub: l.i === 'mountain' ? 'Mountain' : 'Landmark', g: 'sight', min: 9 }); for (const s of SHOPS) P.push({ x: s.x, z: s.z, i: ICON_OF(s.kind), c: '#9cc26e', n: s.n, sub: s.kind === 'food' ? `Food, ${kr(s.price)}` : `Garage, repairs ${kr(s.price)}`, g: 'shop', min: 6 });
     for (const s of c.traffic.stops) P.push({ x: s.x, z: s.z, i: s.kind, c: STOP_COLOR[s.kind], n: s.name, sub: KIND[s.kind], g: s.kind === 'funicular' || s.kind === 'gondola' ? 'mountain' : s.kind as Group, stop: s, min: s.kind === 'bus' ? 2.500 : 14 });
   }
@@ -76,6 +78,10 @@ export class BigMap {
   private draw() {
     const g = this.g, D = this.dpr, { W, H, mpp: m } = this, X = (x: number) => (x - this.x) / m + W / 2, Z = (z: number) => (z - this.z) / m + H / 2, c = this.ctx; g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = '#0a1c27'; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H / 2); this.tiles.draw(g, this.x, this.z, m, Math.hypot(W, H) / 2); g.restore(); g.lineJoin = g.lineCap = 'round';
     for (const l of c.traffic.lines) { const gr: Group = l.kind === 'funicular' || l.kind === 'gondola' ? 'mountain' : l.kind as Group; if (this.off.has(gr) || l.pts.length < 2) continue; g.beginPath(); l.pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); if (l.kind === 'ferry') g.setLineDash([2, 7]); g.strokeStyle = 'rgba(12,23,28,.6)'; g.lineWidth = 5.5; if (l.kind !== 'ferry') g.stroke(); g.strokeStyle = l.kind === 'bus' ? STOP_COLOR.bus : l.kind === 'tram' || l.kind === 'ferry' ? STOP_COLOR[l.kind] : l.color || STOP_COLOR[l.kind]; g.lineWidth = 3; g.stroke(); g.setLineDash([]); }
+    this.groups = []; if (!this.off.has('scooter') && m < 7) {      // scooters: one dot per screen cell, single icons when close
+      const cell = m < .7 ? 0 : 46, G = new Map<string, { x: number; z: number; n: number; one: ScooterSpot }>(); for (const q of this.scoot) { const sx = X(q.x), sy = Z(q.z); if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) continue; if (!cell) { this.groups.push({ x: q.x, z: q.z, n: 1, one: q }); continue; } const k = `${Math.floor(q.x / m / cell)},${Math.floor(q.z / m / cell)}`, a = G.get(k); if (a) { a.x += q.x; a.z += q.z; a.n++; } else G.set(k, { x: q.x, z: q.z, n: 1, one: q }); } for (const a of G.values()) { a.x /= a.n; a.z /= a.n; this.groups.push(a); }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 11px Archivo, system-ui'; for (const q of this.groups) { const sx = X(q.x), sy = Z(q.z), r = q.n > 1 ? 7 + Math.min(7, Math.sqrt(q.n) * 1.3) : cell ? 4.500 : 9; g.beginPath(); g.arc(sx, sy, r, 0, 7); g.fillStyle = cell ? '#18a58a' : '#0c171c'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = cell ? '#0c171c' : '#7fe0c8'; g.stroke(); if (!cell) drawIcon(g, 'scooter', sx, sy, 12, '#7fe0c8'); else if (q.n > 1) { g.fillStyle = '#fff'; g.fillText(String(q.n), sx, sy + .5); } }
+    }
     // labels, most important first, skipping overlaps
     const boxes: number[][] = [], free = (x: number, y: number, w: number, hh: number) => { const b = [x - w / 2, y - hh / 2, x + w / 2, y + hh / 2]; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) return false; for (const q of boxes) if (b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) return false; boxes.push(b); return true; }; g.textAlign = 'center'; g.textBaseline = 'middle';
     const vis = this.pins.filter(p => !this.off.has(p.g) && (m <= p.min || p === this.sel)), big = m > .9; for (const p of vis) { const sx = X(p.x), sy = Z(p.z); if (sx > -20 && sx < W + 20 && sy > -20 && sy < H + 20) boxes.push([sx - 11, sy - 11, sx + 11, sy + 11]); }

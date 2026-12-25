@@ -2,8 +2,9 @@
 import type { Ctx, Quality, Settings, Weather } from '../core/types.ts';
 import { PRESETS } from '../core/state.ts';
 import { fetchAsset } from '../core/assets.ts';
-import { button, clock, dist, h, icon, kr, store } from './dom.ts';
+import { attr, button, clock, dist, h, icon, kr, retranslate, store } from './dom.ts';
 import { SLOTS, latest, readSave } from './save.ts';
+import { getLang, setLang, tr, type Lang } from './i18n.ts';
 
 const CREDITS = import.meta.glob('/docs/credits/*.md', { query: '?raw', eager: true, import: 'default' }) as Record<string, string>;
 export interface MenuActions { resume(): void; newGame(): void; load(slot: string): void; save(slot: string): boolean; map(): void; phone(): void; photo(): void; quit(): void; click(): void }
@@ -28,7 +29,7 @@ export class Menus {
     const s = this.sheet = h('div', 'sheet screen', ui); this.nav = h('nav', 'nav', s); this.body = h('div', 'body', s);
     void fetchAsset('data/meta.json').then(b => { this.attribution = JSON.parse(new TextDecoder().decode(b)).attribution ?? []; }).catch(() => {});
   }
-  openTitle() { const l = latest(); this.cont.disabled = !l; this.cont.title = l ? `${l.s!.place}, ${kr(l.s!.money)}` : ''; this.title.classList.add('on'); this.close(); }
+  openTitle() { const l = latest(); this.cont.style.display = l ? '' : 'none'; this.cont.title = l ? `${l.s!.place}, ${kr(l.s!.money)}` : ''; this.title.classList.add('on'); this.close(); }
   closeTitle() { this.title.classList.remove('on'); }
   close() { this.sheet.classList.remove('on'); }
   get open() { return this.sheet.classList.contains('on'); }
@@ -48,7 +49,7 @@ export class Menus {
   }
   private saves() {
     const L = h('div', 'slots', this.body), a = this.act; for (const slot of SLOTS) {
-      const s = readSave(slot), r = h('div', 'slot', L), i = h('div', '', r); h('b', '', i, slot === 'auto' ? 'Autosave' : `Slot ${slot}`); h('span', '', i, s ? `${s.place}, ${clock(s.hour)}, ${kr(s.money)}. Saved ${new Date(s.t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Empty');
+      const s = readSave(slot), r = h('div', 'slot', L), i = h('div', '', r); h('b', '', i, slot === 'auto' ? 'Autosave' : `Slot ${slot}`); h('span', '', i, s ? `${s.place}, ${clock(s.hour)}, ${kr(s.money)}. Saved ${new Date(s.t).toLocaleString(getLang() === 'no' ? 'nb-NO' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Empty');
       const c = h('div', 'cb', r); if (this.from === 'pause' && slot !== 'auto') button(s ? 'Overwrite' : 'Save here', c, () => { a.click(); a.save(slot); this.show('saves', this.from); }, 'btn'); if (s) button('Load', c, () => { a.click(); a.load(slot); }, 'btn main');
     }
     if (!store.ok) h('p', 'note', this.body, 'This page cannot store data, so saves only last until you close it.');
@@ -58,11 +59,12 @@ export class Menus {
     const row = (p: HTMLElement, l: string, help?: string) => { const r = h('label', 'opt', p), t = h('span', 'ol', r, l); if (help) h('small', '', t, help); return r; };
     const slide = (p: HTMLElement, l: string, min: number, max: number, step: number, k: keyof Settings, fmt: (v: number) => string, help?: string) => { const r = row(p, l, help), i = h('input', '', r), o = h('output', '', r, fmt(S[k] as number)); i.type = 'range'; i.min = String(min); i.max = String(max); i.step = String(step); i.value = String(S[k]); i.style.setProperty('--p', String((+i.value - min) / (max - min))); i.addEventListener('input', () => { (S as any)[k] = +i.value; i.style.setProperty('--p', String((+i.value - min) / (max - min))); o.textContent = fmt(+i.value); put(); }); };
     const sw = (p: HTMLElement, l: string, k: keyof Settings, help?: string) => { const r = row(p, l, help), i = h('input', 'sw', r); i.type = 'checkbox'; i.checked = !!S[k]; i.addEventListener('change', () => { (S as any)[k] = i.checked; put(); }); };
+    const lr = row(sec('Language'), 'Language'), ls = h('div', 'seg', lr); for (const [k, n] of [['en', 'English'], ['no', 'Norsk']] as [Lang, string][]) { const x = button(n, ls, () => { this.act.click(); setLang(k); store.set('lang', k); retranslate(document.getElementById('ui')!); this.show('settings', this.from); }, 'sb' + (getLang() === k ? ' cur' : '')); x.setAttribute('aria-pressed', String(getLang() === k)); }
     const g = sec('Picture'), q = row(g, 'Quality', 'Textures and detail change fully after a reload.'), se = h('div', 'seg', q); for (const k of ['low', 'medium', 'high', 'ultra'] as Quality[]) { const x = button(k[0].toUpperCase() + k.slice(1), se, () => { this.act.click(); Object.assign(S, PRESETS[k], { quality: k }); store.set('quality', k); put(); this.show('settings', this.from); }, 'sb' + (S.quality === k ? ' cur' : '')); x.setAttribute('aria-pressed', String(S.quality === k)); }
     if (this.ctx.params.get('q') !== S.quality && S.quality !== started) { const r = h('div', 'opt', g); h('span', 'ol', r, 'The new quality needs a reload.'); button('Reload now', r, () => { try { location.reload(); } catch { /* sandboxed */ } }, 'btn main'); }
     slide(g, 'View distance', 500, 6000, 100, 'drawDistance', v => dist(v)); slide(g, 'Traffic and people', 0, 2, .1, 'density', v => `${Math.round(v * 100)} %`); slide(g, 'Sharpness', .5, 2, .05, 'pixelRatio', v => `${Math.round(v * 100)} %`, 'Lower it first if the game is slow.'); slide(g, 'Field of view', 45, 95, 1, 'fov', v => `${v}°`); sw(g, 'Shadows', 'shadows'); sw(g, 'Light effects', 'postfx');
     const a = sec('Sound'); slide(a, 'Sound effects', 0, 1, .05, 'sfx', v => `${Math.round(v * 100)} %`); slide(a, 'Music and radio', 0, 1, .05, 'music', v => `${Math.round(v * 100)} %`); const c = sec('Controls'); slide(c, 'Look sensitivity', .2, 3, .05, 'mouseSens', v => `${v.toFixed(2)}×`); sw(c, 'Invert up and down', 'invertY'); sw(c, 'Touch controls', 'touch');
-    const G = sec('Google 3D view (optional)'), k = row(G, 'Your key', 'Paste your own Google Maps Platform key with the Map Tiles API enabled. The key stays in this browser. Google may refuse accounts billed in Norway or the EEA.'), inp = h('input', 'txt', k); inp.type = 'password'; inp.autocomplete = 'off'; inp.spellcheck = false; let has = false; try { has = !!localStorage.getItem('bergen.googleKey'); } catch { /* sandboxed */ } inp.placeholder = has ? 'A key is saved. Leave empty to remove it.' : 'Google Maps Platform key';
+    const G = sec('Google 3D view (optional)'), k = row(G, 'Your key', 'Paste your own Google Maps Platform key with the Map Tiles API enabled. The key stays in this browser. Google may refuse accounts billed in Norway or the EEA.'), inp = h('input', 'txt', k); inp.type = 'password'; inp.autocomplete = 'off'; inp.spellcheck = false; let has = false; try { has = !!localStorage.getItem('bergen.googleKey'); } catch { /* sandboxed */ } attr(inp, 'placeholder', has ? 'A key is saved. Leave empty to remove it.' : 'Google Maps Platform key');
     const ar = h('div', 'opt', G); h('span', 'ol', ar, 'The page reloads to apply it.'); button('Apply', ar, () => { try { const v = inp.value.trim(); if (v) localStorage.setItem('bergen.googleKey', v); else localStorage.removeItem('bergen.googleKey'); location.reload(); } catch { const n = h('p', 'note', G, 'This page cannot store the key here.'); setTimeout(() => n.remove(), 5000); } }, 'btn');
   }
   private controls() {
@@ -81,4 +83,4 @@ export function loadSettings(ctx: Ctx) {
   started = ctx.settings.quality; if (ctx.params.has('q')) return; const s = store.json<Partial<Settings>>('settings'); if (!s) return; const S = ctx.settings as any; for (const k of Object.keys(S)) if (k !== 'quality' && typeof (s as any)[k] === typeof S[k]) S[k] = (s as any)[k]; ctx.bus.emit('settings', ctx.settings);
 }
 export const WEATHERS: [Weather, string][] = [['clear', 'Clear'], ['cloudy', 'Cloudy'], ['overcast', 'Overcast'], ['rain', 'Rain'], ['storm', 'Storm'], ['fog', 'Fog'], ['snow', 'Snow']];
-void icon;
+void icon; void tr;
