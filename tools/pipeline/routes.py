@@ -1,0 +1,129 @@
+"""Stitches the rail graph into drivable routes -> public/data/routes.bin. Run after build.py: python tools/pipeline/routes.py
+Every route: id, kind, line, dir, p = [x,y,z,...] smoothed at up to 0.04 m error, stops = [[name, metres from start], ...], tun = [[from, to], ...] metres in tunnel."""
+import heapq, json, math, os, zlib
+import numpy as np
+from scipy.ndimage import gaussian_filter1d
+from shapely.geometry import LineString
+from common import OUT, write_json
+
+load = lambda n: json.loads(zlib.decompress(open(os.path.join(OUT, n + '.bin'), 'rb').read(), -15))
+rails, props = load('rails'), load('props'); N, E = rails['nodes'], rails['edges']; C = rails['classes']
+LR, SG, FU = C.index('light_rail'), C.index('standard_gauge'), C.index('funicular')
+P = [np.array(e[10]).reshape(-1, 3) for e in E]; at = [[] for _ in N]
+for i, e in enumerate(E): at[e[0]].append(i * 2); at[e[1]].append(i * 2 + 1)
+pts = lambda w: P[w >> 1][::-1] if w & 1 else P[w >> 1]
+end = lambda w: E[w >> 1][0] if w & 1 else E[w >> 1][1]
+def hd(w, tail):   # heading over the first / last few metres
+    q = pts(w); q = q[::-1] if tail else q; a = q[0]; b = next((c for c in q[1:] if np.hypot(*(c - a)[[0, 2]]) > 4), q[-1]); d = (a - b if tail else b - a)[[0, 2]]; return math.atan2(d[1], d[0])
+ang = lambda a, b: abs((a - b + math.pi) % (2 * math.pi) - math.pi)
+length = [float(np.hypot(*np.diff(p[:, [0, 2]], axis=0).T).sum()) for p in P]
+mids = [(i, np.array(LineString(P[i][:, [0, 2]]).interpolate(.5, normalized=True).coords[0])) for i in range(len(E))]
+lines = [LineString(p[:, [0, 2]]) for p in P]
+def left_track(w):
+    """True when a parallel track of the same kind runs 2-6 m to the right, so this one is the left track."""
+    g = lines[w >> 1]; hits = n = 0
+    for f in (.25, .5, .75):
+        a, b = np.array(g.interpolate(max(0, f - .02), normalized=True).coords[0]), np.array(g.interpolate(min(1, f + .02), normalized=True).coords[0]); d = b - a; d = d / (np.hypot(*d) or 1) * (-1 if w & 1 else 1); r = np.array([-d[1], d[0]]); m = (a + b) / 2
+        ray = LineString([m + r * 1.6, m + r * 6]); n += 1; hits += any(E[j][2] == E[w >> 1][2] and j != w >> 1 and lines[j].distance(ray) < .01 for j, _ in near(m))
+    return hits * 2 > n
+def near(m): return [(i, q) for i, q in mids if np.hypot(*(q - m)) < length[i] / 2 + 8]
+LEFT = {}
+def cost(w, right):
+    if not right: return length[w >> 1]
+    if w not in LEFT: LEFT[w] = left_track(w)
+    return length[w >> 1] * (4 if LEFT[w] else 1)
+def nearest_edge(x, z, cls):
+    from shapely.geometry import Point
+    q = Point(x, z); i = min((i for i in range(len(E)) if E[i][2] == cls), key=lambda i: lines[i].distance(q)); return i, lines[i].distance(q)
+def path(starts, goal, cls, right=True, maxturn=.75):
+    """Cheapest way sequence from any start way to the goal edge or node, never turning sharply."""
+    best, came, h = {}, {}, []
+    for w in starts: best[w] = 0; heapq.heappush(h, (cost(w, right), w)); best[w] = cost(w, right)
+    while h:
+        c, w = heapq.heappop(h)
+        if c > best[w]: continue
+        if goal(w):
+            r = [w]
+            while w in came: w = came[w]; r.append(w)
+            return r[::-1], c
+        for v in at[end(w)]:
+            if v >> 1 == w >> 1 or E[v >> 1][2] != cls or ang(hd(w, True), hd(v, False)) > maxturn: continue
+            d = c + cost(v, right)
+            if d < best.get(v, 1e18): best[v] = d; came[v] = w; heapq.heappush(h, (d, v))
+    return None, 1e18
+def smooth(ways, sig=3.0, sigh=5.0):
+    p = np.vstack([pts(w) if i == 0 else pts(w)[1:] for i, w in enumerate(ways)]); s = np.r_[0, np.hypot(*np.diff(p[:, [0, 2]], axis=0).T).cumsum()]; k = np.r_[True, np.diff(s) > 1e-6]; p, s = p[k], s[k]
+    n = int(s[-1]) + 1; t = np.linspace(0, s[-1], n); q = np.column_stack([np.interp(t, s, p[:, j]) for j in range(3)])
+    def g(a, sg): lo, hi = 2 * a[0] - a[1:41][::-1], 2 * a[-1] - a[-41:-1][::-1]; return gaussian_filter1d(np.r_[lo, a, hi], sg)[40:-40]
+    if n > 90: q = np.column_stack([g(q[:, 0], sig), g(q[:, 1], sigh), g(q[:, 2], sig)])
+    tun = []; o = 0
+    for w in ways:
+        L = length[w >> 1]
+        if E[w >> 1][6] & 2: tun.append([o, o + L])
+        o += L
+    m = []
+    for a, b in tun: m[-1:] = [[m[-1][0], b]] if m and a - m[-1][1] < 3 else m[-1:] + [[a, b]]
+    return q, [[round(a), round(b)] for a, b in m]
+def simplify(q, tol=.04):
+    keep = np.zeros(len(q), bool); keep[[0, -1]] = True; st = [(0, len(q) - 1)]
+    while st:
+        a, b = st.pop()
+        if b - a < 2: continue
+        t = np.linspace(0, 1, b - a + 1)[:, None]; d = np.abs(q[a:b + 1] - (q[a] * (1 - t) + q[b] * t)).max(1); i = int(d.argmax())
+        if d[i] > tol or b - a > 60: i = i if d[i] > tol else (b - a) // 2; keep[a + i] = True; st += [(a, a + i), (a + i, b)]
+    return q[keep]
+flat = lambda q: [v for a, b, c in q for v in (round(float(a), 2), round(float(b), 2), round(float(c), 2))]
+def where(q, x, z): s = np.r_[0, np.hypot(*np.diff(q[:, [0, 2]], axis=0).T).cumsum()]; d = np.hypot(q[:, 0] - x, q[:, 2] - z); i = int(d.argmin()); return float(s[i]), float(d[i])
+out = []
+# ------------------------------------------------------------------ Bybanen
+stops = {}
+for p in props:
+    if p['k'] == 'stop_position' and p.get('light_rail'): stops.setdefault(p['n'], []).append((p['x'], p['z']))
+SHOW = {'Bergen busstasjon': 'Bystasjonen'}
+def tram(line, names, first, last, rev):
+    """first / last: coordinates of the end nodes (track ends) to start from and to reach."""
+    a = [min((i for i in range(len(N)) if any(E[w >> 1][2] == LR for w in at[i])), key=lambda i: math.hypot(N[i][0] - x, N[i][1] - z)) for x, z in (first, last)]
+    ways, c = path(at[a[0]], lambda w: end(w) == a[1], LR)
+    assert ways, (line, names)
+    q, tun = smooth(ways); st = []
+    for n in names:
+        c = min((where(q, x, z)[::-1] for x, z in stops[n]), default=(99, 0))
+        if c[0] > 2.5: print('   stop off track', line, n, c)
+        st.append([SHOW.get(n, n), round(c[1], 1)])
+    st.sort(key=lambda t: t[1]); s = simplify(q); print(f'  {line} {"in" if rev else "out"}: {len(ways)} edges, {len(q)} m, {len(s)} points, left-hand running {sum(length[w >> 1] for w in ways if LEFT.get(w)):.0f} m', [f'{n} {d:.0f}' for n, d in st], 'tunnel', tun)
+    out.append(dict(id=f'{line}{"b" if rev else "a"}', kind='tram', line=line, dir=1 if rev else 0, p=flat(s), stops=st, tun=tun))
+ONE = ['Byparken', 'Nonneseter', 'Bergen busstasjon', 'Nygård', 'Florida', 'Danmarks plass', 'Kronstad', 'Brann stadion', 'Wergeland', 'Sletten']
+TWO = ['Kaigaten', 'Nonneseter', 'Bergen busstasjon', 'Fløen', 'Haukeland sjukehus', 'Kronstad', 'Mindemyren', 'Kristianborg']
+if __name__ == '__main__':
+    BY, KAI = (64.96, 99.99), (129.4, 124.26)
+    tram('1', ONE, BY, (1911.95, 4112.92), False); tram('1', ONE, (1915.18, 4113.32), BY, True)
+    tram('2', TWO, KAI, (-1018.26, 4921.77), False); tram('2', TWO, (-991.38, 4907.2), KAI, True)
+    # ------------------------------------------------------------------ main line: every platform track, in and out, 900 m into the Ulriken tunnels
+    node = lambda x, z: min(range(len(N)), key=lambda i: math.hypot(N[i][0] - x, N[i][1] - z))
+    far = [node(6821.23, -2268.06), node(7060.79, -2424.54)]
+    for k, (x, z) in enumerate(((520.58, 308.24), (524.3, 303.47), (529.7, 296.35), (554.47, 312.98))):
+        s = node(x, z); o, _ = path(at[s], lambda w: end(w) in far, SG); i, _ = path([w for f in far for w in at[f]], lambda w: end(w) == s, SG)
+        for nm, ways in (('out', o), ('in', i)):
+            if not ways: print('  no', nm, 'route for platform', k + 1); continue
+            q, tun = smooth(ways, 4, 14); L = np.r_[0, np.hypot(*np.diff(q[:, [0, 2]], axis=0).T).cumsum()]; j = next(a for a, b in tun if b - a > 2000) if nm == 'out' else L[-1] - next(b for a, b in tun if b - a > 2000)
+            q = q[L < j + 900] if nm == 'out' else q[L > L[-1] - j - 900]; L = L[-1] - j; tun = [[j, j + 900]] if nm == 'out' else [[0, 900]]
+            sm = simplify(q); print(f'  train {k + 1} {nm}: {len(q)} m, {len(sm)} points, portal', np.round(q[min(len(q) - 1, int(j))] if nm == 'out' else q[900]), 'height', q[:, 1].min().round(1), q[:, 1].max().round(1))
+            out.append(dict(id=f'train{k + 1}{"a" if nm == "out" else "b"}', kind='train', line=f'T{k + 1}', dir=0 if nm == 'out' else 1, p=flat(sm), stops=[['Bergen', 12 if nm == 'out' else round(len(q) - 13)]], tun=tun))
+    for k, (x, z) in enumerate(((669.32, 368.65), (691.44, 367.13), (678.53, 359.9), (661, 520.72), (648.93, 441.94), (830.45, 771.36), (1011.75, 866.91), (1040.25, 678.06), (1043.98, 669.7))):
+        w = at[node(x, z)][0]; ways = [w]; L = length[w >> 1]
+        while L < 260:
+            nx = [v for v in at[end(ways[-1])] if v >> 1 != ways[-1] >> 1 and ang(hd(ways[-1], True), hd(v, False)) < .3]
+            if not nx: break
+            ways.append(min(nx, key=lambda v: ang(hd(ways[-1], True), hd(v, False)))); L += length[ways[-1] >> 1]
+        q, _ = smooth(ways, 2, 8); q = q[:270]; out.append(dict(id=f'yard{k + 1}', kind='yard', line='', dir=0, p=flat(simplify(q)), stops=[], tun=[])); print('  yard', k + 1, len(q))
+    # ------------------------------------------------------------------ Fløibanen: one track, two ways through the passing loop
+    lo, hi = node(282.85, -411.33), node(1028.03, -198.68); loop = [i for i, e in enumerate(E) if e[2] == FU and sum(1 for f in E if f[2] == FU and {f[0], f[1]} == {e[0], e[1]}) == 2]
+    for k, skip in enumerate(loop):
+        keep, at2 = at, [[w for w in L if w >> 1 != skip] for L in at]; globals()['at'] = at2; ways, c = path(at2[lo], lambda w: end(w) == hi, FU, False); globals()['at'] = keep
+        q, tun = smooth(ways, 2, 9); st = []
+        for p in props:
+            if p['k'] in ('platform', 'railway_station', 'stop_position'):
+                s, d = where(q, p['x'], p['z'])
+                if d < 14: st.append([p.get('n') or '', round(s, 1), round(d, 1)])
+        print('  funicular', k, len(q), 'm', st, 'tunnel', tun, 'loop', [round(length[i]) for i in loop], q[0].round(1), q[-1].round(1)); out.append(dict(id=f'floibanen{k + 1}', kind='funicular', line='F', dir=0, p=flat(simplify(q)), stops=[[a, b] for a, b, _ in st], tun=tun))
+    write_json('routes.bin', out); print(os.path.getsize(os.path.join(OUT, 'routes.bin')))

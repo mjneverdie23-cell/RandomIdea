@@ -5,6 +5,12 @@ import { RoadSim, type Body, type CarKind, type Obstacle } from './cars.ts';
 import { ParkedField } from './parked.ts';
 import { CarFleet } from './fleet.ts';
 import { Bodies } from './bodies.ts';
+import { Bybanen } from './bybanen.ts';
+import { Platforms } from './platforms.ts';
+import { RailView } from './railview.ts';
+import { Rides } from './rides.ts';
+import type { RouteData } from './tram.ts';
+import { loadJson } from '../core/data.ts';
 
 export function create(): System {
   let bodies: Bodies, fleet: CarFleet; const off = (ctx: Ctx, k: string) => (ctx.params.get('tr') ?? '').split(',').includes('-' + k);
@@ -16,7 +22,9 @@ export function create(): System {
       const service: TrafficService = { stops: [], lines: [], signal: () => null }; ctx.traffic = service;
       const net = new LaneNet(ctx.roads); bodies = new Bodies(ctx);
       if (!off(ctx, 'cars')) { fleet = new CarFleet(ctx, bodies, net, new ParkedField(ctx.world, ctx.roads, net)); parts.push(fleet); }
-      (service as any).debug = { net, fleet };
+      const routes = await loadJson<RouteData[]>('routes'), rails = new RailView(ctx), plats = new Platforms(ctx), rides = new Rides(); parts.push({ name: 'rails', update() {}, late() { rails.update(); plats.update(); } });
+      let tram: Bybanen | null = null; if (!off(ctx, 'tram')) { tram = new Bybanen(ctx, bodies, fleet ?? null, routes, rails, plats, rides); parts.push(tram); }
+      parts.push({ name: 'rides', update: (_dt, c) => rides.update(c) }); (service as any).debug = { net, fleet, tram, rails, plats, rides, bodies };
     },
     update(dt, ctx) { if (dt > 0) { bodies.gather(ctx); for (const p of parts) run(p.name, () => p.update(dt, ctx)); } },
     late(_dt, ctx) { bodies.sync(); for (const p of parts) if (p.late) run(p.name, () => p.late!(ctx)); },

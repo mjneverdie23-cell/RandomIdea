@@ -8,7 +8,7 @@ const RAILS = /^(tram|train|funicular|gondola)/, SHIPS = /^(beffen|expressboat|c
 export class Bodies {
   ctx: Ctx; real: boolean; private boxes = new Set<Vehicle>(); private seq = -1;
   /** moving and parked things within reach of traffic, refreshed every third frame */
-  obstacles: Obstacle[] = []; /** other systems push their own (trams) */ extra: (() => Obstacle[])[] = [];
+  obstacles: Obstacle[] = []; /** the same without what other systems pushed */ others: Obstacle[] = []; /** other systems push their own (trams) */ extra: (() => Obstacle[])[] = [];
   private pool: Obstacle[] = []; private near: Vehicle[] = []; private tick = 0;
   constructor(ctx: Ctx) { this.ctx = ctx; this.real = ctx.vehicles.specs.size > 0; }
   spec(id: string): VehicleSpec {
@@ -29,7 +29,7 @@ export class Bodies {
     const car = (v: Vehicle) => { if (v.userData.agent || v.userData.rail || v.spec.kind === 'ferry' || v === P.vehicle && P.state === 'passenger') return; const o = this.slot(n++); o.x = v.pos.x; o.y = v.pos.y; o.z = v.pos.z; o.hw = v.spec.size[0] / 2; o.hl = v.spec.size[2] / 2; o.sin = Math.sin(v.heading); o.cos = Math.cos(v.heading); o.vx = v.vel.x; o.vz = v.vel.z; o.person = false; o.agent = null; o.body = v; L.push(o); };
     this.near.length = 0; if (this.real) for (const v of ctx.vehicles.within(P.pos.x, P.pos.z, 380, this.near)) car(v); for (const v of this.boxes) car(v);
     if (P.state === 'foot' && ctx.params.get('fly') !== '1') person(P.pos.x, P.pos.y, P.pos.z, P.vel.x, P.vel.z); for (const p of ctx.people.all) if (Math.abs(p.pos.x - P.pos.x) < 160 && Math.abs(p.pos.z - P.pos.z) < 160) person(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.z);
-    for (const f of this.extra) for (const o of f()) L.push(o);
+    this.others = L.slice(); for (const f of this.extra) for (const o of f()) L.push(o);
   }
   /** Boxes have no vehicle system that moves them. */
   sync() { for (const v of this.boxes) { v.object.position.copy(v.pos); v.object.rotation.set(v.pitch, -v.heading, -v.roll, 'YXZ'); } }

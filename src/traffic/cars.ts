@@ -185,6 +185,8 @@ export class RoadSim {
     const w = pick(L, q => { const e = this.net.edge(q); return kind.big && (e.cls > (kind.bus ? 4 : 5) || e.len < kind.l + 6) ? 0 : SPAWN[e.cls] * Math.min(120, e.len); }, this.rand()), e = this.net.edge(w); if (kind.big && e.cls > (kind.bus ? 4 : 5)) return false;
     const t = this.rand() * e.len, p = this.net.g.at(e, t), d = Math.hypot(p.x - view.x, p.z - view.z); if (d < min || d > this.far + 60 || Math.abs(p.x) > 4060 || Math.abs(p.z) > 4060) return false; if (d < 320 && view.sees(p.x, p.y + 1.2, p.z)) return false; return !!this.add(w, t, kind);
   }
+  /** Boxes of all driven cars, as of the last refresh. */
+  boxes(): Obstacle[] { return this.pool.slice(0, this.agents.length); }
   frighten(x: number, z: number, r: number, secs: number) { for (const a of this.agents) if (Math.hypot(a.body.pos.x - x, a.body.pos.z - z) < r) a.panic = Math.max(a.panic, secs * (.6 + this.rand() * .6)); }
   update(dt: number, view: View) {
     if (dt <= 0) return; const jump = Math.hypot(view.x - this.lastX, view.z - this.lastZ) > 150; this.lastX = view.x; this.lastZ = view.z; if (jump) this.lastX = view.x;
