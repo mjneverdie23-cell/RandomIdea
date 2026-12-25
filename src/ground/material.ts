@@ -77,7 +77,7 @@ export function terrainMaterial(shared: SharedUniforms, det: boolean): THREE.Mes
       .replace('#include <map_fragment>', FRAG_COLOR).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRough;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        reflectedLight.indirectDiffuse+=diffuseColor.rgb*LAMP*gLamp*uNight*1.15;
+        reflectedLight.indirectDiffuse+=diffuseColor.rgb*LAMP*gLamp*uNight*2.4;
         #ifndef USE_ENVMAP
         { vec3 V=normalize(vViewPosition); float fr=pow(1.-clamp(dot(normal,V),0.,1.),5.); reflectedLight.indirectSpecular+=uSkyColor*(.02+.98*fr)*pow(1.-gRough,2.)*.9; }
         #endif`);

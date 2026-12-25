@@ -65,7 +65,7 @@ export function structureMaterial(ctx: Ctx, shared: SharedUniforms): THREE.MeshS
         .replace('uWet*uWetK', 'uWet*uWetK*(1.-min(vCol.a,1.))').replace('uSnow*uSnowK', 'uSnow*uSnowK*(1.-min(vCol.a,1.))')
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
           { float in_=clamp(vCol.a,0.,1.); reflectedLight.directDiffuse*=1.-in_; reflectedLight.directSpecular*=1.-in_; reflectedLight.indirectDiffuse*=1.-in_; reflectedLight.indirectSpecular*=1.-in_;
-            float sp=abs(fract(vUvM.y/12.)-.5)*2.; reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.86,.66)*in_*(.16+.34*pow(1.-sp,2.)); reflectedLight.indirectDiffuse+=diffuseColor.rgb*LAMP*gPool*uNight; }`)
+            float sp=abs(fract(vUvM.y/12.)-.5)*2.; reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.86,.66)*in_*(.16+.34*pow(1.-sp,2.)); reflectedLight.indirectDiffuse+=diffuseColor.rgb*LAMP*gPool*uNight*2.2; }`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gGlow;');
     },
   });

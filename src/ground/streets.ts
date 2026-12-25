@@ -121,14 +121,17 @@ export class Streets {
     const put = (l: Lamp) => { this.lamps.push(l); const k = cell(l.x, l.z); seen.has(k) ? seen.get(k)!.push(l) : seen.set(k, [l]); this.lg.add(l.x - 14, l.z - 14, l.x + 14, l.z + 14, l); };
     const old = (x: number, z: number) => Math.hypot(x, z) < 900;       // cast-iron lanterns in the old town
     for (const p of W.props) if (p.k === 'street_lamp') { const n = this.r.nearest(p.x, p.z, 14); let dx = 0, dz = 0; if (n && n.dist > .3) { dx = (n.x - p.x) / n.dist; dz = (n.z - p.z) / n.dist; } put({ x: p.x, y: p.y, z: p.z, dx, dz, h: old(p.x, p.z) ? 4.2 : 6.5, style: old(p.x, p.z) ? 0 : 1, mapped: true }); }
+    for (const q of this.areas) if (q.a.k === 'plaza' && (q.x1 - q.x0) * (q.z1 - q.z0) > 500) {          // lanterns spread over the squares
+      for (let z = q.z0 + 5, row = 0; z < q.z1; z += 17, row++) for (let x = q.x0 + 5 + (row & 1) * 10; x < q.x1; x += 20) { if (![[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]].every(([a, b]) => pointInRing(q.a.r[0], x + a, z + b) && W.buildingAt(x + a, z + b) < 0) || near(x, z, 15) || W.shore(x, z) < 1.5) continue; const o = this.r.nearest(x, z, 8, v => v.cls <= 8 && !(v.flags & 3)); if (o && o.dist < o.edge.width / 2 + .6) continue; put({ x, y: W.heightAt(x, z), z, dx: 0, dz: 1, h: 4.2, style: 0, mapped: false }); }
+    }
     for (const e of [...this.r.edges].sort((a, b) => a.cls - b.cls)) {
-      if (e.cls > 7 && e.cls !== 9 && !(e.cls === 10 && e.width >= 3) || e.flags & 2 || e.len < 9) continue; const main = e.cls <= 4, step = main ? 30 : 27, side0 = e.width / 2 + (main ? .7 : .45), u = urbanAt(this.maps, e.pts[0], e.pts[2]); if (!main && u < .02 && e.cls > 6) continue;
+      const lane = e.cls === 13 || e.cls === 10 && !(e.flags & (FLAG.sidewalk | FLAG.crosswalk)); if (e.cls > 7 && e.cls !== 9 && !lane || e.flags & 2 || e.len < 4 || lane && urbanAt(this.maps, e.pts[0], e.pts[2]) < .3) continue; const main = e.cls <= 4, step = main ? 30 : 27, side0 = e.width / 2 + (main ? .7 : .45), u = urbanAt(this.maps, e.pts[0], e.pts[2]); if (!main && u < .02 && e.cls > 6) continue;
       const n = Math.max(1, Math.round(e.len / step));
       for (let i = 0; i < n; i++) {
         for (const s of [1, -1]) {
           const q = this.r.at(e, (i + .5) / n * e.len, side0 * s), bridge = e.flags & 1; if (near(q.x, q.z, 19)) break;
           if (!bridge) { if (W.shore(q.x, q.z) < .6 || W.buildingAt(q.x, q.z) >= 0) continue; const o = this.r.nearest(q.x, q.z, 8, v => v.cls <= 8 && v !== e && !(v.flags & 3)); if (o && o.dist < o.edge.width / 2 + .3) continue; }
-          const o = old(q.x, q.z) && !main || e.cls === 9; put({ x: q.x, y: bridge ? q.y : W.heightAt(q.x, q.z), z: q.z, dx: q.dz * s, dz: -q.dx * s, h: o ? 4.2 : main ? 8 : 6, style: o ? 0 : main ? 2 : 1, mapped: false }); break;
+          const o = old(q.x, q.z) && !main || e.cls >= 9; put({ x: q.x, y: bridge ? q.y : W.heightAt(q.x, q.z), z: q.z, dx: q.dz * s, dz: -q.dx * s, h: o ? 4.2 : main ? 8 : 6, style: o ? 0 : main ? 2 : 1, mapped: false }); break;
         }
       }
     }
