@@ -33,6 +33,7 @@ const LIVERY: Record<Livery, string> = { // side bands painted by the shader so 
 function material(ctx: Ctx, kind: 'body' | 'glass' | 'far', map?: THREE.Texture, livery?: Livery) {
   const near = kind === 'body' && ctx.settings.quality !== 'low', o = { vertexColors: true, roughness: 1, metalness: 1, map: map ?? null };
   const m = near ? new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: .06 }) : new THREE.MeshStandardMaterial(o);
+  if (map) m.side = THREE.DoubleSide;   // some loaded panels are wound inside out
   if (kind === 'glass') { m.transparent = true; m.opacity = .52; m.depthWrite = false; }
   const lv = livery ? '#define LIVERY\nvarying vec3 vLP; varying vec3 vLN;\n' : '', patch = (s: THREE.WebGLProgramParametersWithUniforms) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${lv}uniform float uTime,uNight;${VERT_HEAD}`).replace('#include <begin_vertex>', VERT_BODY);
@@ -81,7 +82,7 @@ export class VehicleRenderer {
     this.ctx = ctx; this.root.name = 'vehicles'; ctx.scene.add(this.root); this.mats = { body: material(ctx, 'body'), glass: material(ctx, 'glass'), far: material(ctx, 'far') };
     const tex = (f: (x: number, y: number) => number) => { const n = 64, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = Math.max(0, Math.min(1, f((x + .5) / n * 2 - 1, (y + .5) / n * 2 - 1))) * 255, k = (y * n + x) * 4; d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = 255; } const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
     const add = (geo: THREE.BufferGeometry, map: THREE.Texture, n: number, extra: Partial<THREE.MeshBasicMaterialParameters>) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, ...extra }), n); m.setColorAt(0, white); m.frustumCulled = false; m.renderOrder = 6; m.count = 0; this.root.add(m); return m; };
-    this.glow = add(new THREE.PlaneGeometry(1, 1), tex((x, y) => { const r = Math.hypot(x, y); return Math.pow(Math.max(0, 1 - r), 2.6) + .5 * Math.max(0, 1 - r * 5); }), 700, {});
+    this.glow = add(new THREE.PlaneGeometry(1, 1), tex((x, y) => { const r = Math.hypot(x, y); return Math.pow(Math.max(0, 1 - r), 3.4) * .8 + .4 * Math.max(0, 1 - r * 6); }), 700, {});
     // light thrown on the road: a soft fan, y = distance ahead
     this.pool = add(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), tex((x, y) => { const t = (y + 1) / 2, w = .25 + t * .62; return Math.exp(-(x * x) / (w * w) * 2.2) * Math.min(1, t * 7) * Math.pow(1 - t, 1.4) * 1.5 * Math.max(0, 1 - Math.abs(x)); }), 160, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   }
@@ -105,7 +106,7 @@ export class VehicleRenderer {
     }
     // glow sprites and light pools
     const night = this.ctx.env.uniforms.uNight.value; if (d.damage < .98) {
-      if (d.head > .3 && (night > .15 || dist < 400)) { for (const v of L.def.head) this.flare(v, d.matrix, dist, 0xfff2d8, (.5 + night) * .75, 1.5, 1); if (night > .15 && dist < 170) this.spot(d.matrix, L.def, night, dist); }
+      if (d.head > .3 && (night > .15 || dist < 400)) { for (const v of L.def.head) this.flare(v, d.matrix, dist, 0xfff2d8, (.35 + night * .8) * Math.min(1, .38 + dist * .012), 1.7, 1); if (night > .15 && dist < 170) this.spot(d.matrix, L.def, night, dist); }
       if (d.head > .3 || d.brake > .1) for (const v of L.def.tail) this.flare(v, d.matrix, dist, 0xff1a10, (d.brake > .1 ? .9 : .35) * (.35 + night * .65), .9, -1);
       if (d.blink >= 4 && L.def.blue) { const t = this.ctx.time, fl = t * 1.9 % 1, on = t * 11 % 1 > .5; L.def.blue.forEach((v, i) => { if (on && (i % 2 ? fl > .5 : fl < .45)) this.flare(v, d.matrix, dist, 0x2a5cff, 1.1, 3.2, 0); }); }
     }

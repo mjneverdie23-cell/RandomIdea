@@ -57,7 +57,7 @@ export function stepRoad(v: Veh, dt: number, ctx: Ctx, out: World2) {
   let vl = V.x * fx + V.z * fz, vs = V.x * rx + V.z * rz; const v0l = vl, v0s = vs, av = Math.abs(vl);
   if (contacts) { mu /= contacts; const cob = v.surface === SURF.cobble || v.surface === SURF.paved || v.surface === SURF.deck; if (!tunnel) mu *= (1 - U.uWet.value * (cob ? .34 : .24)) * (1 - U.uSnow.value * .5); mu *= s.grip; const l = 1 / Math.max(.3, ny / contacts); nx = nx / contacts * l; nz = nz / contacts * l; }
   const lim = mu * G * on;
-  const maxSteer = Math.min(s.steer, Math.atan(s.wheelbase * mu * G * 1.05 / Math.max(6, av * av)) + .055), slipA = av > 4 ? Math.atan2(vs, av) : 0, want = clamp(c.steer * maxSteer + (driven ? clamp(slipA * .55, -.4, .4) * Math.sign(vl || 1) : 0), -s.steer, s.steer); v.steer += clamp(want - v.steer, -dt * (3.4 - Math.min(1.6, av * .04)), dt * (3.4 - Math.min(1.6, av * .04)));
+  const maxSteer = Math.min(s.steer, Math.atan(s.wheelbase * mu * G * (v.wheelR < .2 ? .55 : 1.05) / Math.max(6, av * av)) + (two ? .02 : .055)), slipA = av > 4 ? Math.atan2(vs, av) : 0, want = clamp(c.steer * maxSteer + (driven ? clamp(slipA * .55, -.4, .4) * Math.sign(vl || 1) : 0), -s.steer, s.steer); v.steer += clamp(want - v.steer, -dt * (3.4 - Math.min(1.6, av * .04)), dt * (3.4 - Math.min(1.6, av * .04)));
   if (contacts) {
     vl += G * (nx * fx + nz * fz) * dt * on; vs += G * (nx * rx + nz * rz) * dt * on;
     const dead = v.health <= 0 || v.wreck || v.sink > .5, thr = dead ? 0 : c.throttle, top = s.topSpeed * (v.userData.limit ?? 1), rev = Math.min(11, top * .35); let a = 0;

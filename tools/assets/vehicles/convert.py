@@ -37,7 +37,9 @@ def run(cid):
     for p in parts:
         if C['mats'].get(p['mat']) == 'drop': continue
         TV.append((p['v'] @ rot.T)[p['i']]); TN.append((p['n'] @ rot.T)[p['i']]); TU.append(p['uv'][p['i']]); TM.append(np.full(len(p['i']), p['mat']))
-    V, N, U, M = map(np.concatenate, (TV, TN, TU, TM)); body = V.reshape(-1, 3)
+    V, N, U, M = map(np.concatenate, (TV, TN, TU, TM)); c0 = comps(V); ex = np.zeros(c0.max() + 1); a0 = np.full((len(ex), 3), 1e18); b0 = -a0
+    for k in range(3): np.minimum.at(a0, c0, V[:, k]); np.maximum.at(b0, c0, V[:, k])
+    big = ((b0 - a0).max(1) > .004 * (V.max() - V.min()))[c0]; V, N, U, M = V[big], N[big], U[big], M[big]; body = V.reshape(-1, 3)
     lo, hi = body.min(0), body.max(0); s = L / (hi[2] - lo[2]); sx = s * C.get('wide', 1); V = (V - [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]) * [sx, s * C.get('tall', 1), s]
     # wheels: round components that touch the ground
     cid_ = comps(V); nc = cid_.max() + 1; bl = np.full((nc, 3), 1e9); bh = -bl
@@ -78,7 +80,9 @@ def run(cid):
         role, *a = C['mats'].get(int(mi), 'auto').split(':'); u = U[ix]; c = cent[ix]; col = sample(int(mi), u)
         def tile(name):
             x, y = tile_xy(name); q = u - np.floor(u.mean(1, keepdims=True)); q = np.clip(q, 0, 1); UV[ix] = np.stack([(x + 2 + q[..., 0] * (TS - 4)) / AW, (y + 2 + q[..., 1] * (TS - 4)) / AH], -1)
-        if role == 'paint': S[ix] = slot((1, 1, 1), 1, .38, .12)
+        if role == 'paint':
+            S[ix] = slot((1, 1, 1), 1, .38, .12)
+            if a: S[ix[c[:, 2] > float(a[0])]] = slot(lin((.93, .94, .94)), 0, .5)   # cargo box stays white
         elif role == 'glass':
             S[ix] = slot(lin((.06, .085, .1)), 0, .06, 0, 0, 1); H1 = V[..., 1].max(); far = (c[:, 1] < .56 * H1) & ((c[:, 2] < -.3 * L) | (c[:, 2] > .4 * L)); keep[ix[far]] = False
         elif role == 'flat': S[ix] = slot(lin(hexrgb(a[0])), 0, float(a[1]) if len(a) > 1 else .6, float(a[2]) if len(a) > 2 else 0, CH[a[3]] if len(a) > 3 else 0)
