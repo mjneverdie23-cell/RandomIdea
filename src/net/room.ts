@@ -20,7 +20,7 @@ export class LocalRoom implements Room {
   constructor(name = 'bergen-room') {
     this.me = Math.random().toString(36).slice(2, 12); this.set(this.me, {}); this.ch = new BroadcastChannel(name);
     this.ch.onmessage = e => { const { from, p, bye } = e.data ?? {}; if (typeof from !== 'string' || from === this.me) return; if (bye) return this.drop(from); const fresh = !this.all.has(from); this.set(from, p ?? {}); if (fresh) this.post(); };
-    addEventListener('pagehide', () => { this.ch.postMessage({ from: this.me, bye: true }); this.ch.close(); this.gone = true; }); this.post(); setInterval(() => { this.post(); for (const [k, t] of this.seen) if (k !== this.me && Date.now() - t > 40000) this.drop(k); }, 3000);
+    addEventListener('pagehide', () => { if (this.gone) return; this.ch.postMessage({ from: this.me, bye: true }); this.ch.close(); this.gone = true; }); this.post(); setInterval(() => { this.post(); for (const [k, t] of this.seen) if (k !== this.me && Date.now() - t > 40000) this.drop(k); }, 3000);
   }
   private post() { if (!this.gone) this.ch.postMessage({ from: this.me, p: this.all.get(this.me)!.presence }); }
   private set(k: string, p: Record<string, unknown>) { const was = this.all.get(k), q: Peer = { peer: k, by: null, isMe: k === this.me, sameTab: k === this.me, kind: 'viewer', guest: false, presence: p, updatedAt: Date.now() }; this.all.set(k, q); this.seen.set(k, Date.now()); this.tell(was ? [] : [q], [], was ? [q] : []); }

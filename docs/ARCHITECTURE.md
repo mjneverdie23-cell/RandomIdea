@@ -22,6 +22,7 @@ Johanneskirken -260,480 · Nordnes tip -1200,-830 · Puddefjordsbroen -370,980 �
 | `src/vehicles` | vehicles | vehicle models, physics, e-scooter rental, boats, damage |
 | `src/traffic` | traffic | AI cars, parked cars, signals, Bybanen, trains, ferries, Fløibanen, Ulriksbanen |
 | `src/people` | people | avatars, player controller, camera, pedestrians |
+| `src/net` | net | playing together: shared vehicles, friends, name tags, menu page (`docs/progress/net.md`) |
 | `src/ui` | ui | HUD, minimap, map, menus, phone, missions, audio, saves |
 | `tools/pipeline` | lead | open data -> `public/data` |
 | `tools/assets/<dir>` | each owner | Blender / texture scripts that made `public/models`, `public/textures`, `public/audio` |

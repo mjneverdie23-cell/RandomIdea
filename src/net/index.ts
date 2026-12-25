@@ -14,7 +14,9 @@ import { connect, hosted, type Change, type Line } from './room.ts';
 const RATE = 14, NEAR = 300, FAR = 380, KEYS = ['v', 'n', 'a', 'u', 's', 'r', 'p', 'k', 'g', 'c', 'o', 'who'];
 export function create(): System {
   let ctx: Ctx, line: Line | null = null, cars: Cars, hud: NetHud, status: Host['status'] = 'off', online = store.get('online') !== '0', nick = clean(store.get('nick'), MAX_NAME), look = +(store.get('look') ?? -1);
-  const friends = new Map<string, Friend>(), born = Date.now(); let me = '', rank = 0, idle = 0, started = false, boss: Friend | null = null, next = 0, last = performance.now(), real = .016, again = 0, act: unknown = null, goal: { x: number; z: number } | null = null, tableAt = 0, heardTable = 0, wrapped = false, looked = false, down = 0, chase: { f: Friend; until: number } | null = null;
+  const friends = new Map<string, Friend>(), born = Date.now(); let me = '', rank = 0, idle = 0, started = false, boss: Friend | null = null, next = 0, last = performance.now(), real = .016, again = 0, act: unknown = null, goal: { x: number; z: number } | null = null, tableAt = 0, heardTable = 0, wrapped = false, looked = false, aside = false, down = 0, chase: { f: Friend; until: number } | null = null;
+  /** Milliseconds, steady like the wall clock but tied to the steps the physics has taken, so that what we send fits its time exactly. */
+  let steps = 0, base = NaN, stamp = 0; const tick = () => { const t = performance.now(), e = t - steps - base; if (!(Math.abs(e) < 250)) base = t - steps; else base += e * .02; stamp = Math.max(stamp + .1, steps + base); };
   const now = () => performance.now() / 1000, list = () => [...friends.values()], player = () => ctx.player as Player;
   const lost = (e: { code: string }) => { if (e.code === 'upstream_error' || e.code === 'limit_reached') return; status = 'off'; line = null; for (const f of list()) drop(f); };
 
@@ -33,12 +35,12 @@ export function create(): System {
   // ---- telling others
   const body = (): Body | null => {
     if (!started) return null; const p = player(), st = ctx.state, still = st.paused || document.hidden, f = p.figure; if (p.act && p.act !== act) again++; act = p.act; const v = p.vehicle, k = still ? 0 : 1;
-    return { t: performance.now(), x: p.pos.x, y: p.pos.y, z: p.pos.z, h: p.heading, vx: p.vel.x * k, vy: v ? 0 : p.vel.y * k, vz: p.vel.z * k, clip: f?.clip ?? 'idle', rate: 1, aim: f?.aimPitch ?? 0, again, armed: !!p.armed, away: st.mode === 'menu' || still, dead: p.state === 'dead' };
+    return { t: stamp, x: p.pos.x, y: p.pos.y, z: p.pos.z, h: p.heading, vx: p.vel.x * k, vy: v ? 0 : p.vel.y * k, vz: p.vel.z * k, clip: f?.clip ?? 'idle', rate: 1, aim: f?.aimPitch ?? 0, again, armed: !!p.armed, away: st.mode === 'menu' || still, dead: p.state === 'dead' };
   };
   const rideId = (): [string, number] | null => { const p = ctx.player, v = p.vehicle; if (!v || p.state !== 'passenger') return null; const id = cars.idOf(v); if (id) return [id, v.userData.place ?? 1]; for (const r of ctx.traffic.share?.rides() ?? []) { const i = r.cars().indexOf(v); if (i >= 0) return ['r:' + r.id, i]; } return null; };
   const send = () => {
     if (!line || !online) return; const others = list().filter(f => f.here), b = body(), S = ctx.traffic.share, lead = !boss && rank > 0 && others.length > 0; let o: number[] | null = null; const t = performance.now();
-    if (lead && S) { if (t - tableAt > 5000) tableAt = t; if (t - tableAt < 700) o = [Math.round(t), ...S.table()]; } const p = ctx.player.pos, near = lead && S ? others.filter(f => Math.hypot(f.pos.x - p.x, f.pos.z - p.z) < FAR + 60).map(f => f.pos) : [];
+    if (lead && S) { if (t - tableAt > 5000) tableAt = t; if (t - tableAt < 700) o = [Math.round(stamp), ...S.table()]; } const p = ctx.player.pos, near = lead && S ? others.filter(f => Math.hypot(f.pos.x - p.x, f.pos.z - p.z) < FAR + 60).map(f => f.pos) : [];
     const w = fit({ v: VERSION, n: nick || null, a: look < 0 ? 0 : look, u: line.me.id, s: b && packBody(b), r: b && cars.mine.length ? cars.pack(ctx.state.paused || document.hidden).map(packCar) : null, p: b && rideId(), k: packClock({ rank, hour: ctx.state.hour, weather: ctx.state.weather, auto: ctx.state.autoWeather }), g: goal && [Math.round(goal.x), Math.round(goal.z)], c: near.length ? cars.traffic(near, 330).map(packShared) : null, o, who: line.me.color ? { c: line.me.color, t: born } : null });
     line.room.presence(w).then(() => { down = 0; }, (e: { code: string; message?: string }) => { if (++down === 1) console.warn('[net]', e?.code, e?.message ?? ''); if (['revoked', 'not_granted', 'capability_disabled', 'capability_removed', 'transform_error'].includes(e?.code)) lost(e); });
   };
@@ -66,15 +68,19 @@ export function create(): System {
       ctx = c; ctx.net = service; cars = new Cars(ctx); hud = new NetHud(ctx); (window as any).__net = service;
       const local = ctx.params.get('net') === 'local'; if (!local && !hosted()) return; status = 'connecting';
       void connect(local).then(l => { if (!l) { status = 'off'; return; } line = l; status = 'on'; l.room.onPeers(hear, lost); next = 0; }).catch(e => { status = 'off'; console.warn('[net] no line', e); });
-      document.addEventListener('visibilitychange', () => { if (document.hidden) send(); else next = 0; });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) { tick(); send(); } else next = 0; });
     },
+    fixed(h) { steps += h * 1000; },
     update(dt) {
-      const t = now(); real = Math.min(.25, (performance.now() - last) / 1000); last = performance.now(); const st = ctx.state, playing = !st.paused && ['playing', 'phone', 'dead', 'busted'].includes(st.mode), L = list(); if (playing && !started && ctx.player instanceof Object) started = true;
+      tick();      const t = now(); real = Math.min(.25, (performance.now() - last) / 1000); last = performance.now(); const st = ctx.state, playing = !st.paused && ['playing', 'phone', 'dead', 'busted'].includes(st.mode), L = list(); if (playing && !started && ctx.player instanceof Object) started = true;
       if (!wrapped) { wrapped = true; const f = ctx.ui.setWaypoint; ctx.ui.setWaypoint = p => { goal = p; f.call(ctx.ui, p); }; if (look >= 0 && ctx.people.looks?.includes(look)) { looked = true; ctx.people.setLook?.(look); } else look = -1; }
       if (goal && Math.hypot(goal.x - ctx.player.pos.x, goal.z - ctx.player.pos.z) < 26) goal = null;
       if (!line && !L.length) return;
       // two players with the same look: the one who came last changes, unless they chose it themselves
       if (!looked && started && L.some(f => f.here)) { looked = true; const all = ctx.people.looks ?? [], used = new Set(L.map(f => f.state.look)); if (used.has(host.look)) { const n = all.filter(i => !used.has(i)); if (n.length) setLook(n[Math.floor(Math.random() * n.length)], false); } }
+
+      // everyone starts at the same spot: whoever comes last steps aside
+      if (!aside && started && L.some(f => f.shown)) { aside = true; const P = ctx.player.pos; if (!ctx.player.vehicle && L.some(f => f.shown && !f.vehicle && leader([{ peer: me, rank: rank || 1e9 }, { peer: f.peer, rank: f.state.clock.rank }]) === f.peer && Math.hypot(f.pos.x - P.x, f.pos.z - P.z) < 1.2)) { const h = ctx.player.heading, n = L.length % 2 ? 1 : -1, w = 1.7 * Math.ceil(L.length / 2) * n; ctx.player.teleport(P.x + Math.cos(h) * w, P.z + Math.sin(h) * w, h, P.y + .3); } }
 
       // whoever has played longest runs the clock, the weather, the timetable and the traffic
       if (playing) { idle = 0; if (!rank) rank = Math.max(0, ...L.filter(f => !f.quiet).map(f => f.state.clock.rank)) + 1; } else if ((idle += real) > 4) rank = 0;

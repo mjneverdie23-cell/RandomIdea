@@ -14,6 +14,7 @@ Read this first when resuming. Each owner keeps `docs/progress/<dir>.md` current
 - [ ] Never measured on a real graphics card or phone, and nobody has listened to the sound: act on the user's feedback first
 - [ ] LiDAR building heights from wms.geonorge.no: postponed. The user will allow the host later on (2026-12-25); wait for them, do not prompt.
 - [ ] Wishes: passengers in trams, dog walkers, better bus model, walkable passages at Bryggen, fountain in Lille Lungegårdsvann, map border zone, street trees hiding the station and Mariakirken
+- [x] Playing together through the artifact's room (`src/net`, 2026-12-25), no chat at the user's wish. Declared capabilities: `room`, `user` with `profile`. Not yet tried between two real computers.
 - Missions: **dropped for now** at the user's request (2026-12-25). Do not build them unless asked again.
 - [x] First playable build in the private artifact 61ffad60-b111-4dc9-a173-a847fbee38aa. Update: `node tools/pack.mjs`, `node tools/hosttest.mjs .shots/h.png`, then publish every file in `dist-pack.files.json` with mode replace (file names contain hashes)
 
