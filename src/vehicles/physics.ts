@@ -62,6 +62,7 @@ export function stepRoad(v: Veh, dt: number, ctx: Ctx, out: World2) {
     vl += G * (nx * fx + nz * fz) * dt * on; vs += G * (nx * rx + nz * rz) * dt * on;
     const dead = v.health <= 0 || v.wreck || v.sink > .5, thr = dead ? 0 : c.throttle, top = s.topSpeed * (v.userData.limit ?? 1), rev = Math.min(11, top * .35); let a = 0;
     if (thr > 0) a = s.accel * thr * (vl < 9 ? 1.3 - vl * .033 : 1) * Math.max(0, 1 - Math.pow(Math.max(0, vl) / top, 2.2)); else if (thr < 0) a = s.accel * .75 * thr * Math.max(0, 1 + Math.min(0, vl) / rev);
+    const up = -(nx * fx + nz * fz); if (thr > .1 && up > .03 && vl < 9 && top > 5.4) a = Math.max(a, (Math.min(up, .3) * G + 1.1 * thr) * Math.min(1, 1.5 - vl / 9));   // low gear on steep lanes
     if (vl > top + .3 && v.userData.limit) a = Math.min(a, -1.5);
     const cap = lim * (two ? .8 : .72); let use = 0; if (Math.abs(a) > cap) { v.slip = Math.max(v.slip, Math.min(1, (Math.abs(a) / Math.max(.1, cap) - 1) * 1.5)); a = Math.sign(a) * cap * .92; } use = lim > .1 ? Math.abs(a) / lim : 0; vl += a * dt;
     let br = c.brake * Math.min(s.brake, lim * .97) + (c.handbrake ? lim * .42 : 0) + (thr === 0 ? (v.driver === 'none' ? 1.2 : .45) : 0) + (dead ? 1.5 : 0); const hold = thr === 0 && av < .6 && !(Math.abs(c.steer) > 2); if (hold) br = Math.max(br, lim * .8); br += .1 + av * av * .0011 * (s.mass > 5000 ? .6 : 1); const dv = br * dt; vl = Math.abs(vl) <= dv ? 0 : vl - Math.sign(vl) * dv; if (c.brake) use = Math.max(use, c.brake * Math.min(1, s.brake / Math.max(1, lim)) * .85);

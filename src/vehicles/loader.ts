@@ -7,8 +7,10 @@ import type { ModelDef, WheelStyle } from './models.ts';
 
 interface Source { file: string; style: WheelStyle; seat?: V; livery?: ModelDef['livery']; extra?: (g: Geo, box: THREE.Box3) => void; blue?: boolean }
 const bar = (g: Geo, y: number, z: number, w: number) => { g.box(0, y, z, w, .05, .28, M.dark, .02); g.box(-w * .27, y + .04, z, w * .42, .1, .25, { c: 0x2458e8, rough: .15, ch: CH.blueA }, .03); g.box(w * .27, y + .04, z, w * .42, .1, .25, { c: 0x2458e8, rough: .15, ch: CH.blueB }, .03); };
+/** Simple seats, floor and dashboard for models that come without a cabin. */
+const cabin = (g: Geo) => { const c = { c: 0x17181a, rough: .85 }, d = { c: 0x232528, rough: .8 }; g.box(0, .34, .35, 1.42, .05, 2.5, c); g.box(0, .62, -.78, 1.42, .3, .34, c, .06); for (const x of [-.38, .38]) { g.box(x, .4, .12, .5, .2, .52, d, .06); g.box(x, .56, .42, .5, .62, .14, d, .06); g.box(x, 1.17, .45, .24, .16, .09, d, .04); g.box(x * 1.85, .4, .3, .06, .52, 2.2, c); } g.box(0, .4, 1.08, 1.2, .2, .5, d, .06); g.box(0, .56, 1.34, 1.2, .46, .14, d, .06); };
 export const GLB: Record<string, Source> = {
-  hatchback: { file: 'hatchback', style: 'multi' }, sedan: { file: 'sedan', style: 'alloy' }, estate: { file: 'estate', style: 'multi' }, suv: { file: 'suv', style: 'alloy' }, ev: { file: 'ev', style: 'multi' }, sports: { file: 'sports', style: 'alloy' }, truck: { file: 'truck', style: 'truck', seat: [-.58, 1.22, -2.35] },
+  hatchback: { file: 'hatchback', style: 'multi' }, sedan: { file: 'sedan', style: 'alloy' }, estate: { file: 'estate', style: 'multi' }, suv: { file: 'suv', style: 'alloy' }, ev: { file: 'ev', style: 'multi', extra: cabin }, sports: { file: 'sports', style: 'alloy' }, truck: { file: 'truck', style: 'truck', seat: [-.58, 1.22, -2.35] },
   delivery: { file: 'delivery', style: 'steel', seat: [-.48, .98, -1.1] }, van: { file: 'van', style: 'multi', seat: [-.46, .74, -.92] },
   taxi: { file: 'estate', style: 'multi', extra: (g, b) => g.box(0, b.max.y - .015, .05, .6, .14, .19, tint(M.sign, 0xffd76a), .04) },
   police: { file: 'estate', style: 'steel', livery: 'police', blue: true, extra: (g, b) => bar(g, b.max.y - .02, .05, 1.15) },
