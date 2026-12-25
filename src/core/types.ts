@@ -157,7 +157,7 @@ export interface Events {
   'mode': { mode: GameState['mode'] };
   'settings': Settings;
   'player:enter': { vehicle: Vehicle }; 'player:exit': { vehicle: Vehicle };
-  'player:damage': { amount: number; from?: string }; 'player:dead': {}; 'player:busted': {}; 'player:respawn': {};
+  'player:damage': { amount: number; from?: string; /** where it came from, for the direction arc */ x?: number; z?: number }; 'player:dead': {}; 'player:busted': {}; 'player:respawn': {};
   /** Anything the police care about. severity 1..5 */
   'crime': { type: 'hit-ped' | 'steal' | 'assault' | 'crash' | 'police' | 'red-light' | 'speeding' | 'explosion'; severity: number; x: number; z: number };
   'vehicle:crash': { vehicle: Vehicle; impulse: number; x: number; z: number };
