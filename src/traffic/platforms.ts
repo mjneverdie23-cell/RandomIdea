@@ -37,5 +37,17 @@ export class Platforms {
     G.visible = false; this.ctx.scene.add(G); this.list.push({ x: p.x, z: p.z, group: G });
     for (let i = 0; i < n; i++) { const a = at(s0 + (s1 - s0) * i / n, half + width / 2), b = at(s0 + (s1 - s0) * (i + 1) / n, half + width / 2); W.addDeck([...a, ...b], width / 2, 1); } const st = at(mid + 3, half + 1.1); return { x: st[0], y: st[1], z: st[2], side };
   }
+  /** Long mapped platform at the railway station: raised slab that people can walk on. */
+  slab(index: number, h: number) {
+    const W = this.ctx.world, r = W.areas[index].r[0], n = r.length / 2, S = new Strip(), y = (x: number, z: number) => W.heightAt(x, z) + h, v: THREE.Vector2[] = []; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { v.push(new THREE.Vector2(r[i * 2], r[i * 2 + 1])); cx += r[i * 2] / n; cz += r[i * 2 + 1] / n; }
+    let bl = 0, ux = 1, uz = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = v[j].x - v[i].x, dz = v[j].y - v[i].y, l = Math.hypot(dx, dz); if (l > bl) { bl = l; ux = dx / l; uz = dz / l; } }
+    // cut across every 6 m: gives both the top surface and the walkable deck
+    const cut = (t: number) => { const c: number[] = []; for (let i = 0; i < n; i++) { const a = v[i], b = v[(i + 1) % n], f = (q: THREE.Vector2) => (q.x - cx) * ux + (q.y - cz) * uz - t, A = f(a), B = f(b); if (A < 0 !== B < 0) { const k = A / (A - B), x = a.x + (b.x - a.x) * k, z = a.y + (b.y - a.y) * k; c.push((z - cz) * ux - (x - cx) * uz); } } return c.length > 1 ? [Math.min(...c), Math.max(...c)] : null; }; let t0 = 1e9, t1 = -1e9; for (const q of v) { const t = (q.x - cx) * ux + (q.y - cz) * uz; t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
+    const m = Math.max(2, Math.ceil((t1 - t0) / 6)), at = (t: number, d: number) => { const x = cx + ux * t - uz * d, z = cz + uz * t + ux * d; return [x, y(cx + ux * t, cz + uz * t), z]; }, up = [0, 1, 0], uv = [0, 0, 1, 0, 1, 1, 0, 1], low = (p: number[]) => [p[0], p[1] - h - .7, p[2]];
+    for (let i = 0; i < m; i++) { const a = t0 + .15 + (t1 - t0 - .3) * i / m, b = t0 + .15 + (t1 - t0 - .3) * (i + 1) / m, p = cut(a), q = cut(b); if (!p || !q) continue; const A = at(a, p[0]), B = at(a, p[1]), C = at(b, q[1]), D = at(b, q[0]); S.quad(A, B, C, D, up, uv, .52); for (const [l, o0, o1] of [[.86, 0, .3], [.95, .7, 1]]) { const lift = (w: number[]) => [w[0], w[1] + .004, w[2]]; S.quad(lift(at(a, p[0] + o0)), lift(at(a, p[0] + o1)), lift(at(b, q[0] + o1)), lift(at(b, q[0] + o0)), up, uv, l); S.quad(lift(at(a, p[1] - o1)), lift(at(a, p[1] - o0)), lift(at(b, q[1] - o0)), lift(at(b, q[1] - o1)), up, uv, l); }
+      S.quad(low(D), low(A), A, D, [uz, 0, -ux], uv, .55); S.quad(low(B), low(C), C, B, [-uz, 0, ux], uv, .55); if (!i) S.quad(low(A), low(B), B, A, [-ux, 0, -uz], uv, .5); if (i === m - 1) S.quad(low(C), low(D), D, C, [ux, 0, uz], uv, .5);
+      const e = at(a, (p[0] + p[1]) / 2), f = at(b, (q[0] + q[1]) / 2); W.addDeck([...e, ...f], Math.min(p[1] - p[0], q[1] - q[0]) / 2, 1); }
+    const G = new THREE.Mesh(S.geometry(), this.stone); G.receiveShadow = true; const g = new THREE.Group(); g.add(G); this.ctx.scene.add(g); this.list.push({ x: cx, z: cz, group: g });
+  }
   update() { const c = this.ctx.camera.position; for (const p of this.list) p.group.visible = Math.hypot(p.x - c.x, p.z - c.z) < 420; }
 }

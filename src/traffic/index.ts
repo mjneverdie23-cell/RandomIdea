@@ -31,7 +31,7 @@ export function create(): System {
       const routes = await loadJson<RouteData[]>('routes'), rails = new RailView(ctx), plats = new Platforms(ctx), rides = new Rides(); parts.push({ name: 'rails', update() {}, late() { rails.update(); plats.update(); } });
       let tram: Bybanen | null = null, harbour: Harbour | null = null; if (!off(ctx, 'tram')) { tram = new Bybanen(ctx, bodies, fleet ?? null, routes, rails, plats, rides); parts.push(tram); }
       if (!off(ctx, 'ships')) { harbour = new Harbour(ctx, bodies, routes, rides); parts.push(harbour); }
-      if (!off(ctx, 'trains')) { rails.masts_(routes.filter(r => r.kind === 'train' && r.dir === 0).map(r => ({ path: new Poly(r.p), tun: r.tun, from: 60, h: 5.7, every: 46 }))); parts.push(new Trains(ctx, bodies, routes)); }
+      if (!off(ctx, 'trains')) { rails.masts_(routes.filter(r => r.kind === 'train' && r.dir === 0).map(r => ({ path: new Poly(r.p), tun: r.tun, from: 60, h: 5.7, every: 46 }))); parts.push(new Trains(ctx, bodies, routes, rides, plats)); }
       if (!off(ctx, 'lifts')) parts.push(new Lifts(ctx, bodies, routes, rides, plats));
       const plan = new SignalPlan(net, ctx.world.props, tram ? [...new Set(tram.sim.routes.flatMap(r => r.crossings.map(c => c.c)))] : []), heads = new SignalView(ctx, plan); parts.unshift({ name: 'signals', update: dt => plan.update(dt), late: () => heads.update() }); if (fleet) fleet.sim.lights = plan;
       service.signal = (node, edge) => { const e = ctx.roads.edges[edge]; return e ? plan.light(e.b === node ? edge * 2 : edge * 2 + 1) : null; }; service.walk = (x, z) => plan.walk(x, z);
