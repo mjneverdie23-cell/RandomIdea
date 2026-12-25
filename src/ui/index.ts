@@ -24,7 +24,7 @@ export function create(): System {
   let last = performance.now(), W = 1, H = 1, title = false, autosave = 60, lostLock = 0, visitT = 0, hintT = 0, routed = '', resetFov = false;
   const root = document.getElementById('ui')!;
   const click = () => ctx.audio.play('click', { vol: .5 });
-  const mode = (m: Mode, paused: boolean) => { const was = ctx.state.mode; setState(ctx, { mode: m, paused }); ctx.input.enabled = m === 'playing' || m === 'phone' || m === 'dead' || m === 'busted'; if (m === 'playing') { if (!ctx.settings.touch && was !== 'dead' && was !== 'busted') ctx.input.lock(); } else ctx.input.unlock(); };
+  const mode = (m: Mode, paused: boolean) => { const was = ctx.state.mode; setState(ctx, { paused, mode: m }); ctx.input.enabled = m === 'playing' || m === 'phone' || m === 'dead' || m === 'busted'; if (m === 'playing') { if (!ctx.settings.touch && was !== 'dead' && was !== 'busted') ctx.input.lock(); } else ctx.input.unlock(); };
   const play = () => { title = false; phone.set(false); audio.radio.setMenu(false); menus.closeTitle(); menus.close(); map.show2(false); resetFov = true; mode('playing', false); };
   const pause = () => { if (ctx.state.mode !== 'playing') return; mode('menu', true); menus.show('home', 'pause'); };
   const openMap = () => { menus.close(); phone.set(false); mode('map', true); map.show2(true); };
