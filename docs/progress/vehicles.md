@@ -16,7 +16,7 @@ Code in `src/vehicles`: `specs.ts` (all ids and handling numbers) · `geo.ts` (m
 
 ## Done
 - Service, physics (road, two-wheelers, boats), damage, fire, explosion, wakes and skids.
-- Scooters: rent, 20 km/h limiter, 6 km/h zones, battery, park and pay, fee when lost in water.
+- Scooters: rent, 50 km/h top speed, no slow zones, speed lock on T (off, 10, 20, 35, 50 km/h; brake pauses, throttle resumes) as the user asked on 25 Dec, battery, park and pay, fee when lost in water.
 - GLB cars: hatchback, sedan, estate, taxi, police, suv, ev, sports, van, delivery, ambulance, truck. 1.7 MB with the atlas.
 
 ## Measured headlessly

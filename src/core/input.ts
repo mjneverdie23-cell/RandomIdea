@@ -1,8 +1,8 @@
 /** Keyboard, mouse, gamepad and virtual (touch) input merged into named actions. Read state in update(); never add window listeners elsewhere for gameplay keys. */
-export type Action = 'jump' | 'sprint' | 'enter' | 'interact' | 'handbrake' | 'horn' | 'attack' | 'aim' | 'camera' | 'lights' | 'map' | 'phone' | 'pause' | 'crouch' | 'radio' | 'lookback' | 'siren' | 'zoomin' | 'zoomout';
+export type Action = 'jump' | 'sprint' | 'enter' | 'interact' | 'handbrake' | 'horn' | 'attack' | 'aim' | 'camera' | 'lights' | 'map' | 'phone' | 'pause' | 'crouch' | 'radio' | 'lookback' | 'siren' | 'zoomin' | 'zoomout' | 'speedlock';
 const KEYS: Record<string, Action> = {
   Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyF: 'enter', KeyE: 'interact', KeyH: 'horn', KeyV: 'camera', KeyL: 'lights', KeyM: 'map', KeyP: 'phone', ArrowUp: 'phone',
-  Escape: 'pause', KeyC: 'lookback', ControlLeft: 'crouch', KeyR: 'radio', KeyG: 'siren', Equal: 'zoomin', Minus: 'zoomout',
+  Escape: 'pause', KeyC: 'lookback', ControlLeft: 'crouch', KeyR: 'radio', KeyG: 'siren', KeyT: 'speedlock', Equal: 'zoomin', Minus: 'zoomout',
 };
 const PAD: Partial<Record<number, Action>> = { 0: 'jump', 1: 'interact', 2: 'attack', 3: 'enter', 4: 'lookback', 5: 'handbrake', 8: 'map', 9: 'pause', 10: 'horn', 11: 'camera', 12: 'phone', 13: 'lights' };
 export class Input {

@@ -21,7 +21,7 @@ export const SPECS: VehicleSpec[] = [
   s('truck', 'Tungdrag 18', 'truck', [2.5, 3.6, 8.6], 4.9, 2.05, 9800, 30, 2.3, 6.6, .82, .6, 2, { colors: [0xe9ebec, 0xb3161b, 0x1f5a9c, 0xe07c1a], tags: ['traffic', 'delivery'], price: 60000, sound: 'diesel' }),
   s('bus', 'Bybuss', 'bus', [2.55, 3.1, 12.2], 6.1, 2.1, 12500, 25, 2.3, 6.2, .82, .72, 36, { colors: [0xe8611a, 0xe8611a, 0x1e6e8c], tags: ['traffic', 'bus'], price: 90000, sound: 'electric' }),
   s('motorcycle', 'Tordenskrall 700', 'motorcycle', [.8, 1.15, 2.15], 1.45, 0, 215, 66, 9.8, 10.5, 1.15, .5, 2, { colors: [0x15171a, 0xb3161b, 0x1f5a9c, 0xe07c1a], tags: ['traffic', 'parked', 'two'], price: 12000, sound: 'petrol' }),
-  s('escooter', 'Elsparkesykkel', 'escooter', [.5, 1.2, 1.2], .92, 0, 28, 5.56, 3.0, 5.5, .8, .62, 1, { colors: [0x18c7a0, 0xffc21a, 0xff4f7b], tags: ['two', 'rental'], sound: 'electric' }),
+  s('escooter', 'Elsparkesykkel', 'escooter', [.5, 1.2, 1.2], .92, 0, 28, 13.89, 4.2, 7.0, .92, .62, 1, { colors: [0x18c7a0, 0xffc21a, 0xff4f7b], tags: ['two', 'rental'], sound: 'electric' }),
   s('bicycle', 'Bysykkel', 'bicycle', [.6, 1.1, 1.75], 1.05, 0, 17, 9.5, 2.4, 5.5, .85, .6, 1, { colors: [0x2f7f4f, 0x1f5a9c, 0x222428, 0xc23b22], tags: ['two'], price: 400 }),
   s('motorboat', 'Skjærgård 21', 'boat', [2.35, 1.9, 6.4], 4, 0, 1250, 17, 3.8, 1.6, 1, .6, 5, { colors: [0xf2f3f1, 0xf2f3f1, 0x1f3a5f, 0x7d2a22], tags: ['boat'], price: 32000, sound: 'boat' }),
   s('rib', 'Brottsjø RIB', 'boat', [2.7, 1.9, 7.6], 4.6, 0, 1500, 25, 6.0, 1.8, 1, .62, 8, { colors: [0x2b2f34, 0xd9541e, 0x515a63], tags: ['boat'], price: 54000, sound: 'boat' }),

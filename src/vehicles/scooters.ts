@@ -1,4 +1,4 @@
-/** Rental e-scooters: about 700 parked in untidy clusters, three operators, unlock, ride, slow zones, battery, pay. */
+/** Rental e-scooters: about 700 parked in untidy clusters, three operators, unlock, ride up to 50 km/h with a speed lock, battery, pay. */
 import * as THREE from 'three';
 import { SURF } from '../core/world.ts';
 import { addMoney, stat } from '../core/state.ts';
@@ -8,20 +8,19 @@ import type { Drawable, VehicleRenderer } from './render.ts';
 
 export const OPERATORS = [{ name: 'Vipp', color: 0x14b896 }, { name: 'Surr', color: 0xf5b816 }, { name: 'Fykk', color: 0xe8416c }];
 const UNLOCK = 10, PER_MIN = 2.9, LOST = 250, NEAR = 170, SEE = 330;
-/** 6 km/h zones: thick lines [x0, z0, x1, z1, half width]. */
-const ZONES = [{ n: 'Torgallmenningen', lines: [[8, -40, -30, 150, 26]] }, { n: 'Bryggen', lines: [[62, -240, 4, -420, 17], [4, -420, -70, -560, 17]] }, { n: 'Festplassen', lines: [[175, 235, 150, 300, 22]] }];
-const inLine = (x: number, z: number, [x0, z0, x1, z1, w]: number[]) => { const ex = x1 - x0, ez = z1 - z0, t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / (ex * ex + ez * ez))); return Math.hypot(x - x0 - ex * t, z - z0 - ez * t) < w; };
+/** km/h: top speed, and the steps of the speed lock (0 = off). */
+const TOP = 50, LOCKS = [0, 10, 20, 35, 50];
 
 interface Spot extends ScooterSpot { heading: number; op: number; fallen: number; v: Veh | null; m: THREE.Matrix4 | null; paint: THREE.Color }
 const TILT = .2;
 export class Scooters {
-  list: Spot[] = []; hubs = 0; private ctx: Ctx; private spawn: (s: Spot) => Veh; private drop: (v: Veh) => void; private ride: { s: Spot; t0: number; zone: string; end: boolean } | null = null; private tick = 0; private q = new THREE.Object3D();
+  list: Spot[] = []; hubs = 0; private ctx: Ctx; private spawn: (s: Spot) => Veh; private drop: (v: Veh) => void; private ride: { s: Spot; t0: number; end: boolean } | null = null; private tick = 0; private q = new THREE.Object3D();
   private d: Drawable = { matrix: new THREE.Matrix4(), color: new THREE.Color(), head: 0, brake: 0, blink: 0, damage: 0 };
-  service: ScooterService; rental: { seconds?: number; cost?: number; zone?: string; unlock(v: Vehicle): void };
+  service: ScooterService; rental: { seconds?: number; cost?: number; lock?: number; setLock(kmh: number): void; unlock(v: Vehicle): void };
   constructor(ctx: Ctx, spawn: (s: Spot) => Veh, drop: (v: Veh) => void) {
     this.ctx = ctx; this.spawn = spawn; this.drop = drop; this.place(); const list = this.list;
-    this.service = { list, rent: id => { const s = list.find(q => q.id === id); return !!s && this.rent(s); }, zones: ZONES, [Symbol.iterator]: () => list[Symbol.iterator]() };
-    this.rental = { unlock: v => { const s = list.find(q => q.v === v); if (s) this.rent(s); } };
+    this.service = { list, rent: id => { const s = list.find(q => q.id === id); return !!s && this.rent(s); }, [Symbol.iterator]: () => list[Symbol.iterator]() };
+    this.rental = { setLock: k => this.setLock(k), unlock: v => { const s = list.find(q => q.v === v); if (s) this.rent(s); } };
     ctx.bus.on('player:exit', e => { if (this.ride?.s.v === e.vehicle) this.ride.end = true; }); ctx.bus.on('player:respawn', () => { if (this.ride) this.ride.end = true; });
   }
   /** Clusters at tram stops, squares, quays and along central pavements; every spot is checked against walls, carriageways, rails and water. */
@@ -45,24 +44,30 @@ export class Scooters {
     const streets = R.edges.filter(e => (e.cls >= 2 && e.cls <= 7 || e.cls === 9) && !(e.flags & 3) && e.len > 18);
     for (let t = 0; t < 9000 && this.list.length < 700; t++) { const e = streets[Math.floor(r() * streets.length)], q = R.at(e, r() * e.len), c = Math.min(Math.hypot(q.x - 0, q.z - 100) / 900, Math.hypot(q.x - 350, q.z - 1000) / 900, Math.hypot(q.x - 740, q.z - 1960) / 700, Math.hypot(q.x + 700, q.z + 400) / 800); if (r() > Math.exp(-c * c) * (e.flags & 8 || e.cls === 9 ? 1 : .35)) continue; const side = r() < .5 ? 1 : -1, w = e.width / 2 + (e.cls === 9 ? -.8 : .75 + r() * .4), p = R.at(e, r() * e.len, side * w); if (free(p.x, p.z)) cluster(p.x, p.z, Math.atan2(p.dx, -p.dz), 1 + Math.floor(r() * r() * 7)); }
   }
-  private zoneAt(x: number, z: number) { for (const q of ZONES) for (const l of q.lines) if (inLine(x, z, l)) return q.n; return ''; }
+  private setLock(kmh: number) {
+    const v = this.ride?.s.v; if (!v) return; const k = this.rental.lock = Math.max(0, Math.min(TOP, Math.round(kmh))); v.userData.hold = k > 0 && v.speed > 1; this.ctx.ui.toast(k ? `Speed lock ${k} km/h` : 'Speed lock off');
+  }
   rent(s: Spot): boolean {
     const c = this.ctx, p = c.player; if (s.busy || this.ride || p.vehicle || p.state !== 'foot') return false;
     if (c.state.money < UNLOCK) { c.ui.toast(`You need ${UNLOCK} kr to unlock a scooter`); return false; } if (s.battery < 3) { c.ui.toast('Flat battery. Try another one.'); return false; }
     const v = s.v ??= this.spawn(s); s.fallen = 0; v.fallen = 0; v.roll = -TILT * .5; v.locked = false; if (!p.enter(v)) { v.locked = true; return false; }
-    v.shine = .9; s.busy = true; addMoney(c, -UNLOCK); this.ride = { s, t0: c.time, zone: '', end: false }; v.userData.rental = this.rental; c.bus.emit('scooter:rent', { vehicle: v }); c.ui.toast(`${s.operator} unlocked. ${UNLOCK} kr + ${PER_MIN.toFixed(1).replace('.', ',')} kr per minute`); return true;
+    v.shine = .9; s.busy = true; addMoney(c, -UNLOCK); this.ride = { s, t0: c.time, end: false }; this.rental.lock = 0; v.userData.cap = TOP / 3.6; v.userData.rental = this.rental; c.bus.emit('scooter:rent', { vehicle: v }); c.ui.toast(`${s.operator} unlocked. ${UNLOCK} kr + ${PER_MIN.toFixed(1).replace('.', ',')} kr per minute`); return true;
   }
   private finish() {
-    const c = this.ctx, { s, t0 } = this.ride!, v = s.v!; this.ride = null; const seconds = c.time - t0, lost = v.sink > .3 || c.world.isWater(v.pos.x, v.pos.z), run = Math.ceil(seconds / 60 * PER_MIN), cost = UNLOCK + run + (lost ? LOST : 0); addMoney(c, -(cost - UNLOCK)); stat(c, 'scooterMetres', Math.round(v.userData.trip ?? 0)); v.userData.trip = 0; this.rental.seconds = this.rental.cost = this.rental.zone = undefined;
-    c.bus.emit('scooter:return', { vehicle: v, cost, seconds }); if (lost) { c.ui.toast(`Lost scooter fee: ${LOST} kr`); this.list.splice(this.list.indexOf(s), 1); v.userData.lost = true; return; } v.locked = true; v.shine = .9; v.userData.limit = 1; s.busy = false; this.store(s);
+    const c = this.ctx, { s, t0 } = this.ride!, v = s.v!; this.ride = null; const seconds = c.time - t0, lost = v.sink > .3 || c.world.isWater(v.pos.x, v.pos.z), run = Math.ceil(seconds / 60 * PER_MIN), cost = UNLOCK + run + (lost ? LOST : 0); addMoney(c, -(cost - UNLOCK)); stat(c, 'scooterMetres', Math.round(v.userData.trip ?? 0)); v.userData.trip = 0; this.rental.seconds = this.rental.cost = this.rental.lock = undefined;
+    c.bus.emit('scooter:return', { vehicle: v, cost, seconds }); if (lost) { c.ui.toast(`Lost scooter fee: ${LOST} kr`); this.list.splice(this.list.indexOf(s), 1); v.userData.lost = true; return; } v.locked = true; v.shine = .9; v.userData.cap = undefined; v.userData.hold = false; s.busy = false; this.store(s);
   }
   private store(s: Spot) { const v = s.v!; s.x = v.pos.x; s.y = v.pos.y; s.z = v.pos.z; s.heading = v.heading; s.fallen = v.fallen; s.m = null; }
   update(dt: number) {
     const c = this.ctx, p = c.player, R = this.ride;
     if (R) {
       const v = R.s.v!; if (R.end || p.vehicle !== v) this.finish(); else {
-        const z = this.zoneAt(v.pos.x, v.pos.z), sec = c.time - R.t0; if (z !== R.zone) { R.zone = z; c.ui.toast(z ? `${z}: slow zone, 6 km/h` : 'End of slow zone, 20 km/h'); } const flat = R.s.battery <= 0; v.userData.limit = flat ? .2 : z ? .3 : 1; const m = Math.abs(v.speed) * dt; v.userData.trip = (v.userData.trip ?? 0) + m; const b = R.s.battery; R.s.battery = v.battery = Math.max(0, b - m / 160); if (b > 0 && R.s.battery <= 0) c.ui.toast('Battery empty. Park it and find another one.');
-        this.rental.seconds = sec; this.rental.cost = UNLOCK + sec / 60 * PER_MIN; this.rental.zone = z ? `${z}, 6 km/h` : ''; if (Math.abs(v.speed) < 2.2) p.offer({ id: 'scooter-park', key: 'E', dist: .1, label: `Park and pay ${Math.ceil(this.rental.cost)} kr`, run: () => p.exit() });
+        const sec = c.time - R.t0, k = v.controls; if (c.input.pressed('speedlock') && c.state.mode === 'playing') this.setLock(LOCKS[(LOCKS.indexOf(this.rental.lock ?? 0) + 1) % LOCKS.length]);
+        // braking pauses the lock, throttle resumes it; an empty battery only crawls
+        if (k.brake || k.handbrake || k.throttle < 0 || !this.rental.lock) v.userData.hold = false; else if (k.throttle > 0) v.userData.hold = true;
+        v.userData.cap = R.s.battery <= 0 ? 1.2 : (this.rental.lock || TOP) / 3.6;
+        const m = Math.abs(v.speed) * dt; v.userData.trip = (v.userData.trip ?? 0) + m; const b = R.s.battery; R.s.battery = v.battery = Math.max(0, b - m / 160); if (b > 0 && R.s.battery <= 0) c.ui.toast('Battery empty. Park it and find another one.');
+        this.rental.seconds = sec; this.rental.cost = UNLOCK + sec / 60 * PER_MIN; if (Math.abs(v.speed) < 2.2) p.offer({ id: 'scooter-park', key: 'E', dist: .1, label: `Park and pay ${Math.ceil(this.rental.cost)} kr`, run: () => p.exit() });
       }
     }
     if (dt && this.tick++ % 12 === 0) for (const s of this.list) { const d = Math.max(Math.abs(s.x - p.pos.x), Math.abs(s.z - p.pos.z)); if (!s.v && d < NEAR) s.v = this.spawn(s); else if (s.v && !s.busy) { if (s.v.mode === 'dynamic') this.store(s); if (d > NEAR + 25) { this.store(s); this.drop(s.v); s.v = null; } } }
