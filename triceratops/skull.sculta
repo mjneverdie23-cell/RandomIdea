@@ -1,0 +1,20 @@
+# Head as a field that is 0 on the skin. x runs from the beak (-51) to the neck (0), y sideways, z up; tables along x.
+KT = [(-60, 3), (-56, 4), (-52, 5.2), (-48, 6.6), (-44, 7.9), (-40, 8.9), (-36, 9.6), (-32, 10.2), (-28, 11.1), (-24, 12.4), (-20, 13.9), (-16, 15.2), (-12, 16), (-8, 16.4), (-4, 16.4), (0, 16.2), (4, 16), (8, 15.5), (12, 15), (16, 14.5), (20, 14)]
+KB = [(-60, -8), (-56, -8.5), (-52, -9.2), (-48, -10.2), (-44, -11.4), (-40, -12.2), (-36, -12.6), (-32, -13), (-28, -13.6), (-24, -14.4), (-20, -15), (-16, -15), (-12, -14.2), (-8, -12.8), (-4, -11.3), (0, -10), (4, -9), (8, -8), (12, -7), (16, -6), (20, -5)]
+KW = [(-60, 2), (-56, 2.4), (-52, 2.9), (-48, 3.5), (-44, 4.3), (-40, 5.1), (-36, 6), (-32, 6.6), (-28, 7.4), (-24, 8.6), (-20, 9.9), (-16, 11), (-12, 11.6), (-8, 11.6), (-4, 11), (0, 10), (4, 9), (8, 8), (12, 7), (16, 6), (20, 5)]
+# the beak narrows to a hook: 1 behind it, 0 at its tip (x = -54)
+def tip(x, t=clamp((-39 - x) / 15, 0, 1)) = sqrt(1 - pow(t, 2.3))
+def hoval(y, z, T, B, W, c=.55 * B + .45 * T, v=max(z - c, 0) / (T - c), w=max(c - z, 0) / (c - B)) = pow(pow(abs(y) / W * (1 + .42 * v + .20 * w), 2.3) + pow(v + w, 2.3), .4348)
+# ---- frill: a shield with its own flat coordinates: a sideways, b up along the shield, c out of it
+FX0 = -2
+FZ0 = 13
+def frb(x, z) = (x - FX0) * .9135 + (z - FZ0) * .4067
+def frc(x, z) = (z - FZ0) * .9135 - (x - FX0) * .4067
+def bend(a, b) = -.0165 * a * a + .0065 * b * abs(b)
+# outline: 1 on the edge; wide shield 28 to each side, from b = -14 to 36.5; frhalf = half width at height b
+def frv(a, b, u=max(b - 6, 0) / 30.5, l=max(6 - b, 0) / 20) = pow(pow(abs(a) / 28, 2.2) + pow(u + l, 2.2), .4545)
+def frhalf(b, u=max(b - 6, 0) / 30.5, l=max(6 - b, 0) / 20) = 28 * pow(max(.000001, 1 - pow(u + l, 2.2)), .4545)
+def slab(x, y, z, b=frb(x, z), c=frc(x, z)) = smax(abs(c - bend(y, b)) - 3 + .42 * max(0, b + 3), sqrt(y * y * 1.7 + (b - 6) * (b - 6)) - 21, 4)
+# cheek horn base, cheek, brow horn base, nose horn base; ay = distance from the middle plane
+def lumps(x, ay, z) = smin(smin(cap(x, ay, z, -17, 8, 1, -10.5, 14, -9.5, 5.2, 1.4), cap(x, ay, z, -31, 3.6, -4.5, -17, 6.2, -7, 4.6, 6.2), 5), smin(cap(x, ay, z, -14.6, 5.9, 11.5, -17.6, 7.3, 17, 6.2, 3), cap(x, ay * 1.4, z, -35.6, 0, 5.5, -36.8, 0, 9.5, 5, 2.4), 1), 3)
+def head(x, y, z, T, B, W, c=.55 * B + .45 * T, q=max(hoval(y, z, T, B, W), .05), r=sqrt(y * y + (z - c) * (z - c))) = smin(smin(r * (1 - 1 / q), lumps(x, abs(y), z), 3.5), slab(x, y, z), 5)

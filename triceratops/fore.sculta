@@ -1,0 +1,6 @@
+# Forelegs: muscles as a field that is 0 on the skin. y counts outwards from the middle. A pose is elbow k, wrist a, hand f.
+def toe(x, y, z, fx, fy, a, l, r) = cap(x, y, z, fx - .5, fy, 5.5, fx - l * cos(a), fy + l * sin(a), 2.5, r + .8, r)
+def foot(x, y, z, fx, fy) = smin(smin(smin(toe(x, y, z, fx, fy, -.75, 7, 2.6), toe(x, y, z, fx, fy, -.18, 8.2, 2.8), .8), toe(x, y, z, fx, fy, .40, 8, 2.7), .8), smin(toe(x, y, z, fx, fy, 1.02, 7, 2.1), toe(x, y, z, fx, fy, 1.65, 6, 1.7), .8), .8)
+def upper(x, y, z, kx, ky, kz) = smin(smin(smin(cap(x, y, z, -29, 18, 68, -47, 17, 50, 7, 12.5, 1.25), cap(x, y, z, -47, 17, 48, kx, ky, kz, 12, 8.4, 1.1), 6), cap(x, y, z, -30, 19, 56, kx + 1, ky - .5, kz + 1, 9, 7, 1.2), 5), cap(x, y, z, -59, 6, 46, -49, 17, 40, 9, 8), 8)
+def shin(x, y, z, kx, ky, kz, ax, ay, az) = smin(cap(x, y, z, kx, ky, kz, ax, ay, az, 8, 5.6), cap(x, y, z, kx - 1, ky + .5, kz - 3, (kx + ax) / 2, (ky + ay) / 2, (kz + az) / 2, 7.2, 6), 3)
+def sole(x, y, z, ax, ay, az, fx, fy) = smin(cap(x, y, z, ax, ay, az, fx, fy, 5, 5.6, 6.4), foot(x, y, z, fx, fy), 2)

@@ -1,0 +1,2 @@
+eye_left = seat(icosphere(2.7, 5) | move(-18, -7.35, 7.8)) | mat("eye", color=(.5, .27, .06), roughness=.05)
+eye_right = seat(icosphere(2.7, 5) | move(-18, 7.35, 7.8)) | mat("eye", color=(.5, .27, .06), roughness=.05)
