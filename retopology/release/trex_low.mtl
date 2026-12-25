@@ -1,0 +1,30 @@
+newmtl skin
+Kd 1 1 1
+Pr 0.80
+map_Kd trex_color.jpg
+norm trex_normal.jpg
+
+newmtl mouth
+Kd 1 1 1
+Pr 0.30
+map_Kd trex_color.jpg
+norm trex_normal.jpg
+
+newmtl tooth
+Kd 1 1 1
+Pr 0.28
+map_Kd trex_color.jpg
+norm trex_normal.jpg
+
+newmtl claw
+Kd 1 1 1
+Pr 0.38
+map_Kd trex_color.jpg
+norm trex_normal.jpg
+
+newmtl eye
+Kd 1 1 1
+Pr 0.06
+map_Kd trex_color.jpg
+norm trex_normal.jpg
+

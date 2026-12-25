@@ -1,0 +1,24 @@
+newmtl skin
+Kd 1 1 1
+Pr 0.62
+map_Kd ankylosaurus_color.jpg
+norm ankylosaurus_normal.jpg
+
+newmtl scute
+Kd 1 1 1
+Pr 0.55
+map_Kd ankylosaurus_color.jpg
+norm ankylosaurus_normal.jpg
+
+newmtl hoof
+Kd 1 1 1
+Pr 0.56
+map_Kd ankylosaurus_color.jpg
+norm ankylosaurus_normal.jpg
+
+newmtl eye
+Kd 1 1 1
+Pr 0.06
+map_Kd ankylosaurus_color.jpg
+norm ankylosaurus_normal.jpg
+

@@ -1,0 +1,30 @@
+newmtl skin
+Kd 1 1 1
+Pr 0.62
+map_Kd triceratops_color.jpg
+norm triceratops_normal.jpg
+
+newmtl knob
+Kd 1 1 1
+Pr 0.62
+map_Kd triceratops_color.jpg
+norm triceratops_normal.jpg
+
+newmtl horn
+Kd 1 1 1
+Pr 0.42
+map_Kd triceratops_color.jpg
+norm triceratops_normal.jpg
+
+newmtl hoof
+Kd 1 1 1
+Pr 0.56
+map_Kd triceratops_color.jpg
+norm triceratops_normal.jpg
+
+newmtl eye
+Kd 1 1 1
+Pr 0.06
+map_Kd triceratops_color.jpg
+norm triceratops_normal.jpg
+

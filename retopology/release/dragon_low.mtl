@@ -1,0 +1,48 @@
+newmtl skin
+Kd 1 1 1
+Pr 0.50
+map_Kd dragon_color.jpg
+norm dragon_normal.jpg
+
+newmtl bone
+Kd 1 1 1
+Pr 0.51
+map_Kd dragon_color.jpg
+norm dragon_normal.jpg
+
+newmtl web
+Kd 1 1 1
+Pr 0.61
+map_Kd dragon_color.jpg
+norm dragon_normal.jpg
+
+newmtl claw
+Kd 1 1 1
+Pr 0.34
+map_Kd dragon_color.jpg
+norm dragon_normal.jpg
+
+newmtl mouth
+Kd 1 1 1
+Pr 0.30
+map_Kd dragon_color.jpg
+norm dragon_normal.jpg
+
+newmtl horn
+Kd 1 1 1
+Pr 0.38
+map_Kd dragon_color.jpg
+norm dragon_normal.jpg
+
+newmtl tooth
+Kd 1 1 1
+Pr 0.26
+map_Kd dragon_color.jpg
+norm dragon_normal.jpg
+
+newmtl eye
+Kd 1 1 1
+Pr 0.06
+map_Kd dragon_color.jpg
+norm dragon_normal.jpg
+
