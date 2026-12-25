@@ -9,17 +9,18 @@ import { Lamps, SunShadow } from './lights.ts';
 import { Water } from './water.ts';
 import { Precip } from './precip.ts';
 import { Forest, leafUniforms } from './trees.ts';
+import { Grass } from './grass.ts';
 import { loadFoliage } from './treegen.ts';
 
 export function create(): System {
-  let sky: Sky, weather: WeatherSim, sun: SunShadow, lamps: Lamps, ambient: THREE.AmbientLight, water: Water, precip: Precip, forest: Forest; const hill = new THREE.Color(), drop = new THREE.Color(), rainNow = { value: 0 };
+  let sky: Sky, weather: WeatherSim, sun: SunShadow, lamps: Lamps, ambient: THREE.AmbientLight, water: Water, precip: Precip, forest: Forest, grass: Grass; const hill = new THREE.Color(), drop = new THREE.Color(), rainNow = { value: 0 };
   const uniforms: EnvService['uniforms'] = { uTime: { value: 0 }, uWet: { value: 0 }, uNight: { value: 0 }, uSnow: { value: 0 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Color() }, uSkyColor: { value: new THREE.Color() }, uWind: { value: new THREE.Vector2() } };
   const refresh = (ctx: Ctx, dt: number) => {
     const w = weather.now; sky.update(ctx.state.hour, w, ctx.time, { x: weather.windX, z: weather.windZ }, dt, weather.flash, ctx.camera.position);
     const L = sun.light; L.color.copy(sky.light); L.intensity = sky.strength; ctx.renderer.toneMappingExposure = sky.exposure; ctx.scene.environmentIntensity = .82 + .25 * sky.night; ambient.color.setRGB(.55, .65, 1); ambient.intensity = .035 + weather.flash * 1.6;
     uniforms.uTime.value = ctx.time; uniforms.uWet.value = weather.wet; uniforms.uSnow.value = weather.snow; uniforms.uNight.value = smoothstep(.15, .8, sky.night + (1 - Math.min(1, w.bright)) * .35 * (1 - sky.day * .4)); uniforms.uSunDir.value.copy(sky.lightDir); uniforms.uSunColor.value.copy(sky.light).multiplyScalar(sky.strength); uniforms.uSkyColor.value.copy(sky.horizon).lerp(sky.zenith, .45); uniforms.uWind.value.set(weather.windX, weather.windZ);
     (ctx.scene.fog as THREE.Fog).color.copy(sky.horizon);
-    hill.setRGB(.035, .045, .028).multiplyScalar(sky.strength * .3 * Math.max(.1, sky.lightDir.y) + (sky.zenith.g + sky.horizon.g) * .8); hill.lerp(sky.horizon, Math.min(.9, 1 - Math.exp(-1500 / w.vis))); rainNow.value = w.rain; drop.copy(sky.horizon).lerp(sky.zenith, .3).multiplyScalar(1.5); const el = ctx.scene.environmentIntensity, ws = Math.hypot(weather.windX, weather.windZ) || 1; forest.bill.uAmbUp.value.copy(sky.zenith).lerp(sky.horizon, .5).multiplyScalar(el * 1.05); forest.bill.uAmbDn.value.setRGB(.5, .5, .4).multiply(sky.horizon).multiplyScalar(el * .75); leafUniforms.uWave.value.set(weather.windX / ws, weather.windZ / ws, Math.min(1.3, ws / 14)); forest.update(ctx); precip.update(ctx, w.rain, w.snow, weather.windX, weather.windZ, drop, !dt); water.update(dt, w.wind, w.rain, ctx.camera.position, hill);
+    hill.setRGB(.035, .045, .028).multiplyScalar(sky.strength * .3 * Math.max(.1, sky.lightDir.y) + (sky.zenith.g + sky.horizon.g) * .8); hill.lerp(sky.horizon, Math.min(.9, 1 - Math.exp(-1500 / w.vis))); rainNow.value = w.rain; drop.copy(sky.horizon).lerp(sky.zenith, .3).multiplyScalar(1.5); const el = ctx.scene.environmentIntensity, ws = Math.hypot(weather.windX, weather.windZ) || 1; forest.bill.uAmbUp.value.copy(sky.zenith).lerp(sky.horizon, .5).multiplyScalar(el * 1.05); forest.bill.uAmbDn.value.setRGB(.5, .5, .4).multiply(sky.horizon).multiplyScalar(el * .75); leafUniforms.uWave.value.set(weather.windX / ws, weather.windZ / ws, Math.min(1.3, ws / 14)); forest.update(ctx); grass.update(ctx, !dt); precip.update(ctx, w.rain, w.snow, weather.windX, weather.windZ, drop, !dt); water.update(dt, w.wind, w.rain, ctx.camera.position, hill);
   };
   return {
     name: 'env',
@@ -31,7 +32,7 @@ export function create(): System {
         setWeather(w, seconds = 15) { weather.set(w, seconds); setState(ctx, { weather: w }); ctx.bus.emit('weather', { weather: w }); }, addLamp: (x, y, z, c, r) => lamps.add(x, y, z, c, r),
       };
       (ctx.env as any).rainNow = rainNow;
-      water = new Water(ctx, noise); precip = new Precip(ctx); forest = new Forest(ctx); await forest.load(ctx, await loadFoliage(settings.quality === 'low')); refresh(ctx, 0); sky.bake(scene, renderer, settings.quality === 'low' ? 64 : 128, true);
+      water = new Water(ctx, noise); precip = new Precip(ctx); forest = new Forest(ctx); const leaf = await loadFoliage(settings.quality === 'low'); await forest.load(ctx, leaf); grass = new Grass(ctx, leaf, forest.group); refresh(ctx, 0); sky.bake(scene, renderer, settings.quality === 'low' ? 64 : 128, true);
       /** Tests: jump to a weather as if it had lasted for a while, and rebake the ambient light. */
       (window as any).__env = { settle(w: Weather) { weather.settle(w); water.settle(weather.now.wind); refresh(ctx, 0); sky.bake(scene, renderer, 128, true); }, sky, weather, forest, water };
     },

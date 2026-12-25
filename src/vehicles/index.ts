@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx, SpawnOpts, System, Vehicle, VehicleService } from '../core/types.ts';
 import { Fx } from './fx.ts';
+import { loadModel } from './loader.ts';
 import { buildModel } from './models.ts';
 import { FIXED, pairs, stepBoat, stepRoad, Veh, type World2 } from './physics.ts';
 import { VehicleRenderer } from './render.ts';
@@ -67,7 +68,9 @@ export function create(): System {
 
   return {
     name: 'vehicles',
-    async init(c) { ctx = c; R = new VehicleRenderer(c); fx = new Fx(c); for (const s of SPECS) R.setModel(buildModel(s)); ctx.vehicles = service; },
+    async init(c) { ctx = c; R = new VehicleRenderer(c); fx = new Fx(c); for (const s of SPECS) R.setModel(buildModel(s));
+      await Promise.all(SPECS.map(async s => { try { const m = await loadModel(s, R.def(s.id)); if (m) R.setModel(m); } catch (e) { console.warn(`vehicle model ${s.id}: using the simple version`, e); } })); ctx.vehicles = service;
+    },
     fixed(dt) {
       for (const v of list) {
         if (v.burn > 0 && !v.wreck) { v.burn -= dt; if (v.sink > .5) v.burn = -1; else if (v.burn <= 0) explode(v); }

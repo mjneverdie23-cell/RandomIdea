@@ -55,9 +55,9 @@ export class Player implements PlayerService {
   }
   private leave() { const v = this.vehicle!; this.vehicle = null; if (v.driver === 'player') { v.driver = 'none'; this.zero(v); v.controls.brake = v.spec.kind === 'boat' ? 0 : .6; } this.ctx.bus.emit('player:exit', { vehicle: v }); this.object.visible = true; this.state = 'foot'; if (this.view === 'cinematic') this.view = 'third'; }
   private zero(v: Vehicle) { const c = v.controls; c.throttle = c.brake = c.steer = 0; c.handbrake = c.horn = false; }
-  damage(amount: number, from?: string) {
+  damage(amount: number, from?: string, x?: number, z?: number) {
     if (this.state === 'dead' || amount <= 0 || this.ctx.state.mode === 'busted' || this.ctx.state.flags.god) return; const s = this.ctx.state; this.sinceHurt = 0; let a = amount; if (s.armor > 0 && from !== 'fall' && from !== 'water') { const k = Math.min(s.armor, a * .7); setState(this.ctx, { armor: Math.round(s.armor - k) }); a -= k; }
-    setState(this.ctx, { health: Math.max(0, s.health - a) }); this.ctx.bus.emit('player:damage', { amount, from }); this.ctx.audio.play('hurt', { pos: this.pos, vol: .6 }); this.onHurt?.(amount); if (s.health <= 0) this.die();
+    setState(this.ctx, { health: Math.max(0, s.health - a) }); this.ctx.bus.emit('player:damage', { amount, from, x, z }); this.ctx.audio.play('hurt', { pos: this.pos, vol: .6 }); this.onHurt?.(amount); if (s.health <= 0) this.die();
   }
   onHurt?: (a: number) => void;
   die() { if (this.state === 'dead') return; const inCar = this.vehicle; if (inCar) { this.zero(inCar); } this.seq = null; this.state = 'dead'; this.end = 5; this.aiming = false; this.figure.play(inCar ? 'sit' : 'knock', { fade: .15 }); stat(this.ctx, 'deaths'); setState(this.ctx, { mode: 'dead' }); this.ctx.bus.emit('player:dead', {}); }
@@ -137,7 +137,7 @@ export class Player implements PlayerService {
     near.length = 0; const b = this.box; for (const v of this.ctx.vehicles.within(q.x, q.z, 26, near)) {
       if (this.seq?.v === v || v.spec.kind === 'gondola' || v.userData.noCollide || v.pos.y > q.y + 1.7 || v.pos.y + v.spec.size[1] < q.y + .25) continue; const d = boxDist(v, q.x, q.z, b); if (d.d >= R) continue; const push = Math.min(1.2, R - d.d); q.x += d.nx * push; q.z += d.nz * push;
       const vx = v.vel.x || Math.sin(v.heading) * v.speed, vz = v.vel.z || -Math.cos(v.heading) * v.speed, rel = (vx - this.vel.x) * d.nx + (vz - this.vel.z) * d.nz, into = this.vel.x * d.nx + this.vel.z * d.nz; if (into < 0) { this.vel.x -= d.nx * into; this.vel.z -= d.nz * into; }
-      if (rel > 3.2 && this.hitCool <= 0 && Math.hypot(vx, vz) > 2.5) { this.hitCool = .8; this.vel.set(vx * .75 + d.nx * 1.5, Math.min(4.5, 1.2 + rel * .22), vz * .75 + d.nz * 1.5); this.grounded = false; this.ctx.audio.play('thud', { pos: this.pos }); this.damage((rel - 2.5) * (v.spec.mass < 200 ? 1.5 : 5), 'vehicle'); if ((this.state as string) !== 'dead') this.tumble(); this.pos.copy(q); return; }
+      if (rel > 3.2 && this.hitCool <= 0 && Math.hypot(vx, vz) > 2.5) { this.hitCool = .8; this.vel.set(vx * .75 + d.nx * 1.5, Math.min(4.5, 1.2 + rel * .22), vz * .75 + d.nz * 1.5); this.grounded = false; this.ctx.audio.play('thud', { pos: this.pos }); this.damage((rel - 2.5) * (v.spec.mass < 200 ? 1.5 : 5), 'vehicle', v.pos.x, v.pos.z); if ((this.state as string) !== 'dead') this.tumble(); this.pos.copy(q); return; }
     }
   }
   private bodyPhysics(dt: number) {

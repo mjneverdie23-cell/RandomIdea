@@ -7,6 +7,7 @@ import type { Avatar, CrowdRenderer, Library } from './avatars.ts';
 import { GAIT } from './figure.ts';
 import { boxDist, type Player } from './player.ts';
 import { LINES, pick } from './lines.ts';
+import { pistolGeometry } from './combat.ts';
 
 const PI = Math.PI, rnd = (a: number, b: number) => a + Math.random() * (b - a), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), sm = (t: number) => t * t * (3 - 2 * t);
 const C = (h: number) => new THREE.Color(h);
@@ -28,7 +29,7 @@ export class Person implements Ped {
 interface Cross { node: number; edge: number; x: number; z: number }
 export class Crowd {
   list: Person[] = []; all = new Set<Ped>(); private ctx: Ctx; private lib: Library; private r: CrowdRenderer; private player: Player; private g: Ground = { y: 0, nx: 0, ny: 1, nz: 0, surface: 1, water: false, deck: null }; private h: Hit = { x: 0, z: 0, nx: 0, nz: 0, hit: false, building: -1, collider: null };
-  private box = { d: 0, nx: 0, nz: 0 }; private near: Vehicle[] = []; private q = { x: 0, y: 0, z: 0, dx: 0, dz: 0 }; private live: Float32Array; private nextFill = 0; private burst = 2.5; private ax = 0; private az = 0; private say = 0; private frustum = new THREE.Frustum(); private pm = new THREE.Matrix4(); private sph = new THREE.Sphere(new THREE.Vector3(), 1.3); private cwalk = new Map<number, Cross | null>(); private brolly: THREE.InstancedMesh; private phone: THREE.InstancedMesh; private V = new THREE.Vector3(); private M = new THREE.Matrix4(); private bench: { x: number; y: number; z: number; ry: number }[] = []; private used = new Set<number>(); target = 0; civil: Avatar[]; stats = { spawned: 0, removed: 0 };
+  private box = { d: 0, nx: 0, nz: 0 }; private near: Vehicle[] = []; private q = { x: 0, y: 0, z: 0, dx: 0, dz: 0 }; private live: Float32Array; private nextFill = 0; private burst = 2.5; private ax = 0; private az = 0; private say = 0; private frustum = new THREE.Frustum(); private pm = new THREE.Matrix4(); private sph = new THREE.Sphere(new THREE.Vector3(), 1.3); private cwalk = new Map<number, Cross | null>(); private brolly: THREE.InstancedMesh; private phone: THREE.InstancedMesh; private guns: THREE.InstancedMesh; private V = new THREE.Vector3(); private M = new THREE.Matrix4(); private bench: { x: number; y: number; z: number; ry: number }[] = []; private used = new Set<number>(); target = 0; civil: Avatar[]; stats = { spawned: 0, removed: 0 };
   constructor(ctx: Ctx, lib: Library, r: CrowdRenderer, player: Player) {
     this.ctx = ctx; this.lib = lib; this.r = r; this.player = player; this.civil = lib.avatars.filter(a => !['player', 'police', 'armed'].includes(a.role));
     const G = 128; this.live = new Float32Array(G * G); for (const p of ctx.world.pois) { const i = Math.floor((p.x + 4096) / 64), j = Math.floor((p.z + 4096) / 64); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = i + a, z = j + b; if (x >= 0 && z >= 0 && x < G && z < G) this.live[z * G + x] += a || b ? .5 : 1; } }
@@ -36,7 +37,7 @@ export class Crowd {
     const pts: THREE.Vector3[] = [], idx: number[] = [], N = 10; pts.push(new THREE.Vector3(0, 1.02, 0)); for (let k = 0; k < N; k++) { const a = k / N * 2 * PI; pts.push(new THREE.Vector3(Math.sin(a) * .34, .95, Math.cos(a) * .34)); } for (let k = 0; k < N; k++) { const a = k / N * 2 * PI, s = .56; pts.push(new THREE.Vector3(Math.sin(a) * s, .77, Math.cos(a) * s)); } for (let k = 0; k < N; k++) { const n = (k + 1) % N; idx.push(0, 1 + k, 1 + n, 1 + k, 1 + N + k, 1 + n, 1 + n, 1 + N + k, 1 + N + n); }
     const o = pts.length; for (let k = 0; k < 4; k++) for (const y of [-.12, .98]) { const a = k / 4 * 2 * PI; pts.push(new THREE.Vector3(Math.sin(a) * .011, y, Math.cos(a) * .011)); } for (let k = 0; k < 4; k++) { const n = (k + 1) % 4, p = o + k * 2, q = o + n * 2; idx.push(p, q, p + 1, q, q + 1, p + 1); } const bg = new THREE.BufferGeometry().setFromPoints(pts); bg.setIndex(idx); bg.computeVertexNormals();
     const inst = (g: THREE.BufferGeometry, m: THREE.Material, n: number) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; i.castShadow = true; i.count = 0; i.setColorAt(0, C(0xffffff)); i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); ctx.scene.add(i); return i; };
-    this.brolly = inst(bg, new THREE.MeshStandardMaterial({ roughness: .5, side: THREE.DoubleSide }), 90); this.phone = inst(new THREE.BoxGeometry(.074, .15, .012), new THREE.MeshStandardMaterial({ roughness: .3, color: 0x111316 }), 40);
+    this.brolly = inst(bg, new THREE.MeshStandardMaterial({ roughness: .5, side: THREE.DoubleSide }), 90); this.phone = inst(new THREE.BoxGeometry(.074, .15, .012), new THREE.MeshStandardMaterial({ roughness: .3, color: 0x111316 }), 40); this.guns = inst(pistolGeometry(), new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: .4, metalness: .6 }), 16);
   }
   liveness(x: number, z: number) { const i = Math.floor((x + 4096) / 64), j = Math.floor((z + 4096) / 64); let v = i < 0 || j < 0 || i > 127 || j > 127 ? 0 : Math.min(1, this.live[j * 128 + i] / 14); for (const [hx, hz, hr, hv] of HOT) { const d = Math.hypot(x - hx, z - hz); if (d < hr) v = Math.max(v, hv); } return v; }
   within(x: number, z: number, r: number, out: Ped[] = []): Ped[] { const r2 = r * r; for (const p of this.list) { const dx = p.pos.x - x, dz = p.pos.z - z; if (dx * dx + dz * dz < r2 && p.state !== 'dead' && !p.gone) out.push(p); } return out; }
@@ -99,7 +100,7 @@ export class Crowd {
   }
   private crosswalk(e: Edge): Cross | null { let c = this.cwalk.get(e.id); if (c !== undefined) return c; const g = this.ctx.roads, q = g.at(e, e.len / 2, 0, this.q), n = g.nearest(q.x, q.z, 9, k => isDrivable(k) && k.cls <= 7); c = n ? { node: n.t < n.edge.len / 2 ? n.edge.a : n.edge.b, edge: n.edge.id, x: n.x, z: n.z } : null; this.cwalk.set(e.id, c); return c; }
   private mayCross(p: Person): boolean {
-    const X = p.cross!, s = this.ctx.traffic.signal(X.node, X.edge); if (s === 'green' || s === 'amber') return p.crossT > 45; if (s === 'red') return true; if (p.crossT > 7) return true; const L = this.near; L.length = 0;
+    const X = p.cross!, T = this.ctx.traffic, walk = T.walk?.(X.x, X.z); if (walk === true) return true; if (walk === false) return p.crossT > 60; const s = T.signal(X.node, X.edge); if (s === 'green' || s === 'amber') return p.crossT > 45; if (s === 'red') return true; if (p.crossT > 7) return true; const L = this.near; L.length = 0;
     for (const v of this.ctx.vehicles.within(X.x, X.z, 24, L)) { const sp = Math.abs(v.speed); if (sp < 2.2) continue; const dx = X.x - v.pos.x, dz = X.z - v.pos.z, f = dx * Math.sin(v.heading) - dz * Math.cos(v.heading); if (f > -1 && f < sp * 3.2 && Math.abs(dx * Math.cos(v.heading) + dz * Math.sin(v.heading)) < 5) return false; } return true;
   }
   private steer(p: Person, dt: number) {
@@ -116,7 +117,7 @@ export class Crowd {
       case 'hands': p.wantX = p.wantZ = 0; if (c.time > p.until) this.scare(p, p.pos.x + Math.sin(p.heading), p.pos.z - Math.cos(p.heading), 10); break;
       case 'cower': p.wantX = p.wantZ = 0; if (c.time > p.until) this.resume(p); break;
       case 'flee': { let dx = p.pos.x - p.fearX, dz = p.pos.z - p.fearZ; const l = Math.hypot(dx, dz) || 1; if (c.time > p.until || l > 70) { this.resume(p); break; } const a = Math.atan2(dx, -dz) + Math.sin(p.id * 7.3) * .5 + p.blocked; dx = Math.sin(a); dz = -Math.cos(a); const v = p.a.role === 'elder' ? 2.4 : 4.4 + (p.id % 7) * .17; p.wantX = dx * v; p.wantZ = dz * v; const g = c.world.groundAt(p.pos.x + dx * 2, p.pos.z + dz * 2, p.pos.y, this.g); if (g.water && !p.lift) { p.blocked += .6; } this.avoid(p, .6); break; }
-      case 'fight': { const P = this.player, dx = P.pos.x - p.pos.x, dz = P.pos.z - p.pos.z, l = Math.hypot(dx, dz) || 1; if (c.time > p.until || p.health < 22 || l > 25 || P.vehicle || P.state === 'dead') { p.state = 'walk'; this.scare(p, P.pos.x, P.pos.z, 8); break; } p.face = Math.atan2(dx, -dz); const v = l > 1.15 ? Math.min(4, l * 2) : 0; p.wantX = dx / l * v; p.wantZ = dz / l * v; p.attackT -= dt; if (l < 1.45 && p.attackT <= 0) { p.attackT = rnd(.9, 1.6); this.clip(p, Math.random() < .5 ? 'punch' : 'punch2', .08, true); p.slow = .4; P.damage(rnd(4, 8), 'ped'); P.shove(dx / l * 1.5, dz / l * 1.5); c.audio.play('punch', { pos: P.pos }); } break; }
+      case 'fight': { const P = this.player, dx = P.pos.x - p.pos.x, dz = P.pos.z - p.pos.z, l = Math.hypot(dx, dz) || 1; if (c.time > p.until || p.health < 22 || l > 25 || P.vehicle || P.state === 'dead') { p.state = 'walk'; this.scare(p, P.pos.x, P.pos.z, 8); break; } p.face = Math.atan2(dx, -dz); const v = l > 1.15 ? Math.min(4, l * 2) : 0; p.wantX = dx / l * v; p.wantZ = dz / l * v; p.attackT -= dt; if (l < 1.45 && p.attackT <= 0) { p.attackT = rnd(.9, 1.6); this.clip(p, Math.random() < .5 ? 'punch' : 'punch2', .08, true); p.slow = .4; P.damage(rnd(4, 8), 'ped', p.pos.x, p.pos.z); P.shove(dx / l * 1.5, dz / l * 1.5); c.audio.play('punch', { pos: P.pos }); } break; }
       default: p.wantX = p.wantZ = 0;
     }
   }
@@ -170,14 +171,15 @@ export class Crowd {
   }
   private inst: import('./avatars.ts').Inst = { avatar: null as any, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, rowA: 0, rowB: 0, blend: 0, fade: 1, top: null, leg: null };
   private draw() {
-    const c = this.ctx, r = this.r, cam = c.camera, I = this.inst; r.begin(); this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.pm); let nb = 0, np = 0; const shadows = c.settings.shadows;
+    const c = this.ctx, r = this.r, cam = c.camera, I = this.inst; r.begin(); this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.pm); let nb = 0, np = 0, ng = 0; const shadows = c.settings.shadows;
     for (const p of this.list) {
       if (!p.a.baked && !r.ready(p.a)) continue; const d = Math.hypot(p.pos.x - cam.position.x, p.pos.z - cam.position.z); this.sph.center.set(p.pos.x, p.pos.y + .9, p.pos.z); this.sph.radius = shadows && d < 18 ? 4 : 1.3; if (!this.frustum.intersectsSphere(this.sph)) { p.seen = 0; continue; } p.seen = c.time;
       I.avatar = p.a; I.x = p.pos.x; I.y = p.pos.y; I.z = p.pos.z; if (p.state === 'sit') I.y -= .02; I.yaw = p.heading; I.pitch = I.roll = 0; I.rowA = r.row(p.clip, p.t); I.blend = p.w < 1 ? 1 - sm(p.w) : 0; I.rowB = p.w < 1 ? r.row(p.prev, p.pt) : I.rowA; I.fade = p.alpha; I.top = p.top; I.leg = p.leg; r.add(I, d < 20 ? 0 : 1);
       if (p.brolly && nb < 90 && (p.clip.startsWith('umbrella'))) { r.hand(p.a, I.rowA, false, this.V); this.attach(p, this.V); this.M.makeRotationY(p.id).setPosition(this.V); this.brolly.setMatrixAt(nb, this.M); this.brolly.setColorAt(nb++, p.brolly); }
       if (d < 22 && np < 40 && (p.clip === 'phone' || p.clip === 'text' || p.clip === 'photo') && p.w > .8) { r.hand(p.a, I.rowA, true, this.V); this.attach(p, this.V); this.M.makeRotationY(-p.heading).setPosition(this.V); this.phone.setMatrixAt(np++, this.M); }
+      if (p.armed && ng < 16 && (p.clip === 'aim' || p.clip === 'shoot')) { r.hand(p.a, I.rowA, true, this.V); this.attach(p, this.V); this.M.makeRotationY(-p.heading).setPosition(this.V); this.guns.setMatrixAt(ng++, this.M); }
     }
-    this.extra?.(I, this.frustum); r.end(); for (const [m, n] of [[this.brolly, nb], [this.phone, np]] as [THREE.InstancedMesh, number][]) { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
+    this.extra?.(I, this.frustum); r.end(); for (const [m, n] of [[this.brolly, nb], [this.phone, np], [this.guns, ng]] as [THREE.InstancedMesh, number][]) { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
   }
   extra?: (i: import('./avatars.ts').Inst, f: THREE.Frustum) => void;
   attach(p: { pos: THREE.Vector3; heading: number }, v: THREE.Vector3) { const s = Math.sin(p.heading), k = Math.cos(p.heading), x = v.x * k - v.z * s, z = v.x * s + v.z * k; return v.set(p.pos.x + x, p.pos.y + v.y, p.pos.z + z); }

@@ -20,17 +20,25 @@ const VERT_BODY = `#include <begin_vertex>
   else if(ch==6) e=.05+si*7.*burst*step(fl,.45); else if(ch==7) e=.05+si*7.*burst*step(.5,fl); else if(ch==8) e=step(aState.y,-.5)*2.;
   else if(ch==9) e=.9; else if(ch==10) e=uNight*1.3; else if(ch==11) e=.5+aState.z*3.;
   if(aState.w>.98) e=0.; vEm=e;
+  #ifdef LIVERY
+    vLP=position; vLN=normal;
+  #endif
   if(aState.w>.01){ vec3 q=position*2.1+aPaint*9.; float d=max(0.,vnoise(q)+.5*vnoise(q*2.3)-.62); transformed-=normal*d*aState.w*.42; } }`;
 /** Shared by body, glass and wheels. */
-function material(ctx: Ctx, kind: 'body' | 'glass' | 'far', map?: THREE.Texture) {
+export type Livery = 'police' | 'ambulance';
+const LIVERY: Record<Livery, string> = { // side bands painted by the shader so they follow the body shape
+  police: `if(abs(vLN.x)>.45){ float b_=step(.56,vLP.y)*step(vLP.y,.98)*step(-1.62,vLP.z)*step(vLP.z,1.72), q_=mod(floor(vLP.z/.42)+floor((vLP.y-.56)/.21),2.); vec3 k_=mix(vec3(.006,.008,.012),vec3(.92,.72,.0),q_); diffuseColor.rgb=mix(diffuseColor.rgb,k_,b_); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.01,.05,.32),step(.49,vLP.y)*step(vLP.y,.535)); }`,
+  ambulance: `if(abs(vLN.x)>.45){ float b_=step(.8,vLP.y)*step(vLP.y,1.32)*step(-1.1,vLP.z), q_=mod(floor(vLP.z/.55)+floor((vLP.y-.8)/.26),2.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0,.16,.045),b_*q_); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.01,.015),step(1.95,vLP.y)*step(vLP.y,2.07)*step(-.9,vLP.z)); }`,
+};
+function material(ctx: Ctx, kind: 'body' | 'glass' | 'far', map?: THREE.Texture, livery?: Livery) {
   const near = kind === 'body' && ctx.settings.quality !== 'low', o = { vertexColors: true, roughness: 1, metalness: 1, map: map ?? null };
   const m = near ? new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: .06 }) : new THREE.MeshStandardMaterial(o);
   if (kind === 'glass') { m.transparent = true; m.opacity = .52; m.depthWrite = false; }
-  const patch = (s: THREE.WebGLProgramParametersWithUniforms) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTime,uNight;${VERT_HEAD}`).replace('#include <begin_vertex>', VERT_BODY);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSurf; varying vec3 vPaint; varying float vEm; varying float vDmg;')
+  const lv = livery ? '#define LIVERY\nvarying vec3 vLP; varying vec3 vLN;\n' : '', patch = (s: THREE.WebGLProgramParametersWithUniforms) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${lv}uniform float uTime,uNight;${VERT_HEAD}`).replace('#include <begin_vertex>', VERT_BODY);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + lv + 'varying vec4 vSurf; varying vec3 vPaint; varying float vEm; varying float vDmg;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb*=mix(vec3(1.),vPaint,vSurf.x); { float b_=smoothstep(.9,1.,vDmg); diffuseColor.rgb*=1.-.35*vDmg*fract(sin(dot(floor(vEnvP*3.),vec3(3.1,7.7,5.3)))*91.7); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.016,.015),b_); }`)
+        diffuseColor.rgb*=mix(vec3(1.),vPaint,vSurf.x); ${livery ? `if(vSurf.x>.5){ ${LIVERY[livery]} }` : ''} { float b_=smoothstep(.9,1.,vDmg); diffuseColor.rgb*=1.-.35*vDmg*fract(sin(dot(floor(vEnvP*3.),vec3(3.1,7.7,5.3)))*91.7); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.016,.015),b_); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(vSurf.y,.85,smoothstep(.6,1.,vDmg));')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=vSurf.z*(1.-smoothstep(.9,1.,vDmg));')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
@@ -40,7 +48,7 @@ function material(ctx: Ctx, kind: 'body' | 'glass' | 'far', map?: THREE.Texture)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vEm;')
       .replace('#include <opaque_fragment>', kind === 'glass' ? 'diffuseColor.a=clamp(diffuseColor.a+.55*pow(1.-abs(dot(normalize(vViewPosition),normal)),3.),0.,1.);\n#include <opaque_fragment>' : '#include <opaque_fragment>');
   };
-  return applyEnv(m, ctx, { wet: .35, snow: kind === 'glass' ? .2 : .55, key: `veh-${kind}-${near}-${!!map}`, patch });
+  return applyEnv(m, ctx, { wet: .35, snow: kind === 'glass' ? .2 : .55, key: `veh-${kind}-${near}-${!!map}-${livery ?? ''}`, patch });
 }
 
 /** One instanced mesh that is refilled every frame. */
@@ -61,7 +69,7 @@ class Bucket {
   flush() { const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if (this.n) for (const [a, k] of [[m.instanceMatrix, 16], [this.paint, 3], [this.state, 4]] as [THREE.InstancedBufferAttribute, number][]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * k); a.needsUpdate = true; } this.n = 0; }
   dispose() { this.parent.remove(this.mesh); this.mesh.geometry.dispose(); }
 }
-interface Look { def: ModelDef; body: Bucket[]; glass: (Bucket | null)[] }
+interface Look { def: ModelDef; body: Bucket[]; glass: (Bucket | null)[]; extra: Bucket | null }
 /** What the renderer needs to know about one vehicle. */
 export interface Drawable { matrix: THREE.Matrix4; color: THREE.Color; head: number; brake: number; blink: number; damage: number; wheels?: { spin: number; steer: number; susp: Float32Array } }
 
@@ -80,16 +88,18 @@ export class VehicleRenderer {
   has(id: string) { return this.looks.has(id); }
   /** Register or replace a model (GLB versions arrive after the procedural ones). */
   setModel(def: ModelDef) {
-    const old = this.looks.get(def.id); old?.body.forEach(b => b.dispose()); old?.glass.forEach(b => b?.dispose()); const bodyMat = def.map ? material(this.ctx, 'body', def.map) : this.mats.body, farMat = def.map ? material(this.ctx, 'far', def.map) : this.mats.far;
-    this.looks.set(def.id, { def, body: def.lods.map((l, i) => new Bucket(l.solid!, i ? farMat : bodyMat, this.root, i < 2)), glass: def.lods.map(l => l.glass ? new Bucket(l.glass, this.mats.glass, this.root, false, 3) : null) });
+    const old = this.looks.get(def.id), lv = def.livery, special = def.map || lv; old?.body.forEach(b => b.dispose()); old?.glass.forEach(b => b?.dispose()); old?.extra?.dispose(); const bodyMat = special ? this.special('body', def.map, lv) : this.mats.body, farMat = special ? this.special('far', def.map, lv) : this.mats.far;
+    this.looks.set(def.id, { def, body: def.lods.map((l, i) => new Bucket(l.solid!, i ? farMat : bodyMat, this.root, i < 2)), glass: def.lods.map(l => l.glass ? new Bucket(l.glass, this.mats.glass, this.root, false, 3) : null), extra: def.extra?.solid ? new Bucket(def.extra.solid, this.mats.far, this.root, true) : null });
   }
+  private cache = new Map<string, THREE.Material>();
+  private special(kind: 'body' | 'far', map?: THREE.Texture, lv?: Livery) { const k = `${kind}|${map?.uuid}|${lv}`; let m = this.cache.get(k); if (!m) this.cache.set(k, m = material(this.ctx, kind, map, lv)); return m; }
   def(id: string) { return this.looks.get(id)!.def; }
   private wheel(style: WheelStyle, far: boolean) { const k = style + far; let b = this.wheels.get(k); if (!b) this.wheels.set(k, b = new Bucket(wheelGeo(style, far).solid!, far ? this.mats.far : this.mats.body, this.root, !far, 0, 64)); return b; }
   begin() { const c = this.ctx.camera; this.frustum.setFromProjectionMatrix(_m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); this.glowN = this.poolN = 0; this.lodK = ({ low: 1.7, medium: 1.25, high: 1, ultra: .75 })[this.ctx.settings.quality]; }
   /** Draw one vehicle this frame at the level that suits its distance; returns false when culled. */
   draw(id: string, d: Drawable, radius: number): boolean {
     const L = this.looks.get(id)!, cam = this.ctx.camera.position; _p.setFromMatrixPosition(d.matrix); const dist = _p.distanceTo(cam); this.sphere.center.copy(_p); this.sphere.radius = radius + (dist < 60 ? 12 : 0); if (dist > Math.max(900, radius * 160) || !this.frustum.intersectsSphere(this.sphere)) return false;
-    const big = Math.max(1, radius / 3.2), q = dist * this.lodK / big, n = L.body.length, lod = Math.min(n - 1, q < 42 ? 0 : q < 200 ? 1 : 2), z = d.blink; L.body[lod].add(d.matrix, d.color, d.head, d.brake, z, d.damage); L.glass[lod]?.add(d.matrix, d.color, 0, 0, 0, d.damage);
+    const big = Math.max(1, radius / 3.2), q = dist * this.lodK / big, n = L.body.length, lod = Math.min(n - 1, q < 42 ? 0 : q < 200 ? 1 : 2), z = d.blink; L.body[lod].add(d.matrix, d.color, d.head, d.brake, z, d.damage); L.glass[lod]?.add(d.matrix, d.color, 0, 0, 0, d.damage); if (lod < 2) L.extra?.add(d.matrix, d.color, d.head, d.brake, z, d.damage);
     if (d.wheels && (lod < 2 || n < 3) && q < 260) for (let i = 0; i < L.def.wheels.length; i++) {
       const w = L.def.wheels[i], s = d.wheels, b = this.wheel(w.style, q > 30); _w.makeTranslation(w.x, w.y + (s.susp[i] ?? 0), w.z); if (w.steer && s.steer) _w.multiply(_r.makeRotationY(-s.steer)); _w.multiply(_r.makeRotationX(-s.spin)); if (w.x < 0) _w.multiply(_r.makeRotationY(Math.PI)); _w.scale(_s.set(w.w, w.r, w.r)); b.add(_m.multiplyMatrices(d.matrix, _w), white, 0, 0, 0, Math.max(0, d.damage - .02));
     }
@@ -110,14 +120,14 @@ export class VehicleRenderer {
     if (this.poolN >= 160) return; const h = def.head[0] ?? [0, 1, 0], w = this.ctx.world; this.f.set(-m.elements[8], 0, -m.elements[10]).normalize(); this.right.set(-this.f.z, 0, this.f.x); const len = 17; _p.set(0, h[1], h[2]).applyMatrix4(m); const x0 = _p.x, z0 = _p.z, y = m.elements[13], g0 = w.groundAt(x0 + this.f.x * 2, z0 + this.f.z * 2, y + 1).y, g1 = w.groundAt(x0 + this.f.x * len * .7, z0 + this.f.z * len * .7, y + 4).y, sl = Math.max(-.35, Math.min(.35, (g1 - g0) / (len * .7 - 2)));
     const back = this.f.clone().negate(); back.y = -sl; back.normalize(); const up = _s.crossVectors(back, this.right).normalize().clone(); _w.makeBasis(this.right.clone().multiplyScalar(8), up, back.multiplyScalar(len)); _w.setPosition(x0 + this.f.x * len * .5, g0 + sl * len * .4 + .07, z0 + this.f.z * len * .5); this.pool.setMatrixAt(this.poolN, _w); this.pool.setColorAt(this.poolN++, this.col.setHex(0xffe9c4).multiplyScalar(night * .55 * Math.max(0, 1 - dist / 170)));
   }
-  end() { for (const l of this.looks.values()) { l.body.forEach(b => b.flush()); l.glass.forEach(b => b?.flush()); } for (const b of this.wheels.values()) b.flush(); for (const [m, n] of [[this.glow, this.glowN], [this.pool, this.poolN]] as [THREE.InstancedMesh, number][]) { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor!.needsUpdate = true; } } }
+  end() { for (const l of this.looks.values()) { l.body.forEach(b => b.flush()); l.glass.forEach(b => b?.flush()); l.extra?.flush(); } for (const b of this.wheels.values()) b.flush(); for (const [m, n] of [[this.glow, this.glowN], [this.pool, this.poolN]] as [THREE.InstancedMesh, number][]) { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor!.needsUpdate = true; } } }
   /** Stand-alone model for previews and long consists: body, glass and wheels merged, sharing the instanced materials. userData.state(head, brake, blink) updates its lights. */
   standalone(id: string, color: THREE.Color): THREE.Object3D {
     const L = this.looks.get(id)!, g = new THREE.Group(), lod = L.def.lods, state: THREE.InstancedBufferAttribute[] = []; g.name = id;
     const mesh = (base: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, n = 1, shadow = true) => { const geo = new THREE.BufferGeometry(); for (const k in base.attributes) geo.setAttribute(k, base.attributes[k]); geo.setIndex(base.index); geo.boundingSphere = base.boundingSphere; const p = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), s = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); for (let i = 0; i < n; i++) p.setXYZ(i, color.r, color.g, color.b); geo.setAttribute('aPaint', p); geo.setAttribute('aState', s); state.push(s); const m = new THREE.InstancedMesh(geo, mat, n); for (let i = 0; i < n; i++) m.setMatrixAt(i, _m.identity()); m.castShadow = shadow; m.receiveShadow = shadow; parent.add(m); return m; };
     const levels = (parts: Parts[], pick: (p: Parts) => THREE.BufferGeometry | null, mat: (i: number) => THREE.Material, shadow: boolean) => { const l = new THREE.LOD(); parts.forEach((p, i) => { const q = pick(p), h = new THREE.Group(); if (q) mesh(q, mat(i), h, 1, shadow); l.addLevel(h, i === 0 ? 0 : i === 1 ? 70 : 300); }); g.add(l); };
     levels(lod, p => p.solid, i => L.body[i].mesh.material as THREE.Material, true); if (lod.some(p => p.glass)) levels(lod, p => p.glass, () => this.mats.glass, false);
-    const st = L.def.wheels[0]?.style; if (st) { const W = L.def.wheels, m = mesh(wheelGeo(st, W.length > 4).solid!, this.mats.body, g, W.length); W.forEach((w, i) => { _w.makeTranslation(w.x, w.y, w.z); if (w.x < 0) _w.multiply(_r.makeRotationY(Math.PI)); m.setMatrixAt(i, _w.scale(_s.set(w.w, w.r, w.r))); }); m.computeBoundingSphere(); }
+    if (L.def.extra?.solid) mesh(L.def.extra.solid, this.mats.far, g); const st = L.def.wheels[0]?.style; if (st) { const W = L.def.wheels, m = mesh(wheelGeo(st, W.length > 4).solid!, this.mats.body, g, W.length); W.forEach((w, i) => { _w.makeTranslation(w.x, w.y, w.z); if (w.x < 0) _w.multiply(_r.makeRotationY(Math.PI)); m.setMatrixAt(i, _w.scale(_s.set(w.w, w.r, w.r))); }); m.computeBoundingSphere(); }
     g.userData.state = (head: number, brake = 0, blink = 0) => { for (const s of state) { for (let i = 0; i < s.count; i++) s.setXYZW(i, head, brake, blink, 0); s.needsUpdate = true; } }; return g;
   }
 }

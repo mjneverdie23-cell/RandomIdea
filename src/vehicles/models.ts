@@ -8,7 +8,7 @@ export interface Wheel { x: number; y: number; z: number; r: number; w: number; 
 export interface ModelDef {
   id: string; lods: Parts[]; wheels: Wheel[];
   /** Light positions for glow sprites. */ head: V[]; tail: V[]; blue?: V[];
-  seat: V; pose: 'sit' | 'stand' | 'ride' | 'hidden'; map?: any; exhaust?: V;
+  seat: V; pose: 'sit' | 'stand' | 'ride' | 'hidden'; map?: THREE.Texture; livery?: 'police' | 'ambulance'; /** additions to a loaded model: roof sign, light bar */ extra?: Parts; exhaust?: V;
 }
 type Out = Omit<ModelDef, 'id' | 'lods'> & { geo: Geo; far?: Geo };
 

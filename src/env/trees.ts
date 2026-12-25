@@ -10,7 +10,7 @@ import { buildTrees, type TreeModel } from './treegen.ts';
 
 const CELL = 64, GN = 128, CHUNK = 1024, CN = 8, ELO = .14, EHI = .87;      // baked view elevations in radians
 /** Shared by every leafy material. uWave: wind x, z, strength; uEye: camera even during the shadow pass. */
-export const leafUniforms = { uEye: { value: new THREE.Vector3() }, uNearR: { value: new THREE.Vector2(60, 75) }, uWave: { value: new THREE.Vector3() }, uTexW: { value: 2048 } };
+export const leafUniforms = { uEye: { value: new THREE.Vector3() }, uNearR: { value: new THREE.Vector2(60, 75) }, uTuftR: { value: new THREE.Vector2(20, 30) }, uWave: { value: new THREE.Vector3() }, uTexW: { value: 2048 } };
 export const WIND = /* glsl */`
 vec3 leafWind(vec3 base,vec3 p,float top,float flut,float t){ float g=uWave.z, ph=dot(base.xz,vec2(.071,.053)); float gust=.55+.45*sin(t*.55+ph)*sin(t*.23+ph*2.3+1.); float bend=top*top*g*(.35+.65*gust+.25*sin(t*1.7+base.x)); vec3 o=vec3(uWave.x,0.,uWave.y)*bend; o+=vec3(sin(t*3.1+p.x*1.7+p.y),sin(t*2.7+p.z*1.9)*.6,cos(t*3.4+p.z*1.3+p.y*1.1))*flut*(.012+.05*g*gust); return o; }
 `;
@@ -23,10 +23,10 @@ export function leafMaterial(ctx: Ctx, map: THREE.Texture, key: string, fade: 't
   const m = new THREE.MeshStandardMaterial({ map, alphaTest: .45, side: THREE.DoubleSide, roughness: .78 });
   applyEnv(m, ctx, { wet: .6, snow, key, patch: s => {
     Object.assign(s.uniforms, leafUniforms); const tuft = fade === 'tuft';
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aux; varying float vAo,vFd,vTone; uniform vec3 uEye,uWave; uniform vec2 uNearR; uniform float uTime;${WIND}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aux; varying float vAo,vFd,vTone; uniform vec3 uEye,uWave; uniform vec2 uNearR,uTuftR; uniform float uTime;${WIND}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        { vec3 b_=instanceMatrix[3].xyz; float s2_=dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz); vec3 w_=(instanceMatrix*vec4(transformed,1.)).xyz; vec3 o_=leafWind(b_,w_,${tuft ? 'max(w_.y-b_.y,0.)*.9' : 'max(w_.y-b_.y,0.)*.055'},aux.y,uTime); transformed+=(vec4(o_,0.)*instanceMatrix).xyz/s2_;
-        vAo=aux.x; vTone=fract(sin(dot(floor(b_.xz*4.),vec2(12.98,78.23)))*43758.5); float d_=distance(b_.xz,uEye.xz); vFd=${tuft ? '1.-smoothstep(uNearR.x*.55,uNearR.x*.8,d_)' : '1.-smoothstep(uNearR.x,uNearR.y,d_)'}; ${tuft ? 'transformed*=mix(.2,1.,vFd);' : ''} }`);
+        { vec3 b_=instanceMatrix[3].xyz; float s2_=max(1e-4,dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz)); vec3 w_=(instanceMatrix*vec4(transformed,1.)).xyz; vec3 o_=leafWind(b_,w_,${tuft ? 'max(w_.y-b_.y,0.)*.9' : 'max(w_.y-b_.y,0.)*.055'},aux.y,uTime); ${tuft ? 'vec3 l2_=vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz)); l2_.y=s2_; transformed+=(vec4(o_*step(1e-6,l2_.x),0.)*instanceMatrix).xyz/max(l2_,1e-4);' : 'transformed+=(vec4(o_,0.)*instanceMatrix).xyz/s2_;'}
+        vAo=aux.x; vTone=fract(sin(dot(floor(b_.xz*4.),vec2(12.98,78.23)))*43758.5); float d_=distance(b_.xz,uEye.xz); vFd=${tuft ? '1.-smoothstep(uTuftR.x,uTuftR.y,d_)' : '1.-smoothstep(uNearR.x,uNearR.y,d_)'}; ${tuft ? 'transformed*=mix(.2,1.,vFd);' : ''} }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo,vFd,vTone; uniform float uTexW; uniform vec3 uSunDir,uSunColor;')
       .replace('#include <map_fragment>', `#include <map_fragment>\n ${COVER} { ${DITHER} if(ign_>=vFd) discard; } diffuseColor.rgb*=vAo*1.9*mix(vec3(.80,.86,.84),vec3(1.18,1.1,.92),vTone);`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.3; material.specularColorBlended*=.3; material.specularF90=.08;')

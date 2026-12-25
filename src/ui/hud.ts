@@ -12,8 +12,8 @@ interface Rental { seconds?: number; cost?: number; zone?: string }
 
 export class Hud {
   root: HTMLElement; mapSlot: HTMLElement; private t: Record<string, Txt> = {}; private f: Record<string, Flag> = {}; private n: Record<string, Num> = {}; private wIc: SVGSVGElement; private gunIc: SVGSVGElement; private toasts: HTMLElement; private queue: { text: string; ms: number }[] = [];
-  private slow = 0; private street = ''; private place = ''; private placeT = 0; private vehT = 0; private lastV: Vehicle | null = null; private subT = 0; private bigT = 0; private bigEl: HTMLElement; private dmg: HTMLElement; private money = NaN; private moneyT = 0; private moneyD: Txt; private starT = 0; private rent = { t: 0, on: false }; private hurtT = 0;
-  onPrompt: (() => void) | null = null;
+  private slow = 0; private street = ''; private place = ''; private placeT = 0; private vehT = 0; private lastV: Vehicle | null = null; private subT = 0; private bigT = 0; private bigEl: HTMLElement; private dmg: HTMLElement; private money = NaN; private moneyT = 0; private moneyD: Txt; private starT = 0; private rent = { t: 0, on: false }; private hurtT = 0; private radioT = 0;
+  onPrompt: ((key: string) => void) | null = null;
   constructor(ui: HTMLElement, ctx: Ctx, gps: Gps) {
     this.gps = gps; const r = this.root = h('div', 'hud', ui); const T = (k: string, e: HTMLElement) => { this.t[k] = new Txt(e); return e; }, F = (k: string, e: Element, c?: string) => { this.f[k] = new Flag(e, c); return e; };
     const bl = h('div', 'bl', r), mm = this.mapSlot = h('div', 'mm', bl); const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 200 200'); svg.setAttribute('class', 'rim');
@@ -26,7 +26,8 @@ export class Hud {
     const br = h('div', 'br', r); F('veh', br); T('vname', h('div', 'vname', br)); const sp = h('div', 'speed', br); T('kmh', h('b', '', sp)); T('unit', h('span', '', sp, 'km/h')); const pw = h('div', 'power', br); this.n.pw = new Num(h('i', '', pw), '--v', '', .02);
     const ex = h('div', 'extra', br); const bat = h('div', 'bat', ex); F('bat', bat); this.f.batlow = new Flag(bat, 'low'); icon('battery', bat); T('bat', h('span', '', bat)); const re = h('div', 'rent', ex); F('rent', re); T('rent', h('span', '', re)); T('zone', h('span', 'zone', re)); const dm = h('div', 'dam', ex); F('dam', dm); icon('wrench', dm); T('dam', h('span', '', dm));
     const tl = h('div', 'tl', r), ob = h('div', 'obj', tl); F('obj', ob); T('obj', h('span', '', ob)); this.toasts = h('div', 'toasts', tl);
-    const bc = h('div', 'bc', r), pr = h('button', 'prompt', bc); pr.type = 'button'; F('prompt', pr); T('key', h('kbd', '', pr)); T('prompt', h('span', '', pr)); pr.addEventListener('click', () => this.onPrompt?.()); const sub = h('div', 'sub', bc); F('sub', sub); T('who', h('b', '', sub)); T('sub', h('span', '', sub));
+    const bc = h('div', 'bc', r), pr = h('button', 'prompt', bc); pr.type = 'button'; F('prompt', pr); T('key', h('kbd', '', pr)); T('prompt', h('span', '', pr)); pr.addEventListener('click', () => this.onPrompt?.(ctx.player.interaction?.key ?? 'E')); const sub = h('div', 'sub', bc); F('sub', sub); T('who', h('b', '', sub)); T('sub', h('span', '', sub));
+    const ra = h('div', 'radio', r); F('radio', ra); T('rname', h('b', '', ra)); T('rsong', h('span', '', ra));
     F('cross', h('div', 'cross', r)); this.dmg = h('div', 'dmg', r); F('dmg', this.dmg); F('low', h('div', 'lowhp', r)); this.bigEl = h('div', 'big', ui); F('big', this.bigEl); T('big', h('b', '', this.bigEl)); T('bigs', h('span', '', this.bigEl));
     ctx.bus.on('scooter:rent', () => { this.rent = { t: ctx.time, on: true }; }); ctx.bus.on('scooter:return', e => { this.rent.on = false; this.toast(`Scooter returned. ${mmss(e.seconds)} ride, ${kr(e.cost)}`); });
     ctx.bus.on('player:damage', e => this.hurt(ctx, e)); ctx.bus.on('player:dead', () => this.big('Wasted', 'You wake up at Haukeland hospital. The bill is real.', 'fail', 4600)); ctx.bus.on('player:busted', () => this.big('Busted', 'A night at the station in the town hall quarter.', 'fail', 4600)); ctx.bus.on('player:respawn', () => { this.bigT = 0; });
@@ -37,13 +38,15 @@ export class Hud {
   private showToast(text: string, ms: number) { const e = h('div', 'toast', this.toasts, text); requestAnimationFrame(() => e.classList.add('on')); setTimeout(() => { e.classList.remove('on'); setTimeout(() => { e.remove(); const q = this.queue.shift(); if (q) this.showToast(q.text, q.ms); }, 260); }, ms); }
   subtitle(text: string, ms = 4000, who = '') { this.t.sub.set(text); this.t.who.set(who); this.f.sub.set(!!text); this.subT = ms / 1000; }
   big(title: string, sub = '', kind: 'pass' | 'fail' | 'info' = 'info', ms = 4200) { this.t.big.set(title); this.t.bigs.set(sub); this.bigEl.className = 'big ' + kind; this.f.big = new Flag(this.bigEl); this.f.big.set(true); this.bigT = ms / 1000; }
+  /** Radio station card; shown for a moment. */
+  station(name: string, song: string) { this.t.rname.set(name); this.t.rsong.set(song); this.f.radio.set(true); this.radioT = 4; }
   objective(text: string | null) { this.t.obj.set(text ?? ''); this.f.obj.set(!!text); }
   private hurt(ctx: Ctx, e: { amount: number; from?: string; x?: number; z?: number }) {
     this.hurtT = .7; const p = ctx.player; if (e.x !== undefined && e.z !== undefined) { this.dmg.classList.add('dir'); this.dmg.style.setProperty('--a', `${Math.round((Math.atan2(e.x - p.pos.x, p.pos.z - e.z) - p.yaw) * 57.3)}deg`); } else this.dmg.classList.remove('dir'); this.dmg.style.setProperty('--o', String(Math.min(1, .35 + e.amount / 40)));
   }
   update(real: number, ctx: Ctx, shown: boolean) {
     const s = ctx.state, p = ctx.player, t = this.t, f = this.f, n = this.n, v = p.vehicle;
-    if (this.bigT > 0 && (this.bigT -= real) <= 0) f.big?.set(false); if (this.subT > 0 && (this.subT -= real) <= 0) f.sub.set(false); if (!shown) return;
+    if (this.bigT > 0 && (this.bigT -= real) <= 0) f.big?.set(false); if (this.subT > 0 && (this.subT -= real) <= 0) f.sub.set(false); if (this.radioT > 0 && (this.radioT -= real) <= 0) f.radio.set(false); if (!shown) return;
     n.hp.set(Math.max(0, s.health)); f.hp.set(s.health > .5); f.hplow.set(s.health < 28); f.hpbg.set(true); n.ar.set(s.armor); f.ar.set(s.armor > .5); f.arbg.set(s.armor > .5); n.st.set(s.stamina); f.st.set(s.stamina > .5); f.stlow.set(s.stamina < 22); f.stbg.set(true); f.low.set(s.health > 0 && s.health < 28);
     t.clock.set(clock(s.hour)); setIcon(this.wIc, weatherIcon(s.weather, s.hour)); t.temp.set(`${temperature(s.weather, s.hour)}°`);
     if (s.money !== this.money) { if (!Number.isNaN(this.money)) { const d = s.money - this.money; this.moneyD.set((d > 0 ? '+ ' : '− ') + kr(Math.abs(d)).slice(3)); f.neg.set(d < 0); f.delta.set(true); this.moneyT = 2.600; } this.money = s.money; t.money.set(kr(s.money)); } if (this.moneyT > 0 && (this.moneyT -= real) <= 0) f.delta.set(false);

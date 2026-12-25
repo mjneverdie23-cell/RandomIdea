@@ -90,7 +90,7 @@ export class Sky {
     // key light: the sun, or the moon once it is down
     const moon = smoothstep(-5, -9, e) * smoothstep(0, .12, this.moonDir.y); this.strength = moon > 0 ? .5 * moon * Math.max(.18, w.sun) : str * w.sun; this.light.copy(this.sunCol); if (moon > 0) this.light.setRGB(.62, .76, 1); this.lightDir.copy(moon > 0 ? this.moonDir : this.sunDir);
     if (this.lightDir.y < .035) { this.lightDir.y = .035; this.lightDir.normalize(); }
-    this.exposure = mix(.86, 1.02, g) * mix(1, 1.9, this.night) * mix(1, 1.12, smoothstep(12, 0, e) * (1 - n)); if (w.bright < 1) this.exposure *= 1 + (1 - w.bright) * .28;
+    this.exposure = mix(1, 1.08, g) * mix(1, 1.9, this.night) * mix(1, 1.12, smoothstep(12, 0, e) * (1 - n)); if (w.bright < 1) this.exposure *= 1 + (1 - w.bright) * .28;
     const u = this.mat.uniforms; u.uCover.value = w.cover; u.uGrey.value = g; u.uStars.value = this.night * (1 - g) * (1 - smoothstep(.75, 1, w.cover)); u.uFlash.value = flash * .8; u.uCam.value.copy(cam);
     const lit = u.uCloudLit.value as THREE.Color, dark = u.uCloudDark.value as THREE.Color, amb = l / Math.max(.3, w.bright);
     lit.copy(this.sunCol).multiplyScalar(str * .3 * (1 - g)); lit.r += mix(this.horizon.r * .45, l * 1.4, g); lit.g += mix(this.horizon.g * .45, l * 1.44, g); lit.b += mix(this.horizon.b * .45, l * 1.5, g);
