@@ -51,9 +51,9 @@ function crownTree(kind: 1 | 3 | 4, size: number, seed: number): TreeModel {
   return { geo: m.geo(), h: H, r: R * 1.25, kind };
 }
 function spruceTree(size: number, seed: number): TreeModel {
-  const r = rng(seed), H = SIZES[size], m = new Mesher(), R = H * [.25, .2, .155][size], rows = [9, 13, 18][size]; trunk(m, r, H, H * .97, 2, H * .0115 + .03, .004);
+  const r = rng(seed), H = SIZES[size], m = new Mesher(), R = H * [.25, .2, .155][size], rows = [9, 14, 21][size]; trunk(m, r, H, H * .96, 3, H * .0115 + .03, .004);
   for (let i = 0; i < rows; i++) {
-    const t = Math.pow((i + .2) / rows, .92), y = H * (.05 + .9 * t), L = R * Math.pow(1 - t, .82) * 1.12 + .22, n = t > .85 ? 4 : size === 0 ? 5 : 6, a0 = r() * 6.28;
+    const t = Math.pow((i + .2) / rows, .86), y = H * (.05 + .9 * t), L = R * Math.pow(1 - t, .82) * 1.1 + .3 + H * .008, n = t > .9 ? 5 : size === 0 ? 5 : 6, a0 = r() * 6.28;
     for (let j = 0; j < n; j++) {
       const a = a0 + (j + (r() - .5) * .5) / n * Math.PI * 2, l = L * (.8 + r() * .38), rad = V(Math.cos(a), 0, Math.sin(a)), slope = .15 + .5 * t - .35 * (1 - t), up = rad.clone().multiplyScalar(l).add(V(0, l * slope, 0)), bend = V(0, -l * (.5 + .35 * (1 - t) + r() * .15), 0);
       const roll = (r() - .5) * .7, right = V(-rad.z, 0, rad.x).multiplyScalar(Math.cos(roll)).add(V(0, Math.sin(roll), 0)).multiplyScalar(Math.max(.42, l * .56)), sh = .62 + .38 * t;

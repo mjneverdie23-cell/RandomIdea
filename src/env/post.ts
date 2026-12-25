@@ -39,9 +39,9 @@ void main(){ vec4 M=texture2D(tA,vUv); float m=M.a,nw=texture2D(tA,vUv+vec2(-1.,
 
 /** Screen-space reflection for the water shader: marches through last frame's depth. */
 export const SSR_PARS = /* glsl */`uniform sampler2D uPrevC,uPrevD; uniform mat4 uPrevVP; uniform vec3 uPrevNF; float prevLin(vec2 u){ float d=textureLod(uPrevD,u,0.).r; return d>=.99999?1e6:uPrevNF.x*uPrevNF.y/(uPrevNF.y-d*(uPrevNF.y-uPrevNF.x)); }\n`;
-export const SSR_BODY = /* glsl */`if(uPrevNF.z>.5){ vec3 S=normalize(reflect(V,normalize(mix(wN,vec3(0.,1.,0.),.55)))); S.y=max(S.y,.01); float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))), t=1.2+ig*.9, t0=0.; vec3 hit=vec3(0.); float ok=0.;
+export const SSR_BODY = /* glsl */`if(uPrevNF.z>.5){ vec3 S=normalize(reflect(V,normalize(mix(wN,vec3(0.,1.,0.),.55)))); S.y=max(S.y,.01); float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))), t=1.2+ig*.9+distance(vW,cameraPosition)*.012, t0=0.; vec3 hit=vec3(0.); float ok=0.;
   for(int i=0;i<22;i++){ vec4 c=uPrevVP*vec4(vW+S*t,1.); vec2 u=c.xy/c.w*.5+.5; if(c.w<.1||u.x<0.||u.x>1.||u.y<0.||u.y>1.) break; float df=c.w-prevLin(u);
-    if(df>0.){ if(df<1.5+t*.3){ float lo=t0,hi=t; for(int k=0;k<4;k++){ float m=(lo+hi)*.5; vec4 q=uPrevVP*vec4(vW+S*m,1.); if(q.w-prevLin(q.xy/q.w*.5+.5)>0.) hi=m; else lo=m; } vec4 q=uPrevVP*vec4(vW+S*hi,1.); u=q.xy/q.w*.5+.5; hit=min(textureLod(uPrevC,u,0.).rgb,vec3(12.)); vec2 e=smoothstep(vec2(0.),vec2(.07,.05),u)*smoothstep(vec2(0.),vec2(.07,.05),1.-u); ok=e.x*e.y*step(abs(q.w-prevLin(u)),1.+hi*.06+q.w*.004)*(1.-smoothstep(700.,1600.,distance(vW,cameraPosition))); break; } }
+    if(df>.02+c.w*c.w*1.2e-6){ if(df<1.5+t*.3){ float lo=t0,hi=t; for(int k=0;k<4;k++){ float m=(lo+hi)*.5; vec4 q=uPrevVP*vec4(vW+S*m,1.); if(q.w-prevLin(q.xy/q.w*.5+.5)>0.) hi=m; else lo=m; } vec4 q=uPrevVP*vec4(vW+S*hi,1.); u=q.xy/q.w*.5+.5; hit=min(textureLod(uPrevC,u,0.).rgb,vec3(12.)); vec2 e=smoothstep(vec2(0.),vec2(.07,.05),u)*smoothstep(vec2(0.),vec2(.07,.05),1.-u); ok=e.x*e.y*(1.-smoothstep(230.,400.,hi))*step(abs(q.w-prevLin(u)),1.+hi*.06+q.w*.004)*(1.-smoothstep(700.,1600.,distance(vW,cameraPosition))); break; } }
     t0=t; t*=1.3; } radiance=mix(radiance,hit,ok*.92); }`;
 
 export class Post {
