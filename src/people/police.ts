@@ -26,7 +26,7 @@ export class Police {
     if (cop) { this.add(h); this.seenNow(); } else if (wit) { this.calls.push({ t: rnd(2, 4.5) / (this.stars ? 2 : 1), heat: h }); if (this.stars) this.last.copy(this.player.pos); }
   }
   add(h: number) { this.heat = Math.min(30, this.heat + h); let s = 0; while (s < 5 && this.heat >= STAR[s + 1]) s++; if (s > this.stars) this.set(s); }
-  set(s: number) { const was = this.stars; this.stars = s; this.heat = s ? Math.max(this.heat, STAR[s]) : 0; if (s > was) { this.lastSeen = this.ctx.time; this.last.copy(this.player.pos); this.wave = 0; if (!was) { this.ctx.audio.play('wanted'); stat(this.ctx, 'chases'); } } setState(this.ctx, { wanted: s }); }
+  set(s: number) { const was = this.stars; this.stars = s; this.heat = s ? Math.max(this.heat, STAR[s]) : 0; if (s > was) { this.lastSeen = this.ctx.time; this.last.copy(this.player.pos); this.wave = 0; if (!was) { this.ctx.audio.play('message'); stat(this.ctx, 'chases'); } } setState(this.ctx, { wanted: s }); }
   private seenNow() { this.seen = true; this.lastSeen = this.ctx.time; this.last.copy(this.player.pos); }
   clear(remove = false) { this.stars = 0; this.heat = 0; this.calls.length = 0; this.hold = this.carHold = 0; if (this.ctx.state.wanted) setState(this.ctx, { wanted: 0 }); if (this.marker) { this.ctx.ui.removeMarker('police-search'); this.marker = false; } for (const p of [...this.cops]) { if (remove) this.crowd.remove(p); else { p.brain = null; p.data = null; p.armed = false; p.state = 'walk'; p.edge = null; p.speed = 1.3; } } this.cops.length = 0; for (const u of this.units) u.v.siren = false; if (remove) { for (const u of this.units) if (u.v !== this.player.vehicle) this.ctx.vehicles.remove(u.v); this.units.length = 0; } }
 
