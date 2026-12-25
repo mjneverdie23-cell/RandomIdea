@@ -43,7 +43,9 @@ export function setLooks(w: World) {
   set([5059], { style: 'tower', roof: 'flat', wall: WALL.vert, col: 0xa9845a, win: W.balcony, cell: 3.6, fh: 3.4, noShop: true });
   named('Rasmus Meyer', { wall: WALL.plaster, col: 0xd9c08c, win: W.town, noShop: true }); named('Lysverket', { wall: WALL.concrete, col: 0xd8d4c8, win: W.town, cell: 3.4, noShop: true }); named('Kunsthall', { wall: WALL.plaster, col: 0xe5e1d5, win: W.modern, noShop: true });
   set([23634], { style: 'office', wall: WALL.vert, col: 0x4d5256, win: W.curtain, noShop: true });
-  for (const i of [15873, 16776]) B[i].hidden = true;
+  for (const i of [15873, 16776, 16851]) B[i].hidden = true;
+  // roofs on posts: people and cars pass underneath
+  for (const b of B) if (b.style === 10) { const arcade = b.height > 6 && Math.hypot((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2 + 60) < 640; if (arcade) looks.set(b.id, { style: 'arcade' }); b.minHeight = arcade ? 4 : Math.max(b.minHeight, b.height - .5); if (arcade) b.height = 5; }
 }
 
 export function build(ctx: Ctx, mat: THREE.Material, group: THREE.Group): THREE.Object3D[] {

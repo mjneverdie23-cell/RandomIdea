@@ -63,6 +63,8 @@ vec3 cN; float cR; vec3 cE=vec3(0.);
     // glass: curtains or blinds, room behind, sky reflection
     float night=smoothstep(.15+.5*fract(id*5.7),.45+.5*fract(id*5.7),uNight), on=step(fract(id*9.3),shop?.93:(W.x>90.||wl==5||wl==7)?.22:.42); vec2 e=abs(s2-.5)*2.; float cu=shop||wl==6||wl==14?0.:max(smoothstep(.0,.02,e.x-1.+.55*fract(id*3.1)),smoothstep(0.,.02,s2.y-1.+.6*max(0.,fract(id*4.3)-.45)));
     float near=1.-smoothstep(.03,.10,lod); vec3 in_=vec3(.42,.36,.30); if(near>0.) in_=mix(in_,room(vec2(p.x,(kind==2?1.:p.y)+(kind==2?s.y*1.5:0.)),Vt,max(H,2.4),max(hw,1.2),id)*1.15,near); in_=mix(in_,vec3(.8,.74,.64),cu*.85);
+    if(shop&&wl==9&&near>0.){ vec2 q=vec2(p.x,p.y)-Vt.xy/Vt.z*.55; float k=floor(q.x/.52), h1=hs(vec3(k,id*91.,2.)), h2=hs(vec3(k,id*57.,4.)), hh=.75+h1*h1*1.35, fx=abs(fract(q.x/.52)-.5)*.52;   // goods on a display shelf behind the glass
+      vec3 gc=mix(vec3(.75,.72,.66),.5+.5*cos(6.283*(h2+vec3(0.,.33,.67))),.45); float it=step(q.y,hh)*step(.45,q.y)*step(fx,mix(.09,.2,h2))*step(.18,h1), sh=step(q.y,.5)*step(.0,q.y)+step(abs(q.y-1.55),.02)*step(.5,id); in_=mix(in_,gc*(.55+.5*smoothstep(.4,2.2,q.y)),it*near); in_=mix(in_,vec3(.55,.48,.4),clamp(sh,0.,1.)*(1.-it)*near*.8); }
     vec3 warm=shop?vec3(1.,.80,.56):mix(vec3(1.,.62,.30),vec3(1.,.80,.58),fract(id*21.)), R=reflect(-V,normalize(N+T*(fract(id*2.3)-.5)*.03+B*(fract(id*8.1)-.5)*.03));
     vec3 sky=mix(uSkyColor*.30,mix(uSkyColor*1.05,uSkyColor*.75,smoothstep(.2,.9,R.y)),smoothstep(-.04,.22+.1*sin(vEnvP.x*.05+R.x*9.),R.y)); float fr=.10+.90*pow(1.-max(Vt.z,0.),4.);
     vec3 ge=in_*uSkyColor*(shop?.16:.09)*w.r+sky*fr+in_*warm*on*night*(shop?2.6:1.25);
