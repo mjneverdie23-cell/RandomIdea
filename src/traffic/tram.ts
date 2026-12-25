@@ -1,7 +1,7 @@
 /** Bybanen: trams on the stitched tracks. Pure logic; the view reads module positions from here. */
 import type { Crossing, Obstacle } from './cars.ts';
 import { Poly, clamp } from './util.ts';
-export interface RouteData { id: string; kind: string; line: string; dir: number; p: number[]; stops: [string, number][]; tun: [number, number][]; /** berth heading */ h?: number }
+export interface RouteData { id: string; kind: string; line: string; dir: number; p: number[]; stops: [string, number][]; tun: [number, number][]; /** berth heading at the start and at the end */ h?: number; h2?: number }
 export interface StopAt { name: string; /** where the front of the tram halts */ s: number; /** platform middle */ mid: number }
 export interface TramRoute { data: RouteData; path: Poly; /** speed limit every 4 m */ vmax: Float32Array; stops: StopAt[]; crossings: { s: number; c: Crossing }[]; end: string; next: number }
 export const MODULES = [7, 6.2, 6.2, 6.2, 6.2, 6.2, 7], GAP = .35, LENGTH = MODULES.reduce((a, b) => a + b + GAP, -GAP);

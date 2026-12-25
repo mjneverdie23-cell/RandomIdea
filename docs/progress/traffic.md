@@ -6,7 +6,8 @@ Data: `tools/pipeline/routes.py` writes `public/data/routes.bin` (tracks, stops,
 ## Done
 - Moving cars, vans, trucks and buses, parked cars, 86 signalled junctions.
 - Bybanen 1 and 2 with platforms, masts, crossings; trains Bergen - Ulriken tunnel and back; Fløibanen; Ulriksbanen; harbour ships and moored boats.
-- Rides checked in the browser: train round trip, both lifts up and down, Bybanen Byparken - Nonneseter - Bystasjonen.
+- Rides checked in the browser: train round trip, both lifts up and down, Bybanen Byparken - Nonneseter - Bystasjonen, the ferry Beffen across Vågen both ways (Bradbenken - Nykirkekaien, about 100 s).
+- Express boats, the car ferry and big moored ships cannot be boarded and show no prompt.
 - Tests: `tests/traffic.test.ts` (tracks, trams, traffic around Torget and Danmarks plass).
 
 ## For the others
@@ -28,7 +29,7 @@ The first frame after a start or a jump fills the streets and takes 50 to 130 ms
 ## Next
 - Bus stops: `sim.busStops` (way -> metres) is read but never filled, so buses do not stop.
 - Lightly bumped AI cars stay abandoned with hazard lights; let them drive on.
-- Beffen: riding it has not been checked.
+- Express boats could become a round trip like the train.
 
 ## Known problems
 - Småstrandgaten (116, -32): left turners can wait over 40 s in dense traffic, then they are removed once out of view (after 90 s even in view).

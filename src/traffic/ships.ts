@@ -22,13 +22,13 @@ export class Harbour {
       if (d.id === 'express1') { s.s = 0; s.at = 0; s.dwell = 25; s.dir = 1; } if (d.id === 'express2') { s.s = 900; s.dir = -1; } if (d.id === 'beffen') { s.s = 0; s.at = 0; s.dwell = 20; s.dir = 1; }
       if (!loop) { d.stops.forEach(([n], i) => { if (!n) return; const q = path.at(i ? path.len : 0), t: TransitStop = { id: `ferry-${d.id}-${i}`, name: n, kind: 'ferry', x: q.x, y: 0, z: q.z }; s.stops[i] = t; if (!ctx.traffic.stops.some(o => o.name === n && o.kind === 'ferry')) ctx.traffic.stops.push(t); }); const pts: [number, number][] = []; for (let i = 0; i < d.p.length; i += 3) pts.push([d.p[i], d.p[i + 2]]); ctx.traffic.lines.push({ id: d.id, name: NAMES[d.id] ?? d.id, kind: 'ferry', color: COL[d.id] ?? '#5b6b78', pts }); }
       this.ships.push(s);
-      if (d.id === 'beffen') rides.list.push({ id: 'beffen', label: '', cars: () => s.v3 ? [s.v3] : [], at: () => s.dwell > 0 && s.at >= 0 ? s.stops[s.at] : null, next: () => s.stops[s.dir > 0 ? 1 : 0]?.name ?? null, reach: 6, exit: v => this.ashore(ctx, v) }); Object.defineProperty(rides.list[rides.list.length - 1] ?? {}, 'label', { get: () => `the ferry to ${s.stops[s.at === 0 ? 1 : 0]?.name ?? 'the other side'}` });
+      if (d.id === 'beffen') rides.list.push({ id: 'beffen', get label() { return `the ferry to ${s.stops[s.at === 0 ? 1 : 0]?.name ?? 'the other side'}`; }, cars: () => s.v3 ? [s.v3] : [], at: () => s.dwell > 0 && s.at >= 0 ? s.stops[s.at] : null, next: () => s.stops[s.dir > 0 ? 1 : 0]?.name ?? null, reach: 6, exit: v => this.ashore(ctx, v) });
     }
   }
   /** Nearest dry spot next to the boat. */
   private ashore(ctx: Ctx, v: Vehicle) { const W = ctx.world; for (let r = 3; r < 26; r += 1) for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, x = v.pos.x + Math.cos(a) * r, z = v.pos.z + Math.sin(a) * r; if (W.shore(x, z) > 1.2 && !W.collide(x, z, .4, W.heightAt(x, z)).hit) return { x, y: W.heightAt(x, z), z, heading: a + Math.PI / 2 }; } return { x: v.pos.x, y: 3, z: v.pos.z, heading: 0 }; }
   private heading(s: Ship): number {
-    const p = s.path, a = p.at(clamp(s.s + 6, 0, p.len), this.P), x = a.x, z = a.z, b = p.at(clamp(s.s - 6, 0, p.len), this.P); let h = Math.atan2(x - b.x, b.z - z); if (s.d.line === 'beffen') { const q = s.d.h ?? h, k = smooth((s.s - 3) / 30), base = Math.cos(q - h) < 0 ? q + Math.PI : q; return h + wrap(base - h) * (1 - k); }
+    const p = s.path, a = p.at(clamp(s.s + 6, 0, p.len), this.P), x = a.x, z = a.z, b = p.at(clamp(s.s - 6, 0, p.len), this.P); let h = Math.atan2(x - b.x, b.z - z); if (s.d.line === 'beffen') { const turn = (q: number, d: number) => { const base = Math.cos(q - h) < 0 ? q + Math.PI : q; h += wrap(base - h) * (1 - smooth((d - 3) / 30)); }; turn(s.d.h ?? h, s.s); turn(s.d.h2 ?? h, p.len - s.s); return h; }
     if (s.dir < 0) h += Math.PI; if (!s.loop && s.s < 130 && s.d.h !== undefined && s.stops[0]) { const berth = Math.cos(s.d.h - (h + (s.dir > 0 ? Math.PI : 0))) < 0 ? s.d.h + Math.PI : s.d.h, k = s.dir > 0 ? smooth((s.s - 28) / 90) : smooth(s.s / 60); h = berth + wrap(h - berth) * k; } return h;
   }
   update(dt: number, ctx: Ctx) {

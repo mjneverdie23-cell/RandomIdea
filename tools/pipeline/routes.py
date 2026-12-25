@@ -149,7 +149,7 @@ if __name__ == '__main__':
         if not b or b[0] > 20: print('  no berth for', spec, gx, gz, b); return
         _, x, z, h = b; h = (h + (math.pi if flip else 0)) % (2 * math.pi); taken.append((x, z, L / 2)); out.append(dict(id=f'berth{len(taken)}', kind='berth', line=spec, dir=round(h, 3), p=[round(float(x), 1), 0, round(float(z), 1)], stops=[], tun=[])); print('  moored', spec, round(x), round(z), round(math.degrees(h)), 'score', round(b[0], 1))
     moor('tallship', 12.6, 98, -215, -500); moor('cruise', 20, 125, -690, -890); moor('carferry', 17, 106, -900, 80); moor('expressboat', 10.4, 38, -330, -420); moor('expressboat', 10.4, 38, -760, 60, R=60)
-    docks = [(-150, -512), (-499, -480), (-180, -291), (-117, -260), (-95, -235), (-200, -320), (73, -287), (58, -230)]; rnd = np.random.default_rng(5); n = 0
+    docks = [(-150, -512), (-499, -480), (-180, -291), (-117, -260), (-95, -250), (-262, -367), (-415, -498), (-200, -320), (73, -287), (58, -230)]; rnd = np.random.default_rng(5); n = 0
     boxes = [(-480, 110, -620, -170, 11), (-640, -500, -40, 130, 14), (-1280, -1130, 560, 800, 13), (-860, -700, 740, 900, 13), (-330, -140, -1200, -960, 14), (-420, -180, -2100, -1600, 15), (-1500, -1380, 480, 700, 14), (-460, -340, 1060, 1180, 14)]
     for x0, x1, z0, z1, step in boxes:
         X, Z = np.meshgrid(np.arange(x0, x1, 2.), np.arange(z0, z1, 2.)); D = sd(X, Z); c = np.argwhere((D < -2.4) & (D > -4.4)); rnd.shuffle(c)
@@ -163,10 +163,10 @@ if __name__ == '__main__':
             n += 1; taken.append((x2, z2, L / 2)); out.append(dict(id=f'berth{len(taken)}', kind='berth', line=spec, dir=round(h % (2 * math.pi), 3), p=[round(float(x2), 1), 0, round(float(z2), 1)], stops=[], tun=[]))
     print('  small boats', n)
     # sailing routes. ends: [name, dwell seconds] or empty = leaves the map
-    bf = berth(-150, -505, 4.2, 13.6, 30); taken.append((bf[1], bf[2], 20)); print('  beffen quay', [round(float(v), 1) for v in bf])
+    bf = berth(-150, -505, 4.2, 13.6, 30); taken.append((bf[1], bf[2], 20)); bf2 = berth(-415, -498, 4.2, 13.6, 14); taken.append((bf2[1], bf2[2], 20)); print('  beffen quays', [round(float(v), 1) for v in bf + bf2])
     e1, e2 = berth(-240, -345, 10.4, 38, 40), berth(-95, -235, 10.4, 38, 60); taken += [(e1[1], e1[2], 26), (e2[1], e2[2], 26)]; print('  express quays', [round(float(v), 1) for v in e1 + e2])
     SHIP = {
-        'beffen': ('beffen', [(bf[1], bf[2]), (-186, -489), (-260, -515), (-400, -533), (-452, -520), (-484, -497)], ['Bradbenken', 'Nykirkekaien']),
+        'beffen': ('beffen', [(bf[1], bf[2]), (-153, -497), (-172, -478), (-205, -484), (-265, -510), (-350, -531), (bf2[1] + 18, bf2[2] - 14), (bf2[1], bf2[2])], ['Bradbenken', 'Nykirkekaien']),
         'express1': ('expressboat', [(e1[1], e1[2]), (e1[1] - 12, e1[2] - 34), (-250, -430), (-376, -573), (-556, -737), (-712, -838), (-896, -917), (-1088, -950), (-1514, -1004), (-2440, -1064), (-3771, -956), (-4500, -860), (-5400, -430)], ['Strandkaiterminalen', '']),
         'express2': ('expressboat', [(e2[1], e2[2]), (e2[1] - 8, e2[2] - 34), (-190, -390), (-376, -585), (-556, -752), (-712, -852), (-880, -940), (-985, -1060), (-1238, -1365), (-1802, -2558), (-2271, -3605), (-2512, -4188), (-2886, -5398)], ['Strandkaiterminalen', '']),
         'askoy': ('carferry', [(-3100, -6100), (-2820, -5300), (-2440, -4188), (-2170, -3605), (-1750, -2700), (-1500, -1900), (-1700, -1350), (-2440, -1200), (-3771, -1080), (-4500, -980), (-5600, -500)], ['', '']),
@@ -174,7 +174,8 @@ if __name__ == '__main__':
         'fish1': ('fishingboat', [(-2600, -900), (-1900, -800), (-1300, -400), (-1080, 60), (-1230, 90), (-1500, -260), (-2100, -720), (-2700, -760), (-2600, -900)], None), 'fish2': ('fishingboat', [(-760, -1300), (-760, -1700), (-1050, -2350), (-1500, -3000), (-1800, -3000), (-1500, -2300), (-1050, -1700), (-760, -1300)], None),
         'motor1': ('motorboat', [(-820, -1060), (-1160, -1000), (-1370, -760), (-1330, -500), (-1500, -420), (-1650, -900), (-1200, -1250), (-820, -1060)], None)}
     for k, (spec, q, ends) in SHIP.items():
-        q = np.array(q, float); loop = ends is None; t = np.r_[0, np.hypot(*np.diff(q, axis=0).T).cumsum()]; m = np.arange(0, t[-1], 6.); g = np.column_stack([np.interp(m, t, q[:, 0]), np.interp(m, t, q[:, 1])]); sg = 14 if spec == 'carferry' else 3 if spec == 'beffen' else 8
-        g = np.column_stack([gaussian_filter1d(g[:, j], sg, mode='wrap' if loop else 'nearest') for j in (0, 1)]); inside = np.abs(g).max(axis=1) < 4090; mn = sd(g[inside, 0], g[inside, 1]).max(); g3 = np.column_stack([g[:, 0], np.zeros(len(g)), g[:, 1]])
-        print('  ship', k, len(g) * 6, 'm, closest to land', round(-mn, 1)); out.append(dict(id=k, kind='ship', line=spec, dir=int(loop), p=flat(simplify(g3, .5)), h=round({'express1': e1[3], 'express2': e2[3], 'beffen': bf[3]}.get(k, 0), 3), stops=[] if loop else [[ends[0], 0], [ends[1], 0]], tun=[]))
+        q = np.array(q, float); loop = ends is None; t = np.r_[0, np.hypot(*np.diff(q, axis=0).T).cumsum()]; m = np.arange(0, t[-1], 6.) if loop else np.r_[np.arange(0, t[-1] - 2, 6.), t[-1]]; g = np.column_stack([np.interp(m, t, q[:, 0]), np.interp(m, t, q[:, 1])]); sg = 14 if spec == 'carferry' else 2 if spec == 'beffen' else 8
+        n = min(sg * 4, len(g) - 1)   # odd reflection keeps the end points at their quays
+        g = np.column_stack([gaussian_filter1d(g[:, j], sg, mode='wrap') if loop else gaussian_filter1d(np.pad(g[:, j], n, mode='reflect', reflect_type='odd'), sg)[n:-n] for j in (0, 1)]); inside = np.abs(g).max(axis=1) < 4090; mn = sd(g[inside, 0], g[inside, 1]).max(); g3 = np.column_stack([g[:, 0], np.zeros(len(g)), g[:, 1]])
+        print('  ship', k, len(g) * 6, 'm, closest to land', round(-mn, 1)); out.append(dict(id=k, kind='ship', line=spec, dir=int(loop), p=flat(simplify(g3, .5)), h=round({'express1': e1[3], 'express2': e2[3], 'beffen': bf[3]}.get(k, 0), 3), **({'h2': round(bf2[3], 3)} if k == 'beffen' else {}), stops=[] if loop else [[ends[0], 0], [ends[1], 0]], tun=[]))
     write_json('routes.bin', out); print(os.path.getsize(os.path.join(OUT, 'routes.bin')))
