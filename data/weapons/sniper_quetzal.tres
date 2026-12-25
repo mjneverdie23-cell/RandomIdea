@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/weapon_data.gd" id="1_7cgio"]
+
+[resource]
+script = ExtResource("1_7cgio")
+id = &"sniper_quetzal"
+display_name = "Quetzal .50"
+inspired_by = "Barrett M82"
+description = "Anti-armour. Ignores plating; you will not be running."
+category = 3
+fire_mode = 1
+price = 5400
+kill_reward = 100
+damage = 108.0
+headshot_multiplier = 2.6
+armor_penetration = 1.0
+range = 220.0
+falloff_start = 150.0
+falloff_end = 220.0
+falloff_min_multiplier = 0.9
+fire_rate = 66.0
+mag_size = 5
+reserve_ammo = 15
+reload_time = 4.2
+equip_time = 1.4
+move_speed_multiplier = 0.72
+spread_base = 4.5
+spread_moving = 10.0
+spread_ads = -4.45
+recoil_vertical = 4.6
+recoil_horizontal = 1.0
+recoil_recovery = 10.0
+ads_zoom = 4.5
+ads_time = 0.45
+scoped = true
+model_key = &"sniper_quetzal"
+color = Color(0.60784316, 0.52156866, 0.3764706, 1)

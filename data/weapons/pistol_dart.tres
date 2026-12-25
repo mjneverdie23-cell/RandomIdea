@@ -6,6 +6,8 @@
 script = ExtResource("1_6gxfd")
 id = &"pistol_dart"
 display_name = "Dart Repeater"
+inspired_by = "Beretta 93R"
+description = "Full-auto machine pistol with a folding foregrip."
 category = 0
 slot = 1
 price = 450
@@ -25,5 +27,5 @@ spread_moving = 3.4
 recoil_vertical = 0.35
 recoil_horizontal = 0.3
 recoil_max_vertical = 5.0
-model_key = &"weapon_pistol_auto"
+model_key = &"pistol_dart"
 color = Color(0.5764706, 0.52156866, 0.41960785, 1)

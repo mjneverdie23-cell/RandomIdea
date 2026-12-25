@@ -6,6 +6,8 @@
 script = ExtResource("1_3iwtq")
 id = &"sniper_horizon"
 display_name = "Horizon DMR"
+inspired_by = "SVD Dragunov"
+description = "Semi-automatic marksman rifle for two quick shots."
 category = 3
 fire_mode = 1
 price = 3200
@@ -30,5 +32,6 @@ recoil_recovery = 10.0
 recoil_max_vertical = 7.0
 ads_zoom = 2.5
 ads_time = 0.28
-model_key = &"weapon_sniper"
+scoped = true
+model_key = &"sniper_horizon"
 color = Color(0.3372549, 0.3764706, 0.4392157, 1)

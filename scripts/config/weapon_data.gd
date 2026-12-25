@@ -9,9 +9,15 @@
 class_name WeaponData
 extends Resource
 
+## How the moving part of the model behaves between shots.
+enum ActionStyle { SLIDE, MANUAL, CYLINDER }
+
 @export_group("Identity")
 @export var id: StringName = &""
 @export var display_name: String = "Weapon"
+## The real-world platform this one borrows its shape and handling from. Shop text only.
+@export var inspired_by: String = ""
+@export var description: String = ""
 @export var category: GameEnums.WeaponCategory = GameEnums.WeaponCategory.RIFLE
 @export var slot: GameEnums.WeaponSlot = GameEnums.WeaponSlot.PRIMARY
 @export var fire_mode: GameEnums.FireMode = GameEnums.FireMode.AUTO
@@ -43,6 +49,8 @@ extends Resource
 @export var mag_size: int = 30
 @export var reserve_ammo: int = 90
 @export var reload_time: float = 2.2
+## Loads one round at a time, `reload_time` seconds each. Firing interrupts it.
+@export var reload_per_round: bool = false
 ## Draw time. The weapon cannot fire while it is being equipped.
 @export var equip_time: float = 0.6
 ## Multiplies the carrier's class move speed.
@@ -75,10 +83,15 @@ extends Resource
 ## Camera FOV divisor while aiming. 1.0 disables ADS zoom.
 @export var ads_zoom: float = 1.25
 @export var ads_time: float = 0.22
+## Aiming looks through a magnified scope instead of over the iron sights.
+@export var scoped: bool = false
+## Quiet: carries a shorter distance, shows no tracer and never pings the enemy radar.
+@export var suppressed: bool = false
 
 @export_group("Visuals (render hints only - gameplay never reads these)")
-## Key into WeaponModels (scripts/core/weapons/weapon_models.gd). Swap point for real art.
-@export var model_key: StringName = &"weapon_generic"
+## Loads assets/models/weapons/<model_key>.glb through WeaponModel.
+@export var model_key: StringName = &""
+@export var action_style: ActionStyle = ActionStyle.SLIDE
 @export var color: Color = Color(0.6, 0.63, 0.65)
 
 func seconds_per_shot() -> float:

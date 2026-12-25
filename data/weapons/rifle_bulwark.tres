@@ -6,6 +6,8 @@
 script = ExtResource("1_7fu3w")
 id = &"rifle_bulwark"
 display_name = "Bulwark BR"
+inspired_by = "FAMAS"
+description = "Three-round bursts from a bullpup. Best tapped at mid range."
 fire_mode = 2
 price = 2100
 kill_reward = 350
@@ -25,5 +27,5 @@ spread_moving = 3.6
 recoil_vertical = 0.55
 recoil_horizontal = 0.18
 recoil_max_vertical = 8.0
-model_key = &"weapon_rifle"
+model_key = &"rifle_bulwark"
 color = Color(0.41960785, 0.3882353, 0.33333334, 1)

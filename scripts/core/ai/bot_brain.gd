@@ -122,13 +122,13 @@ func _buy() -> void:
 
 	var has_primary := character.inventory.weapon_in(GameEnums.WeaponSlot.PRIMARY) != null
 	if not has_primary and character.money >= Config.bots.save_threshold:
-		shop.buy_from_priority(character, character.class_data.bot_buy_priority)
+		shop.buy_from_priority(character, character.class_data.bot_buy_priority, session.rng, 3)
 	if side == GameEnums.Side.DEFENDERS and character.money >= 400:
 		shop.buy(character, &"eq_defuser")
 	if character.money >= 1200:
 		shop.buy(character, &"eq_frag")
 	if character.inventory.weapon_in(GameEnums.WeaponSlot.PRIMARY) == null and character.money >= 700:
-		shop.buy(character, &"pistol_talon")
+		shop.buy_from_priority(character, [&"pistol_talon", &"pistol_crest", &"pistol_warden"], session.rng, 3)
 
 # ------------------------------------------------------------- perception --
 func _acquire_target() -> void:
@@ -294,7 +294,7 @@ func _update_combat(delta: float) -> void:
 		if aim_error < tolerance:
 			_update_trigger(delta)
 			intent.fire = _firing
-			if weapon.data.ads_zoom >= 2.0:
+			if weapon.data.scoped:
 				intent.aim = true
 		else:
 			_firing = false

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/weapon_data.gd" id="1_1h5db"]
+
+[resource]
+script = ExtResource("1_1h5db")
+id = &"shotgun_stampede"
+display_name = "Stampede 12"
+inspired_by = "Benelli M4"
+description = "Semi-auto twelve gauge under a vented shroud."
+category = 4
+fire_mode = 1
+price = 2500
+kill_reward = 700
+damage = 14.0
+headshot_multiplier = 1.7
+armor_penetration = 0.55
+pellets = 8
+range = 26.0
+falloff_start = 7.0
+falloff_end = 22.0
+falloff_min_multiplier = 0.22
+fire_rate = 230.0
+mag_size = 8
+reserve_ammo = 32
+reload_time = 0.5
+reload_per_round = true
+move_speed_multiplier = 0.92
+spread_base = 6.4
+spread_moving = 2.0
+spread_ads = -1.5
+recoil_vertical = 1.9
+recoil_horizontal = 0.7
+recoil_recovery = 8.0
+model_key = &"shotgun_stampede"
+color = Color(0.2901961, 0.3019608, 0.3137255, 1)

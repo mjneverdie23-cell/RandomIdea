@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/weapon_data.gd" id="1_uxof2"]
+
+[resource]
+script = ExtResource("1_uxof2")
+id = &"smg_hornet"
+display_name = "Hornet P50"
+inspired_by = "FN P90"
+description = "Fifty armour-piercing rounds lying along the top."
+category = 1
+price = 2350
+kill_reward = 450
+damage = 22.0
+armor_penetration = 0.78
+range = 64.0
+falloff_start = 18.0
+falloff_end = 50.0
+fire_rate = 900.0
+mag_size = 50
+reserve_ammo = 100
+reload_time = 2.9
+move_speed_multiplier = 1.02
+spread_base = 0.95
+spread_moving = 2.2
+recoil_vertical = 0.3
+recoil_horizontal = 0.26
+recoil_max_vertical = 6.5
+model_key = &"smg_hornet"
+color = Color(0.3019608, 0.32156864, 0.2784314, 1)

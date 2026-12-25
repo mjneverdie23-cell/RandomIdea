@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/weapon_data.gd" id="1_s5wgh"]
+
+[resource]
+script = ExtResource("1_s5wgh")
+id = &"sniper_skimmer"
+display_name = "Skimmer Bolt"
+inspired_by = "Steyr Scout"
+description = "Feather-light bolt gun. Run, jump, headshot."
+category = 3
+fire_mode = 1
+price = 1700
+kill_reward = 350
+damage = 74.0
+headshot_multiplier = 3.0
+armor_penetration = 0.82
+range = 160.0
+falloff_start = 90.0
+falloff_end = 160.0
+falloff_min_multiplier = 0.8
+fire_rate = 52.0
+mag_size = 10
+reserve_ammo = 40
+reload_time = 2.7
+equip_time = 0.7
+spread_base = 2.4
+spread_moving = 4.5
+spread_jumping = 3.0
+spread_ads = -2.35
+recoil_vertical = 1.8
+recoil_horizontal = 0.4
+recoil_recovery = 12.0
+recoil_max_vertical = 5.0
+ads_zoom = 3.0
+ads_time = 0.24
+scoped = true
+model_key = &"sniper_skimmer"
+action_style = 1
+color = Color(0.43529412, 0.29803923, 0.21960784, 1)

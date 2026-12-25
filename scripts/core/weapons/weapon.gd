@@ -36,6 +36,9 @@ func id() -> StringName:
 func display_name() -> String:
 	return data.display_name
 
+func is_melee_weapon() -> bool:
+	return data.is_melee()
+
 func has_infinite_ammo() -> bool:
 	return data.mag_size < 0
 
@@ -48,7 +51,7 @@ func can_reload() -> bool:
 
 ## True when pulling the trigger this tick should produce a shot.
 func can_fire() -> bool:
-	if equip_remaining > 0.0 or reloading:
+	if equip_remaining > 0.0 or (reloading and not can_interrupt_reload()):
 		return false
 	if fire_cooldown > 0.0 or is_empty():
 		return false
@@ -60,6 +63,7 @@ func can_fire() -> bool:
 
 ## Called by CombatSystem straight after a shot is resolved.
 func consume_shot() -> void:
+	cancel_reload()
 	if not has_infinite_ammo():
 		ammo_in_mag -= 1
 	fire_cooldown = data.seconds_per_shot()
@@ -91,13 +95,21 @@ func cancel_reload() -> void:
 	reloading = false
 	reload_remaining = 0.0
 
+## A shell-fed weapon can stop loading and shoot what is already in the tube.
+func can_interrupt_reload() -> bool:
+	return data.reload_per_round and ammo_in_mag > 0
+
 func finish_reload() -> void:
-	var needed := data.mag_size - ammo_in_mag
+	var needed := 1 if data.reload_per_round else data.mag_size - ammo_in_mag
 	var taken := mini(needed, reserve_ammo)
 	ammo_in_mag += taken
 	reserve_ammo -= taken
 	reloading = false
 	reload_remaining = 0.0
+
+## 0..1 through the current reload (or the current shell).
+func reload_fraction() -> float:
+	return 1.0 - reload_remaining / maxf(0.001, data.reload_time) if reloading else 0.0
 
 func equip() -> void:
 	equip_remaining = data.equip_time
@@ -132,6 +144,8 @@ func update(delta: float, trigger_held: bool) -> bool:
 		if reload_remaining <= 0.0:
 			finish_reload()
 			reload_finished = true
+			if data.reload_per_round:
+				start_reload()  # keeps feeding shells until the tube is full
 
 	# Recoil recovers only once the burst is over - otherwise sustained fire
 	# would never climb, because recovery would cancel every shot's kick.

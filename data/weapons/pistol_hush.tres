@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/weapon_data.gd" id="1_gn5t4"]
+
+[resource]
+script = ExtResource("1_gn5t4")
+id = &"pistol_hush"
+display_name = "Hush SD"
+inspired_by = "H&K USP Tactical"
+description = "Suppressed: quiet, precise, and keeps you off their radar."
+category = 0
+slot = 1
+fire_mode = 1
+price = 250
+kill_reward = 400
+damage = 30.0
+armor_penetration = 0.55
+range = 58.0
+falloff_start = 20.0
+falloff_end = 48.0
+fire_rate = 380.0
+mag_size = 12
+reserve_ammo = 48
+reload_time = 2.1
+move_speed_multiplier = 1.05
+spread_base = 0.35
+spread_moving = 3.0
+recoil_vertical = 0.55
+recoil_horizontal = 0.18
+recoil_max_vertical = 4.0
+suppressed = true
+model_key = &"pistol_hush"
+color = Color(0.29803923, 0.3137255, 0.32941177, 1)

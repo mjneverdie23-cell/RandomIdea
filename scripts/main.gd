@@ -15,6 +15,7 @@ extends Node3D
 
 var session: MatchSession
 var player_controller: PlayerController
+var effects: CombatEffects
 
 func _ready() -> void:
 	add_to_group("match_root")
@@ -26,6 +27,11 @@ func _ready() -> void:
 	session.set_meta("options", options)
 	session.configure(options)
 	Game.register_session(session)
+
+	effects = CombatEffects.new()
+	effects.name = "CombatEffects"
+	add_child(effects)
+	Settings.apply_to_scene()
 
 	attach_local_player()
 
@@ -40,6 +46,7 @@ func attach_local_player() -> void:
 	player_controller.name = "PlayerController"
 	player.add_child(player_controller)
 	player_controller.setup(player)
+	effects.player_controller = player_controller
 	ui.bind_player(player_controller)
 
 func _options_from_command_line() -> Dictionary:

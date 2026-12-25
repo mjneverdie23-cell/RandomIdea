@@ -6,6 +6,8 @@
 script = ExtResource("1_vugdf")
 id = &"smg_swarm"
 display_name = "Swarm SMG"
+inspired_by = "H&K MP5"
+description = "Smooth, fast and accurate on the move."
 category = 1
 price = 1250
 kill_reward = 600
@@ -24,5 +26,5 @@ spread_moving = 2.4
 recoil_vertical = 0.34
 recoil_horizontal = 0.28
 recoil_max_vertical = 7.0
-model_key = &"weapon_smg"
+model_key = &"smg_swarm"
 color = Color(0.49019608, 0.5411765, 0.57254905, 1)

@@ -6,6 +6,8 @@
 script = ExtResource("1_xsvm6")
 id = &"melee_claws"
 display_name = "Claws"
+inspired_by = "Your own hands"
+description = "Free, silent and fast on the feet. Pays the most per kill."
 category = 6
 slot = 2
 fire_mode = 3
@@ -22,5 +24,4 @@ reserve_ammo = -1
 reload_time = 0.0
 equip_time = 0.35
 move_speed_multiplier = 1.1
-model_key = &"weapon_claws"
 color = Color(0.8509804, 0.7882353, 0.6392157, 1)

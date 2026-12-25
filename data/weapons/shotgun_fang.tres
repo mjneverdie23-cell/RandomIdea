@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/weapon_data.gd" id="1_p3o8r"]
+
+[resource]
+script = ExtResource("1_p3o8r")
+id = &"shotgun_fang"
+display_name = "Twin Fang"
+inspired_by = "Sawn-off side-by-side"
+description = "Two barrels, two chances. Best kept for a doorway."
+category = 4
+fire_mode = 1
+price = 950
+kill_reward = 900
+damage = 14.0
+headshot_multiplier = 1.6
+armor_penetration = 0.45
+pellets = 12
+range = 18.0
+falloff_start = 5.0
+falloff_end = 15.0
+falloff_min_multiplier = 0.15
+fire_rate = 260.0
+mag_size = 2
+reserve_ammo = 24
+reload_time = 2.0
+move_speed_multiplier = 1.04
+spread_base = 8.0
+spread_moving = 1.5
+spread_ads = -1.0
+recoil_vertical = 4.0
+recoil_horizontal = 1.0
+recoil_recovery = 12.0
+recoil_max_vertical = 8.0
+model_key = &"shotgun_fang"
+action_style = 1
+color = Color(0.4392157, 0.27058825, 0.18431373, 1)

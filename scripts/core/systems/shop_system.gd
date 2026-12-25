@@ -62,6 +62,10 @@ func can_buy(character, item_id: StringName) -> GameEnums.PurchaseResult:
 		return GameEnums.PurchaseResult.CLASS_RESTRICTED
 	if item is EquipmentData and not item.can_buy(character):
 		return GameEnums.PurchaseResult.ALREADY_OWNED
+	if item is WeaponData:
+		var carried: Weapon = character.inventory.weapon_in(item.slot)
+		if carried != null and carried.data.id == item.id:
+			return GameEnums.PurchaseResult.ALREADY_OWNED
 	if character.money < item.price:
 		return GameEnums.PurchaseResult.NOT_ENOUGH_MONEY
 	return GameEnums.PurchaseResult.OK
@@ -98,6 +102,7 @@ func list_for(character) -> Array[Dictionary]:
 			"available": result == GameEnums.PurchaseResult.OK,
 			"reason": result,
 			"stats": "",
+			"owned": result == GameEnums.PurchaseResult.ALREADY_OWNED,
 		}
 		if item is WeaponData:
 			entry["stats"] = "dmg %d - %d rpm - mag %s - %dm" % [
@@ -122,9 +127,11 @@ func list_for(character) -> Array[Dictionary]:
 		})
 	return out
 
-## Used by bots: buy the first affordable item from a wish list.
-func buy_from_priority(character, priority: Array) -> bool:
-	for item_id in priority:
-		if can_buy(character, item_id) == GameEnums.PurchaseResult.OK:
-			return buy(character, item_id) == GameEnums.PurchaseResult.OK
-	return false
+## Used by bots: buy one of the `choices` best affordable items from a wish list, so
+## two bots of the same class do not always turn up with the same gun.
+func buy_from_priority(character, priority: Array, rng: RandomNumberGenerator = null, choices: int = 1) -> bool:
+	var affordable := priority.filter(func(id): return can_buy(character, id) == GameEnums.PurchaseResult.OK)
+	if affordable.is_empty():
+		return false
+	var pick := 0 if rng == null else rng.randi_range(0, mini(choices, affordable.size()) - 1)
+	return buy(character, affordable[pick]) == GameEnums.PurchaseResult.OK

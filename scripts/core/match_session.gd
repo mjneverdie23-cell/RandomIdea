@@ -213,17 +213,23 @@ func _apply_intent(character) -> void:
 func _create_bomb_marker() -> Node3D:
 	var marker := Node3D.new()
 	marker.name = "BombMarker"
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.5, 0.3, 0.35)
-	mesh.mesh = box
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("ff3b30")
-	material.emission_enabled = true
-	material.emission = Color("ff3b30")
-	material.emission_energy_multiplier = 1.5
-	mesh.material_override = material
-	marker.add_child(mesh)
+	var path := "%s/amber_charge.glb" % WeaponModel.MODEL_DIR
+	if CharacterModels.use_art and ResourceLoader.exists(path):
+		var charge: Node3D = MaterialLibrary.apply((load(path) as PackedScene).instantiate())
+		charge.scale = Vector3.ONE * 1.35
+		marker.add_child(charge)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color(1.0, 0.5, 0.12)
+		lamp.light_energy = 1.4
+		lamp.omni_range = 4.0
+		lamp.position = Vector3(0, 0.6, 0)
+		marker.add_child(lamp)
+	else:
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.5, 0.3, 0.35)
+		mesh.mesh = box
+		marker.add_child(mesh)
 	marker.visible = false
 	add_child(marker)
 	return marker

@@ -25,12 +25,18 @@ const DEFINITIONS := {
 	&"grass_card": {"shader": "foliage", "card": "grass_card", "sway": 0.16, "tint": Color(0.92, 0.88, 0.80)},
 	&"leaves_card": {"shader": "foliage", "card": "leaves_card", "sway": 0.03, "tint": Color(0.95, 0.90, 0.80)},
 	&"needles_card": {"shader": "foliage", "card": "needles_card", "sway": 0.02, "tint": Color(1.05, 0.98, 0.86)},
+	# --- dinosaurs: hide, membrane and team_cloth come from DinosaurModel.dress() ---
+	&"claw": {"surface": "bone", "tint": Color(0.17, 0.14, 0.12), "roughness": 0.5},
+	&"beak": {"surface": "bone", "tint": Color(0.72, 0.55, 0.34), "roughness": 0.6},
+	&"plate": {"shader": "surface", "surface": "rock", "tint": Color(0.92, 0.82, 0.66), "uv": Vector2(1.6, 1.6)},
+	&"mouth": {"surface": "scales", "tint": Color(0.55, 0.20, 0.20), "roughness": 0.5},
+	&"webbing": {"surface": "polymer", "tint": Color(0.30, 0.24, 0.17), "roughness": 1.3},
 	# --- weapons: `metal` and `polymer` are greyscale maps, tinted per finish ---
-	&"metal": {"surface": "metal", "tint": Color(0.17, 0.175, 0.19)},
-	&"steel": {"surface": "metal", "tint": Color(0.74, 0.75, 0.78), "roughness": 0.75},
-	&"parkerized": {"surface": "metal", "tint": Color(0.28, 0.29, 0.27), "roughness": 1.25},
-	&"brass": {"surface": "metal", "tint": Color(0.98, 0.72, 0.32), "roughness": 0.7},
-	&"polymer": {"surface": "polymer", "tint": Color(0.11, 0.11, 0.12)},
+	&"metal": {"surface": "metal", "tint": Color(0.36, 0.37, 0.40), "metallic": 0.55},
+	&"steel": {"surface": "metal", "tint": Color(0.86, 0.87, 0.90), "roughness": 0.75, "metallic": 0.7},
+	&"parkerized": {"surface": "metal", "tint": Color(0.46, 0.47, 0.43), "roughness": 1.15, "metallic": 0.45},
+	&"brass": {"surface": "metal", "tint": Color(1.0, 0.76, 0.36), "roughness": 0.7, "metallic": 0.7},
+	&"polymer": {"surface": "polymer", "tint": Color(0.23, 0.235, 0.25)},
 	&"tan": {"surface": "polymer", "tint": Color(0.86, 0.70, 0.48)},
 	&"olive": {"surface": "polymer", "tint": Color(0.40, 0.44, 0.27)},
 	&"walnut": {"surface": "wood", "tint": Color(0.82, 0.47, 0.28), "roughness": 0.62},
@@ -82,7 +88,7 @@ static func mesh(path: String) -> Mesh:
 	return _meshes[path]
 
 static func has_material(material_name: StringName) -> bool:
-	return DEFINITIONS.has(material_name) or material_name in [&"amber", &"glass", &"far_rock", &"lens", &"ptero_wing"]
+	return DEFINITIONS.has(material_name) or material_name in [&"amber", &"glass", &"far_rock", &"lens", &"ptero_wing", &"eye", &"pupil"]
 
 static func texture(file: String) -> Texture2D:
 	return load("%s/%s.webp" % [TEXTURE_DIR, file])
@@ -101,6 +107,8 @@ static func _build(material_name: StringName) -> Material:
 		&"amber": return _amber()
 		&"glass": return _glass()
 		&"lens": return _lens()
+		&"eye": return _flat(Color(0.95, 0.62, 0.12), 0.12, 0.35)
+		&"pupil": return _flat(Color(0.015, 0.012, 0.01), 0.2)
 		&"far_rock": return _far_rock()
 		&"ptero_wing": return shader_material("pterosaur", {})
 	var data: Dictionary = DEFINITIONS.get(material_name, {})
@@ -138,7 +146,7 @@ static func _standard(data: Dictionary, tint: Color) -> StandardMaterial3D:
 	material.roughness = data.get("roughness", 1.0)
 	material.metallic_texture = orm
 	material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
-	material.metallic = 1.0
+	material.metallic = data.get("metallic", 1.0)
 	var uv: Vector2 = data.get("uv", Vector2.ONE)
 	material.uv1_scale = Vector3(uv.x, uv.y, 1)
 	return material
@@ -170,6 +178,15 @@ static func _lens() -> StandardMaterial3D:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.roughness = 0.05
 	material.metallic_specular = 0.9
+	return material
+
+static func _flat(color: Color, roughness: float, glow: float = 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.emission_enabled = glow > 0.0
+	material.emission = color
+	material.emission_energy_multiplier = glow
 	return material
 
 static func _far_rock() -> StandardMaterial3D:

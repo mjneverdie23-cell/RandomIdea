@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/weapon_data.gd" id="1_3535q"]
+
+[resource]
+script = ExtResource("1_3535q")
+id = &"rifle_aviary"
+display_name = "Aviary Scout-AR"
+inspired_by = "Steyr AUG"
+description = "Bullpup with a built-in optic for long lanes."
+price = 3050
+damage = 31.0
+armor_penetration = 0.82
+range = 120.0
+falloff_start = 55.0
+falloff_end = 105.0
+fire_rate = 680.0
+reload_time = 2.7
+move_speed_multiplier = 0.94
+spread_base = 0.7
+spread_moving = 3.8
+spread_ads = -0.6
+recoil_vertical = 0.46
+recoil_horizontal = 0.24
+recoil_max_vertical = 8.5
+ads_zoom = 1.9
+ads_time = 0.26
+scoped = true
+model_key = &"rifle_aviary"
+color = Color(0.4, 0.4392157, 0.24705882, 1)

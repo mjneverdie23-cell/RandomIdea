@@ -48,6 +48,11 @@ extends Resource
 ## Key into CharacterModels - the single swap point for real dinosaur models.
 @export var model_key: StringName = &"capsule"
 @export var color: Color = Color(0.6, 0.6, 0.6)
+@export var hide_color: Color = Color(0.35, 0.32, 0.24)
+@export var belly_color: Color = Color(0.8, 0.7, 0.52)
+## Crest, feathers and frills.
+@export var accent_color: Color = Color(0.75, 0.35, 0.15)
+@export_range(0.0, 1.0) var stripes: float = 0.5
 @export var model_scale: float = 1.0
 
 func allows_category(cat: GameEnums.WeaponCategory) -> bool:

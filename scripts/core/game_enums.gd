@@ -61,7 +61,7 @@ enum PropKind { WALL, COVER, PLATFORM, RAMP, PILLAR, DECOR }
 const PURCHASE_RESULT_TEXT := {
 	PurchaseResult.OK: "ok",
 	PurchaseResult.WRONG_PHASE: "not during this phase",
-	PurchaseResult.NOT_IN_BUY_ZONE: "leave the map and you cannot buy",
+	PurchaseResult.NOT_IN_BUY_ZONE: "return to your spawn to buy",
 	PurchaseResult.NOT_ENOUGH_MONEY: "not enough money",
 	PurchaseResult.CLASS_RESTRICTED: "your class cannot carry that",
 	PurchaseResult.SIDE_RESTRICTED: "wrong side",

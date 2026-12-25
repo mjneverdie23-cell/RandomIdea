@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/weapon_data.gd" id="1_f4oj7"]
+
+[resource]
+script = ExtResource("1_f4oj7")
+id = &"lmg_brachio"
+display_name = "Brachio GPMG"
+inspired_by = "M60"
+description = "Slower, heavier belt. Plant your feet and own the lane."
+category = 5
+price = 4700
+damage = 39.0
+armor_penetration = 0.85
+range = 125.0
+falloff_start = 60.0
+falloff_end = 110.0
+fire_rate = 550.0
+mag_size = 75
+reserve_ammo = 150
+reload_time = 5.8
+equip_time = 1.3
+move_speed_multiplier = 0.76
+spread_base = 1.5
+spread_moving = 6.0
+spread_crouching = -1.0
+recoil_vertical = 0.62
+recoil_horizontal = 0.45
+recoil_recovery = 5.0
+recoil_max_vertical = 11.0
+model_key = &"lmg_brachio"
+color = Color(0.34117648, 0.36078432, 0.27058825, 1)

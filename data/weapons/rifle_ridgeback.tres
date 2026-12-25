@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/weapon_data.gd" id="1_fvdj8"]
+
+[resource]
+script = ExtResource("1_fvdj8")
+id = &"rifle_ridgeback"
+display_name = "Ridgeback 47"
+inspired_by = "AKM"
+description = "Hits harder than anything else at the price, if you can hold it down."
+price = 2600
+damage = 37.0
+armor_penetration = 0.8
+range = 95.0
+falloff_start = 38.0
+falloff_end = 85.0
+reload_time = 2.5
+move_speed_multiplier = 0.95
+spread_base = 0.7
+spread_moving = 4.2
+recoil_vertical = 0.7
+recoil_horizontal = 0.38
+recoil_max_vertical = 11.0
+model_key = &"rifle_ridgeback"
+color = Color(0.5411765, 0.36078432, 0.20392157, 1)

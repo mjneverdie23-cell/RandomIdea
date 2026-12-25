@@ -30,15 +30,20 @@ func setup(p_data: EquipmentData, p_owner, p_combat) -> void:
 	material.friction = 0.6
 	physics_material_override = material
 
-	var mesh := MeshInstance3D.new()
+	add_child(_create_visual())
+
+func _create_visual() -> Node3D:
+	var path := "%s/frag_egg.glb" % WeaponModel.MODEL_DIR
+	if CharacterModels.use_art and ResourceLoader.exists(path):
+		var egg: Node3D = MaterialLibrary.apply((load(path) as PackedScene).instantiate())
+		egg.scale = Vector3.ONE * 2.2
+		return egg
+	var ball := MeshInstance3D.new()
 	var sphere_mesh := SphereMesh.new()
 	sphere_mesh.radius = 0.18
 	sphere_mesh.height = 0.36
-	mesh.mesh = sphere_mesh
-	var visual_material := StandardMaterial3D.new()
-	visual_material.albedo_color = Color("4a6b3a")
-	mesh.material_override = visual_material
-	add_child(mesh)
+	ball.mesh = sphere_mesh
+	return ball
 
 func _physics_process(delta: float) -> void:
 	fuse_remaining -= delta

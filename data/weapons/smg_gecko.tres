@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/weapon_data.gd" id="1_3bqgg"]
+
+[resource]
+script = ExtResource("1_3bqgg")
+id = &"smg_gecko"
+display_name = "Gecko MP"
+inspired_by = "MAC-10"
+description = "Empties itself in under two seconds. Suppressed and wild."
+category = 1
+price = 1050
+kill_reward = 650
+damage = 20.0
+armor_penetration = 0.52
+range = 42.0
+falloff_start = 12.0
+falloff_end = 34.0
+falloff_min_multiplier = 0.4
+fire_rate = 1100.0
+mag_size = 32
+reserve_ammo = 128
+reload_time = 1.9
+move_speed_multiplier = 1.08
+spread_base = 1.6
+spread_moving = 1.9
+recoil_vertical = 0.4
+recoil_horizontal = 0.42
+recoil_max_vertical = 8.0
+suppressed = true
+model_key = &"smg_gecko"
+color = Color(0.33333334, 0.34117648, 0.30980393, 1)

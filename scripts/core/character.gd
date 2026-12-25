@@ -12,6 +12,7 @@ extends CharacterBody3D
 
 const LAYER_WORLD := 1
 const LAYER_CHARACTERS := 2
+const STRIDE_LENGTH := 2.1
 
 @onready var collision: CollisionShape3D = $Collision
 @onready var visual: CharacterVisual = $Visual
@@ -50,6 +51,7 @@ var respawn_timer: float = 0.0
 
 var _fall_speed: float = 0.0
 var _was_on_floor: bool = true
+var _stride: float = 0.0
 ## Set by MatchSession so fall damage flows through the normal damage pipeline.
 var damage_sink: Callable = Callable()
 
@@ -90,7 +92,7 @@ func apply_class(p_class_id: StringName) -> void:
 	_refresh_name_tag()
 
 func team_color() -> Color:
-	return Color("d8763a") if team_id == GameEnums.Team.TEAM_ONE else Color("3a86d8")
+	return Settings.team_color(team_id)
 
 # ------------------------------------------------------------------ geometry --
 func eye_position() -> Vector3:
@@ -146,7 +148,10 @@ func target_speed() -> float:
 func tick_movement(delta: float) -> void:
 	var config := Config.game
 	if not health.alive:
-		velocity = Vector3.ZERO
+		# A body drops to the ground but never blocks bullets or teammates.
+		collision_layer = 0
+		collision_mask = LAYER_WORLD
+		velocity = Vector3(0.0, 0.0 if is_on_floor() else velocity.y - config.gravity * delta, 0.0)
 		move_and_slide()
 		return
 
@@ -184,6 +189,7 @@ func tick_movement(delta: float) -> void:
 		_fall_speed = maxf(_fall_speed, -velocity.y)
 
 	move_and_slide()
+	_update_footsteps(on_floor, delta)
 
 	# --- landing / fall damage -------------------------------------------------
 	if is_on_floor():
@@ -192,6 +198,15 @@ func tick_movement(delta: float) -> void:
 			if damage_sink.is_valid():
 				damage_sink.call(self, damage)
 		_fall_speed = 0.0
+
+func _update_footsteps(on_floor: bool, delta: float) -> void:
+	var speed := horizontal_speed()
+	if not on_floor or is_crouching or speed < 1.5:
+		return
+	_stride += speed * delta
+	if _stride >= STRIDE_LENGTH:
+		_stride = 0.0
+		Events.footstep.emit(self)
 
 func _update_crouch(config: GameConfig) -> void:
 	var wants_crouch := intent.crouch and not frozen
@@ -237,6 +252,8 @@ func reset_for_round(keep_weapons: bool) -> void:
 	frozen = false
 	respawn_timer = 0.0
 	current_height = class_data.hitbox_height
+	collision_layer = LAYER_CHARACTERS
+	collision_mask = LAYER_WORLD | LAYER_CHARACTERS
 	visual.visible = true
 	_refresh_name_tag()
 

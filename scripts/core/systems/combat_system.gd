@@ -186,7 +186,7 @@ func throw_grenade(character) -> bool:
 		return false
 
 	var look: Vector3 = character.look_direction()
-	var direction := look.rotated(look.cross(Vector3.UP).normalized(), -0.12).normalized()
+	var direction := look.rotated(look.cross(Vector3.UP).normalized(), 0.12).normalized()
 	var grenade := Grenade.new()
 	grenade.setup(data, character, self)
 	session.add_child(grenade)

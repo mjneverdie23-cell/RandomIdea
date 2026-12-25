@@ -21,6 +21,8 @@ signal score_changed(scores: Dictionary)
 signal character_spawned(character: Node)
 signal character_damaged(target: Node, attacker: Node, amount: float, zone: GameEnums.HitZone, source: StringName)
 signal character_died(victim: Node, attacker: Node, source: StringName, headshot: bool)
+## One footfall. Crouch-walking is silent.
+signal footstep(character: Node)
 signal character_class_changed(character: Node, class_id: StringName)
 
 # --- weapons / combat ---------------------------------------------------------

@@ -29,8 +29,8 @@ func restart(options: Dictionary = {}) -> void:
 		return
 	var parent := session.get_parent()
 	var previous_options: Dictionary = session.get_meta("options", {})
+	# Each system disconnects itself in _exit_tree; the UI and audio stay connected.
 	session.queue_free()
-	Events.reset()
 	await get_tree().process_frame
 
 	var fresh := MatchSession.new()

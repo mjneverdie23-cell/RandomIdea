@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/weapon_data.gd" id="1_1rdvr"]
+
+[resource]
+script = ExtResource("1_1rdvr")
+id = &"pistol_warden"
+display_name = "Warden .45"
+inspired_by = "M1911A1"
+description = "Eight heavy rounds in an old steel frame."
+category = 0
+slot = 1
+fire_mode = 1
+price = 350
+kill_reward = 400
+damage = 39.0
+headshot_multiplier = 3.6
+armor_penetration = 0.62
+range = 58.0
+falloff_start = 18.0
+falloff_end = 48.0
+fire_rate = 320.0
+mag_size = 8
+reserve_ammo = 40
+reload_time = 2.0
+move_speed_multiplier = 1.03
+spread_base = 0.7
+spread_moving = 3.6
+recoil_vertical = 0.95
+recoil_horizontal = 0.3
+recoil_max_vertical = 5.5
+model_key = &"pistol_warden"
+color = Color(0.35686275, 0.34509805, 0.30980393, 1)
