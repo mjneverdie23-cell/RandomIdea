@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { FLAG, type Edge, type RoadGraph } from '../core/roads.ts';
 import { HALF, pointInRing, type Area, type World } from '../core/world.ts';
+import { isFlat } from './build.ts';
 import { urbanAt, type Maps } from './textures.ts';
 
 const C = 64, GN = (2 * HALF) / C, cl = (v: number) => Math.max(0, Math.min(GN - 1, Math.floor((v + HALF) / C)));
@@ -23,6 +24,7 @@ function areaType(a: Area) {
   const s = a.s; if (a.k === 'pitch') return /asphalt|tartan|basket|skate|concrete|athletics|running|cycl|tennis/.test(s) ? 10 : /gravel|sand|volley|ground/.test(s) ? 5 : /^grass$/.test(s) ? 8 : 9;
   if (a.k === 'playground') return /grass/.test(s) ? 8 : /sand/.test(s) ? 13 : 17;
   if (/sett|cobble/.test(s)) return 3; if (/gravel|compacted|unpaved/.test(s)) return 5; if (/asphalt/.test(s)) return 1; if (/^concrete$/.test(s)) return 16; if (/paving_stones|concrete:plates/.test(s)) return 4; if (/wood/.test(s)) return 15;
+  if (a.k === 'plaza' && a.r[0][1] < -60 && a.r[0][1] > -900 && Math.abs(a.r[0][0]) < 320) return 3;
   if (a.k === 'pier') { let A = 0; const r = a.r[0]; for (let i = 0, n = r.length, j = n - 2; i < n; j = i, i += 2) A += r[j] * r[i + 1] - r[i] * r[j + 1]; return Math.abs(A) > 1600 ? 16 : 15; }
   return AREA_TYPE[a.k] ?? 0;
 }
@@ -36,7 +38,7 @@ export class Streets {
   private w: World; private r: RoadGraph; private maps: Maps;
   constructor(w: World, r: RoadGraph, maps: Maps) {
     this.w = w; this.r = r; this.maps = maps;
-    for (const [g, es] of [[this.eg, r.edges], [this.rg, r.rail.edges]] as const) for (const e of es) { if (e.flags & 3) continue; const p = e.pts, m = e.width / 2 + 4; for (let i = 0; i + 5 < p.length; i += 3) g.add(Math.min(p[i], p[i + 3]) - m, Math.min(p[i + 2], p[i + 5]) - m, Math.max(p[i], p[i + 3]) + m, Math.max(p[i + 2], p[i + 5]) + m, e.id * 4096 + i / 3); }
+    for (const [g, es] of [[this.eg, r.edges], [this.rg, r.rail.edges]] as const) for (const e of es) { if (e.flags & 3 && !isFlat(w, e)) continue; const p = e.pts, m = e.width / 2 + 4; for (let i = 0; i + 5 < p.length; i += 3) g.add(Math.min(p[i], p[i + 3]) - m, Math.min(p[i + 2], p[i + 5]) - m, Math.max(p[i], p[i + 3]) + m, Math.max(p[i + 2], p[i + 5]) + m, e.id * 4096 + i / 3); }
     for (const a of w.areas) { const type = areaType(a); if (!type || !ORDER.includes(a.k)) continue; const q = { a, type, x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }; for (let i = 0; i < a.r[0].length; i += 2) { q.x0 = Math.min(q.x0, a.r[0][i]); q.x1 = Math.max(q.x1, a.r[0][i]); q.z0 = Math.min(q.z0, a.r[0][i + 1]); q.z1 = Math.max(q.z1, a.r[0][i + 1]); } this.areas.push(q); }
     this.areas.sort((a, b) => ORDER.indexOf(a.a.k) - ORDER.indexOf(b.a.k));
     this.junctions(); this.markings(); this.makeLamps();

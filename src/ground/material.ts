@@ -51,7 +51,7 @@ const FRAG_COLOR = `
     #endif
   }
   // bare rock where it is too steep for soil
-  float rk=smoothstep(.2,.34,slope+(big-.5)*.14+(mid-.5)*.05)*max(nat,smoothstep(.3,.45,slope));
+  float rk=smoothstep(.27,.4,slope+(big-.5)*.14+(mid-.5)*.05)*max(nat,smoothstep(.36,.5,slope));
   if(rk>.01){ vec3 bl=pow(abs(N),vec3(3.)); bl/=bl.x+bl.y+bl.z; float r=uRep[7]; vec3 rc=vec3(0.); vec3 Pr=vW*r,Dx=dFdx(Pr),Dy=dFdy(Pr); vec2 rn=vec2(0.);
     if(bl.y>.1){ rc+=bl.y*textureGrad(uAlb,vec3(Pr.xz,7.),Dx.xz,Dy.xz).rgb; } if(bl.x>.05){ rc+=bl.x*textureGrad(uAlb,vec3(Pr.zy,7.),Dx.zy,Dy.zy).rgb; } if(bl.z>.05){ rc+=bl.z*textureGrad(uAlb,vec3(Pr.xy,7.),Dx.xy,Dy.xy).rgb; }
     rn=textureGrad(uRel,vec3(Pr.zx*.9,7.),Dx.zx*.9,Dy.zx*.9).rg*2.-1.; rc/=max(bl.x*step(.05,bl.x)+bl.y*step(.1,bl.y)+bl.z*step(.05,bl.z),.1); rc*=.7+.5*noise(P*.09+vW.y*.2); rc=mix(rc,vec3(.05,.075,.02),smoothstep(.55,.8,noise(P*.6+vW.y)*.6+N.y*.35)*.8);

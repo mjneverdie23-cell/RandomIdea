@@ -10,8 +10,8 @@ export const REPEAT = [2.6, 1.7, 2.6, 1.5, 2.2, 1.9, 3.2, 5.5, 2, 1.7, 2.1, 3.2,
 /** Ground types = layer + tint. Index is what the baker writes. */
 export const TYPES: { layer: number; tint: [number, number, number] }[] = [
   { layer: 0, tint: [1, 1, 1] },                     // 0 unused
-  { layer: 0, tint: [1, 1, 1.02] },                  // 1 asphalt street
-  { layer: 15, tint: [1.05, 1.05, 1.05] },           // 2 old asphalt, yards
+  { layer: 0, tint: [1.55, 1.53, 1.5] },                 // 1 asphalt street
+  { layer: 15, tint: [1.6, 1.58, 1.52] },           // 2 old asphalt, yards
   { layer: 1, tint: [.86, .86, .88] },               // 3 cobble
   { layer: 2, tint: [.74, .74, .73] },               // 4 slabs
   { layer: 3, tint: [.8, .78, .74] },                // 5 gravel
