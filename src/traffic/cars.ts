@@ -31,7 +31,7 @@ export class RoadSim {
   agents: Agent[] = []; /** filled by the owner before every think: trams, parked cars, people, the player */
   others: Obstacle[] = []; crossings = new Map<number, RoadCrossing[]>(); busStops = new Map<number, number[]>();
   /** wanted number of moving vehicles, and how many of them are buses */
-  target = 45; buses = 5; rand: () => number; near = 100; far = 350; stats = { stuck: 0, spawned: 0, removed: 0, released: 0 };
+  target = 45; buses = 5; rand: () => number; near = 95; far = 310; stats = { stuck: 0, spawned: 0, removed: 0, released: 0 };
   onTaken: (a: Agent) => void = () => {}; onHorn: (a: Agent) => void = () => {};
   private grid: Obstacle[][] = Array.from({ length: BUCKETS }, () => []); private used: number[] = []; private pool: Obstacle[] = []; private at: Map<number, Gate[]> = new Map(); private tick = 0; private seq = 1; private spawnT = 0; private cells = new Map<number, number[]>(); private buf: number[] = []; private lastX = 1e9; private lastZ = 1e9; private P = { x: 0, y: 0, z: 0 }; private Q = { x: 0, y: 0, z: 0 };
   constructor(net: LaneNet, host: Host, world: World | null, rand: () => number = Math.random) {
@@ -114,8 +114,10 @@ export class RoadSim {
     const L = this.at.get(g.node); if (!L || L.length < 2) return false; const clear = (D + g.e - g.s + a.kind.l) / Math.max(4.2, a.v) + .7;
     for (const q of L) {
       const o = q.a; if (o === a || !q.move || !g.move || !this.net.conflict(q.move, g.move)) continue; const of = o.s + o.kind.l / 2;
+      if (!q.go && o.wait > 18 && a.wait < o.wait - 8 && q.s - of < 3 && D > a.v * a.v / 5 + 1 && (q.way < 0 || this.lights.light(q.way) === 'green')) return true;   // let in someone who has waited long
       if (q.go || of > q.s + .3) { if (o.s - o.kind.l / 2 > q.e) continue; if (o.v < .2 && o.wait > 6 && a.wait > 8 && o.block?.agent === a) continue; return true; }
       if (q.way >= 0 && this.lights.light(q.way) !== 'green') continue; if (!this.prior(q.move, g.move)) continue;
+      if (a.wait > 18 && q.s - of > o.v * o.v / 5 + 1.5) continue;   // after a long wait somebody lets them in
       const d = q.s - of, t = o.v < .6 ? (d < 4 ? 1.2 : 99) : d / o.v; if (t > (a.wait > 15 ? Math.min(clear, 2) : clear)) continue; if (o.v < .3 && a.wait > 2 + (a.id % 5) * .5 && (a.wait > o.wait || a.wait > 9)) continue; return true;
     }
     return false;
