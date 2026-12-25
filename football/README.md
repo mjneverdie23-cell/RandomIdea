@@ -1,0 +1,40 @@
+# Football assets
+
+Anime-style football characters, goal celebrations and 12 ways to score.
+
+| Folder | What is inside |
+|---|---|
+| `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture |
+| `celebrations/` | Haaland's meditation, Mbappé's folded arms and Messi's point to the sky as GIF and HD video; Ronaldo's Siuuu as GIF |
+| `scoring_moves/clips/` | 12 HD clips, one for each way to score (no sound) |
+| `scoring_moves/sprites/` | 12 sprite sheets with transparent backgrounds; `moves.json` gives picture size, speed and the picture where the ball is hit |
+| `scoring_moves/` | A poster and one video with all 12 moves |
+| `goal_scene/` | An 11.5-second scene with sound: Ronaldo beats a defender, scores and celebrates |
+| `sounds/` | Crowd, kick, net, running and other sounds, plus the full sound of the goal scene |
+| `code/` | The code that draws the characters and movement |
+
+**The 12 moves:** long shot, ground shot, air shot (volley), header, diving header, bicycle kick, tap-in, narrow angle, corner kick, chip, free kick, backheel.
+
+**Sprite sheets:** 8 columns × 2 rows, 480 × 480 px each, 12 pictures a second. The ball is hit in picture 8, counting from 0.
+
+## Drawing new pictures
+
+The code needs the drawing engine from [ChetasLua/noroi-iwai](https://github.com/ChetasLua/noroi-iwai), which gives the art style. It is not included here, because that project has no licence that allows copying. The setup script downloads it from the original:
+
+```bash
+bash football/code/setup.sh
+```
+
+```bash
+cd football/code/engine
+```
+
+```bash
+.mm/env/bin/python -m duel.moves sprites header
+```
+
+Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
+
+## Credits
+
+The pictures, clips and sounds here were made with ChetasLua's engine. This is unofficial fan art: it is not made or endorsed by the players, their clubs or their national teams.

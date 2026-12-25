@@ -1,0 +1,182 @@
+{
+ "long_shot": {
+  "title": "LONG SHOT",
+  "player": "ronaldo",
+  "sheet": "long_shot_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "right"
+ },
+ "ground_shot": {
+  "title": "GROUND SHOT",
+  "player": "mbappe",
+  "sheet": "ground_shot_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "right"
+ },
+ "air_shot": {
+  "title": "AIR SHOT",
+  "player": "haaland",
+  "sheet": "air_shot_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "left"
+ },
+ "header": {
+  "title": "HEADER",
+  "player": "ronaldo",
+  "sheet": "header_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "head"
+ },
+ "diving_header": {
+  "title": "DIVING HEADER",
+  "player": "haaland",
+  "sheet": "diving_header_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "head"
+ },
+ "bicycle_kick": {
+  "title": "BICYCLE KICK",
+  "player": "ronaldo",
+  "sheet": "bicycle_kick_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "right"
+ },
+ "tap_in": {
+  "title": "TAP-IN",
+  "player": "haaland",
+  "sheet": "tap_in_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "left"
+ },
+ "narrow_angle": {
+  "title": "NARROW ANGLE",
+  "player": "mbappe",
+  "sheet": "narrow_angle_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "right"
+ },
+ "corner_kick": {
+  "title": "CORNER KICK",
+  "player": "messi",
+  "sheet": "corner_kick_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "left"
+ },
+ "chip": {
+  "title": "CHIP SHOT",
+  "player": "messi",
+  "sheet": "chip_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "left"
+ },
+ "free_kick": {
+  "title": "FREE KICK",
+  "player": "messi",
+  "sheet": "free_kick_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "left"
+ },
+ "backheel": {
+  "title": "BACKHEEL",
+  "player": "mbappe",
+  "sheet": "backheel_sprites.png",
+  "cell": [
+   480,
+   480
+  ],
+  "columns": 8,
+  "rows": 2,
+  "pictures": 16,
+  "fps": 12,
+  "touch_picture": 8,
+  "foot": "right"
+ }
+}
