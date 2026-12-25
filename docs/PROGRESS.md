@@ -22,6 +22,7 @@ User asked to choose between browser and Unreal/Godot. Chosen: browser (three.js
 - If Unreal is wanted later: `tools/pipeline` output (terrain, footprints, road and rail graph, trees) and the GLB models carry over; game code does not. Needs the user's own gaming PC.
 
 ## How to resume after a limit reset
+The user asked for automatic continuation (2026-12-25): a scheduled task named "Fortsett Bergen-spillet" wakes the lead session at 01:10, 06:10, 15:10 and 20:10 UTC. Delete it when the game is published.
 1. `git pull`, `npm install`, `npm test`, then `node tools/shot.mjs .shots/now.png "nomenu=1"`.
 2. Read `docs/progress/*.md`; continue the first unfinished item of each.
 3. Source assets are not in git. Rocketbox avatars: `git clone --depth 1 https://github.com/microsoft/microsoft-rocketbox`. Openly licensed models: Objaverse on Hugging Face. Blender: `apt-get install blender python3-numpy`.
