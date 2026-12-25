@@ -109,11 +109,12 @@ export class World {
    */
   groundAt(x: number, z: number, yHint = Infinity, out: Ground = { y: 0, nx: 0, ny: 1, nz: 0, surface: 1, water: false, deck: null }): Ground {
     const reach = yHint + 1.2, water = this.isWater(x, z), ty = water ? this.waterLevel(x, z) : this.heightAt(x, z);
-    let best = ty, kind = 0, slope = 0, dx = 0, dz = 0; if (ty > reach) best = -Infinity; const D = this.decks[cellOf(z) * GN + cellOf(x)];
+    let best = ty, kind = 0, slope = 0, dx = 0, dz = 0, tube = Infinity; if (ty > reach) best = -Infinity; const D = this.decks[cellOf(z) * GN + cellOf(x)];
     if (D) for (let i = 0; i < D.length; i += 9) {
       const x0 = D[i], z0 = D[i + 2], ex = D[i + 3] - x0, ez = D[i + 5] - z0, L2 = ex * ex + ez * ez || 1e-6, t = ((x - x0) * ex + (z - z0) * ez) / L2; if (t < -.02 || t > 1.02) continue;
       const d = Math.abs((x - x0) * ez - (z - z0) * ex) / Math.sqrt(L2); if (d > D[i + 6]) continue; const y = D[i + 1] + (D[i + 4] - D[i + 1]) * Math.max(0, Math.min(1, t)); if (y > reach) continue;
-      if (D[i + 7] === 2 ? yHint < Infinity && Math.abs(y - yHint) <= Math.abs(ty - yHint) + .02 && ty > y - .3 : y > best) { best = y; kind = D[i + 7]; const L = Math.sqrt(L2); slope = (D[i + 4] - D[i + 1]) / L; dx = ex / L; dz = ez / L; if (kind === 2) break; }
+      const off = Math.abs(y - yHint);
+      if (D[i + 7] === 2 ? off < tube && off <= Math.abs(ty - yHint) + .02 && ty > y - .3 : y > best && tube === Infinity) { best = y; kind = D[i + 7]; const L = Math.sqrt(L2); slope = (D[i + 4] - D[i + 1]) / L; dx = ex / L; dz = ez / L; if (kind === 2) tube = off; }
     }
     if (best === -Infinity) best = ty;
     out.y = best; out.water = water && !kind; out.deck = kind === 1 ? 'bridge' : kind === 2 ? 'tunnel' : null;
@@ -122,11 +123,18 @@ export class World {
     else { const n = this.normalAt(x, z); out.nx = n.x; out.ny = n.y; out.nz = n.z; out.surface = this.surfaceAt(x, z) || SURF.paved; }
     return out;
   }
+  /** True when the point is on a bridge or tunnel deck at about height y. */
+  onDeck(x: number, z: number, y: number): boolean {
+    const D = this.decks[cellOf(z) * GN + cellOf(x)]; if (!D) return false;
+    for (let i = 0; i < D.length; i += 9) { const ex = D[i + 3] - D[i], ez = D[i + 5] - D[i + 2], L2 = ex * ex + ez * ez || 1e-6, t = ((x - D[i]) * ex + (z - D[i + 2]) * ez) / L2; if (t < -.02 || t > 1.02 || Math.abs((x - D[i]) * ez - (z - D[i + 2]) * ex) / Math.sqrt(L2) > D[i + 6]) continue; if (Math.abs(D[i + 1] + (D[i + 4] - D[i + 1]) * t - y) < 1.1) return true; }
+    return false;
+  }
   /** Push a vertical capsule (radius r, feet y, height h) out of buildings and colliders. Returns the corrected position. */
   collide(x: number, z: number, r: number, y = 0, h = 1.8, out: Hit = { x: 0, z: 0, nx: 0, nz: 0, hit: false, building: -1, collider: null }): Hit {
     out.hit = false; out.building = -1; out.collider = null; out.nx = out.nz = 0;
     for (let pass = 0; pass < 3; pass++) {
-      const k = cellOf(z) * GN + cellOf(x), W = this.walls[k]; let bd = r, px = 0, pz = 0, bi = -1;
+      const k = cellOf(z) * GN + cellOf(x), W = this.walls[k]; if (W && this.onDeck(x, z, y)) break;      // footprints overlap some portals and spans
+      let bd = r, px = 0, pz = 0, bi = -1;
       const ins = this.buildingAt(x, z, y, h); if (ins >= 0) bd = 1e9;
       if (W) for (let i = 0; i < W.length; i += 5) {
         if (ins >= 0 && W[i + 4] !== ins) continue; const b = this.buildings[W[i + 4]]; if (y > b.base + b.height - .3 || y + h < b.base + b.minHeight) continue;
