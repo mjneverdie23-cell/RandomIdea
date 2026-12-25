@@ -126,4 +126,55 @@ if __name__ == '__main__':
                 s, d = where(q, p['x'], p['z'])
                 if d < 14: st.append([p.get('n') or '', round(s, 1), round(d, 1)])
         print('  funicular', k, len(q), 'm', st, 'tunnel', tun, 'loop', [round(length[i]) for i in loop], q[0].round(1), q[-1].round(1)); out.append(dict(id=f'floibanen{k + 1}', kind='funicular', line='F', dir=0, p=flat(simplify(q)), stops=[[a, b] for a, b, _ in st], tun=tun))
+    # ------------------------------------------------------------------ harbour: sailing routes and berths along real quays
+    SD = (np.frombuffer(zlib.decompress(open(os.path.join(OUT, 'watersdf.bin'), 'rb').read(), -15), np.uint8).reshape(4096, 4096).astype(float) - 128) / 4
+    def sd(x, z):
+        gx, gz = np.clip((np.asarray(x) + 4096) / 2 - .5, 0, 4094.9), np.clip((np.asarray(z) + 4096) / 2 - .5, 0, 4094.9); i, j = gz.astype(int), gx.astype(int); fx, fz = gx - j, gz - i
+        return (SD[i, j] * (1 - fx) + SD[i, j + 1] * fx) * (1 - fz) + (SD[i + 1, j] * (1 - fx) + SD[i + 1, j + 1] * fx) * fz
+    def hull(x, z, h, W, L):
+        u, v = np.meshgrid(np.linspace(-1, 1, 3) * W / 2, np.linspace(-1, 1, max(5, int(L / 4))) * L / 2); s, c = math.sin(h), math.cos(h); return sd(x + c * u + s * v, z + s * u - c * v)
+    def berth(gx, gz, W, L, R=70):
+        best = None
+        for x in np.arange(gx - R, gx + R + 1, 3):
+            for z in np.arange(gz - R, gz + R + 1, 3):
+                d = sd(x, z)
+                if not (-W / 2 - 3.6 < d < -W / 2 - .8): continue
+                g = np.array([sd(x + 2, z) - sd(x - 2, z), sd(x, z + 2) - sd(x, z - 2)]); h = math.atan2(-g[1], -g[0])       # tangent to the quay
+                q = hull(x, z, h, W, L); sc = np.hypot(x - gx, z - gz) * .02 + q.max(axis=1).std() + abs(q.max(axis=1).mean() + 1.4) + (50 if q.max() > -.5 else 0)
+                if best is None or sc < best[0]: best = (sc, x, z, h)
+        return best
+    taken = []
+    def moor(spec, W, L, gx, gz, flip=False, R=70):
+        b = berth(gx, gz, W, L, R)
+        if not b or b[0] > 20: print('  no berth for', spec, gx, gz, b); return
+        _, x, z, h = b; h = (h + (math.pi if flip else 0)) % (2 * math.pi); taken.append((x, z, L / 2)); out.append(dict(id=f'berth{len(taken)}', kind='berth', line=spec, dir=round(h, 3), p=[round(float(x), 1), 0, round(float(z), 1)], stops=[], tun=[])); print('  moored', spec, round(x), round(z), round(math.degrees(h)), 'score', round(b[0], 1))
+    moor('tallship', 12.6, 98, -215, -500); moor('cruise', 20, 125, -690, -890); moor('carferry', 17, 106, -900, 80); moor('expressboat', 10.4, 38, -330, -420); moor('expressboat', 10.4, 38, -760, 60, R=60)
+    docks = [(-150, -512), (-499, -480), (-180, -291), (-117, -260), (-95, -235), (-200, -320), (73, -287), (58, -230)]; rnd = np.random.default_rng(5); n = 0
+    boxes = [(-480, 110, -620, -170, 11), (-640, -500, -40, 130, 14), (-1280, -1130, 560, 800, 13), (-860, -700, 740, 900, 13), (-330, -140, -1200, -960, 14), (-420, -180, -2100, -1600, 15), (-1500, -1380, 480, 700, 14), (-460, -340, 1060, 1180, 14)]
+    for x0, x1, z0, z1, step in boxes:
+        X, Z = np.meshgrid(np.arange(x0, x1, 2.), np.arange(z0, z1, 2.)); D = sd(X, Z); c = np.argwhere((D < -2.4) & (D > -4.4)); rnd.shuffle(c)
+        for i, j in c:
+            x, z = X[i, j], Z[i, j]; k = rnd.random(); spec, W, L = ('sailboat', 3.3, 10.4) if k < .42 else ('motorboat', 2.35, 6.4) if k < .72 else ('fishingboat', 4.2, 12.5) if k < .9 else ('rib', 2.7, 7.6)
+            if any(math.hypot(x - a, z - b) < r + L / 2 + step - 6 for a, b, r in taken) or any(math.hypot(x - a, z - b) < 34 for a, b in docks): continue
+            g = np.array([sd(x + 2, z) - sd(x - 2, z), sd(x, z + 2) - sd(x, z - 2)]); l = np.hypot(*g)
+            if l < 2.4: continue
+            e = -(W / 2 + .9) - sd(x, z); x2, z2 = x + g[0] / l * e, z + g[1] / l * e; h = math.atan2(-g[1], -g[0]) + (math.pi if rnd.random() < .4 else 0)
+            if hull(x2, z2, h, W, L).max() > -.35 or n > 130: continue
+            n += 1; taken.append((x2, z2, L / 2)); out.append(dict(id=f'berth{len(taken)}', kind='berth', line=spec, dir=round(h % (2 * math.pi), 3), p=[round(float(x2), 1), 0, round(float(z2), 1)], stops=[], tun=[]))
+    print('  small boats', n)
+    # sailing routes. ends: [name, dwell seconds] or empty = leaves the map
+    bf = berth(-150, -505, 4.2, 13.6, 30); taken.append((bf[1], bf[2], 20)); print('  beffen quay', [round(float(v), 1) for v in bf])
+    e1, e2 = berth(-240, -345, 10.4, 38, 40), berth(-95, -235, 10.4, 38, 60); taken += [(e1[1], e1[2], 26), (e2[1], e2[2], 26)]; print('  express quays', [round(float(v), 1) for v in e1 + e2])
+    SHIP = {
+        'beffen': ('beffen', [(bf[1], bf[2]), (-186, -489), (-260, -515), (-400, -533), (-452, -520), (-484, -497)], ['Bradbenken', 'Nykirkekaien']),
+        'express1': ('expressboat', [(e1[1], e1[2]), (e1[1] - 12, e1[2] - 34), (-250, -430), (-376, -573), (-556, -737), (-712, -838), (-896, -917), (-1088, -950), (-1514, -1004), (-2440, -1064), (-3771, -956), (-4500, -860), (-5400, -430)], ['Strandkaiterminalen', '']),
+        'express2': ('expressboat', [(e2[1], e2[2]), (e2[1] - 8, e2[2] - 34), (-190, -390), (-376, -585), (-556, -752), (-712, -852), (-880, -940), (-985, -1060), (-1238, -1365), (-1802, -2558), (-2271, -3605), (-2512, -4188), (-2886, -5398)], ['Strandkaiterminalen', '']),
+        'askoy': ('carferry', [(-3100, -6100), (-2820, -5300), (-2440, -4188), (-2170, -3605), (-1750, -2700), (-1500, -1900), (-1700, -1350), (-2440, -1200), (-3771, -1080), (-4500, -980), (-5600, -500)], ['', '']),
+        'sail1': ('sailboat', [(-1350, -1500), (-1000, -1650), (-1080, -2150), (-1400, -2650), (-1900, -2600), (-2000, -1900), (-1350, -1500)], None), 'sail2': ('sailboat', [(-1700, -500), (-1450, -150), (-1250, 200), (-1500, 60), (-1900, -300), (-2200, -700), (-1700, -500)], None),
+        'fish1': ('fishingboat', [(-2600, -900), (-1900, -800), (-1300, -400), (-1080, 60), (-1230, 90), (-1500, -260), (-2100, -720), (-2700, -760), (-2600, -900)], None), 'fish2': ('fishingboat', [(-760, -1300), (-760, -1700), (-1050, -2350), (-1500, -3000), (-1800, -3000), (-1500, -2300), (-1050, -1700), (-760, -1300)], None),
+        'motor1': ('motorboat', [(-820, -1060), (-1160, -1000), (-1370, -760), (-1330, -500), (-1500, -420), (-1650, -900), (-1200, -1250), (-820, -1060)], None)}
+    for k, (spec, q, ends) in SHIP.items():
+        q = np.array(q, float); loop = ends is None; t = np.r_[0, np.hypot(*np.diff(q, axis=0).T).cumsum()]; m = np.arange(0, t[-1], 6.); g = np.column_stack([np.interp(m, t, q[:, 0]), np.interp(m, t, q[:, 1])]); sg = 14 if spec == 'carferry' else 3 if spec == 'beffen' else 8
+        g = np.column_stack([gaussian_filter1d(g[:, j], sg, mode='wrap' if loop else 'nearest') for j in (0, 1)]); inside = np.abs(g).max(axis=1) < 4090; mn = sd(g[inside, 0], g[inside, 1]).max(); g3 = np.column_stack([g[:, 0], np.zeros(len(g)), g[:, 1]])
+        print('  ship', k, len(g) * 6, 'm, closest to land', round(-mn, 1)); out.append(dict(id=k, kind='ship', line=spec, dir=int(loop), p=flat(simplify(g3, .5)), h=round({'express1': e1[3], 'express2': e2[3], 'beffen': bf[3]}.get(k, 0), 3), stops=[] if loop else [[ends[0], 0], [ends[1], 0]], tun=[]))
     write_json('routes.bin', out); print(os.path.getsize(os.path.join(OUT, 'routes.bin')))
