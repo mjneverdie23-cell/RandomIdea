@@ -30,8 +30,8 @@ class Spans {
   list: { e: Edge; x0: number; z0: number; x1: number; z1: number }[] = [];
   add(e: Edge) { const q = { e, x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }, m = deckHalf(e) + 1; for (let i = 0; i < e.pts.length; i += 3) { q.x0 = Math.min(q.x0, e.pts[i] - m); q.x1 = Math.max(q.x1, e.pts[i] + m); q.z0 = Math.min(q.z0, e.pts[i + 2] - m); q.z1 = Math.max(q.z1, e.pts[i + 2] + m); } this.list.push(q); }
   /** Is the point on another span at about the same height? */
-  covers(x: number, z: number, y: number, self: Edge, dy: number) {
-    for (const q of this.list) { if (q.e === self || x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) continue; const p = q.e.pts, h = deckHalf(q.e) + .05; for (let i = 0; i + 5 < p.length; i += 3) { const ex = p[i + 3] - p[i], ez = p[i + 5] - p[i + 2], L = ex * ex + ez * ez || 1e-6, t = Math.max(0, Math.min(1, ((x - p[i]) * ex + (z - p[i + 2]) * ez) / L)); if (Math.hypot(x - p[i] - ex * t, z - p[i + 2] - ez * t) < h && Math.abs(p[i + 1] + (p[i + 4] - p[i + 1]) * t - y) < dy) return true; } }
+  covers(x: number, z: number, y: number, self: Edge, dy: number, carsOnly = false) {
+    for (const q of this.list) { if (q.e === self || carsOnly && q.e.cls > 8 || x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) continue; const p = q.e.pts, h = deckHalf(q.e) + .05; for (let i = 0; i + 5 < p.length; i += 3) { const ex = p[i + 3] - p[i], ez = p[i + 5] - p[i + 2], L = ex * ex + ez * ez || 1e-6, t = Math.max(0, Math.min(1, ((x - p[i]) * ex + (z - p[i + 2]) * ez) / L)); if (Math.hypot(x - p[i] - ex * t, z - p[i + 2] - ez * t) < h && Math.abs(p[i + 1] + (p[i + 4] - p[i + 1]) * t - y) < dy) return true; } }
     return false;
   }
 }
@@ -51,7 +51,7 @@ const floorY = (w: World, x: number, z: number) => w.isWater(x, z) ? w.waterLeve
 function deckTint(q: Mesh3, e: Edge, inside: number) { const lamp = e.cls <= 7 && !inside ? e.len / Math.max(1, Math.round(e.len / (e.cls <= 4 ? 30 : 27))) / 64 : 0; q.set(e.surface === 1 ? 1 : 0, (e.width / 2) / 20, e.cls > 6 ? 0 : e.oneway ? (e.width > 6.9 ? .5 : .1) : .3, lamp, inside, 1); }
 
 function bridge(w: World, r: RoadGraph, m: Maps, o: Out, br: Spans, e: Edge) {
-  const P = sample(r, e, () => 6); for (const p of P) if (inWorld(p.x, p.z) && !w.isWater(p.x, p.z)) { const g = w.heightAt(p.x, p.z) + .02; if (g > p.y && g < p.y + 2) p.y = g; }
+  const P = sample(r, e, () => 6); for (const p of P) if (inWorld(p.x, p.z) && !w.isWater(p.x, p.z)) { const g = w.heightAt(p.x, p.z) + .02; if (g > p.y && g < p.y + 3) p.y = g; }
   const car = e.cls <= 8, rail = e.cls >= 15, hw = deckHalf(e); let mc = 0; for (const p of P) mc = Math.max(mc, p.y - floorY(w, p.x, p.z)); const T = car || rail ? (mc > 12 ? 2 : mc > 4 ? 1.1 : .7) : .3, timber = e.cls === 12 || e.cls === 14 || e.cls === 13;
   const side = (p: Pt, s: number, y: number): V3 => [p.x - p.dz * s, p.y + y, p.z + p.dx * s];
   for (let i = 0; i + 1 < P.length; i++) {
@@ -93,7 +93,7 @@ function tunnel(w: World, r: RoadGraph, m: Maps, o: Out, tu: Spans, e: Edge) {
     const a = P[i], b = P[i + 1]; if (!inWorld(a.x, a.z) || !inWorld(b.x, b.z)) continue; const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, my = (a.y + b.y) / 2, L = b.t - a.t, op = open[i] && open[i + 1] || open[i] !== open[i + 1] && Math.min(cov[i], cov[i + 1]) < H + .35 && !(lid[i] || lid[i + 1]), rot = Math.atan2(b.z - a.z, b.x - a.x);
     if (Math.max(cov[i], cov[i + 1]) < -.4) { continue; }
     if (op) { const g = i + 1 < n && !open[i + 1] ? .3 : 0, h = !open[i] ? .3 : 0; carve(m, a.x - a.dx * h, a.z - a.dz * h, b.x + b.dx * g, b.z + b.dz * g, hw + .1); }
-    const walls = [1, -1].map(s => ![a, { x: mx, y: my, z: mz, dx: a.dx, dz: a.dz }, b].some(p => onRoad(r, p.x - p.dz * s * (hw + .1), p.z + p.dx * s * (hw + .1), p.y, e)) && !tu.covers(mx - (a.dz + b.dz) / 2 * s * (hw + .4), mz + (a.dx + b.dx) / 2 * s * (hw + .4), my, e, 1.6)), low = Math.min(cov[i], cov[i + 1]);
+    const walls = [1, -1].map(s => ![a, { x: mx, y: my, z: mz, dx: a.dx, dz: a.dz }, b].some(p => onRoad(r, p.x - p.dz * s * (hw + .1), p.z + p.dx * s * (hw + .1), p.y, e)) && !tu.covers(mx - (a.dz + b.dz) / 2 * s * hw * .75, mz + (a.dx + b.dx) / 2 * s * hw * .75, my, e, 1.6, car)), low = Math.min(cov[i], cov[i + 1]);
     walls.forEach((on, k) => { const y1 = op ? my + (cov[i] + cov[i + 1]) / 2 + .3 : my + Math.min(H, low - .4); if (on && y1 > my + .5) { const s = k ? -1 : 1; w.addCollider({ x: mx - (a.dz + b.dz) / 2 * s * (hw + .15), z: mz + (a.dx + b.dx) / 2 * s * (hw + .15), r: L / 2, hx: L / 2 + .1, hz: .15, rot, y0: my - .5, y1, tag: 'tunnel' }); } });
     (op ? o.far : o.near).add(mx, mz, q => {
       const fa = op ? 0 : dark[i], fb = op ? 0 : dark[i + 1], ins = [fa, fa, fb, fb];
@@ -155,14 +155,14 @@ export function buildShore(w: World, o: Out, bollard: (x: number, y: number, z: 
 }
 
 /** Mapped walls, fences and hedges. */
-export function buildLines(w: World, o: Out) {
+export function buildLines(w: World, r: RoadGraph, o: Out) {
   w.lines.forEach((ln, id) => {
     const k = ln.k, p = ln.p; if (!['wall', 'city_wall', 'retaining_wall', 'fence', 'hedge', 'guard_rail'].includes(k)) return; const v = rnd(id), H = k === 'wall' ? .8 + v * .5 : k === 'city_wall' ? 2.6 : k === 'fence' ? 1 + v * .3 : k === 'hedge' ? 1.1 + v * .7 : .75; let run = 0;
     for (let s = 0; s + 3 < p.length; s += 2) {
       const L = Math.hypot(p[s + 2] - p[s], p[s + 3] - p[s + 1]), n = Math.max(1, Math.ceil(L / 3)), ex = (p[s + 2] - p[s]) / L, ez = (p[s + 3] - p[s + 1]) / L, rot = Math.atan2(ez, ex); if (!(L > .1)) continue;
-      for (let c = 0, cn = Math.ceil(L / 12); c < cn; c++) { const x = p[s] + ex * L * (c + .5) / cn, z = p[s + 1] + ez * L * (c + .5) / cn, y = w.heightAt(x, z); if (inWorld(x, z)) w.addCollider({ x, z, r: L / cn / 2, hx: L / cn / 2, hz: k === 'hedge' ? .35 : .15, rot, y0: y - 2, y1: y + H + (k === 'retaining_wall' ? .4 : 0), tag: k }); }
+      for (let c = 0, cn = Math.ceil(L / 12); c < cn; c++) { const x = p[s] + ex * L * (c + .5) / cn, z = p[s + 1] + ez * L * (c + .5) / cn, y = w.heightAt(x, z); if (inWorld(x, z) && !onRoad(r, x, z, y, null, 1.5)) w.addCollider({ x, z, r: L / cn / 2, hx: L / cn / 2, hz: k === 'hedge' ? .35 : .15, rot, y0: y - 2, y1: y + H + (k === 'retaining_wall' ? .4 : 0), tag: k }); }
       for (let i = 0; i < n; i++) {
-        const x0 = p[s] + ex * L * i / n, z0 = p[s + 1] + ez * L * i / n, x1 = p[s] + ex * L * (i + 1) / n, z1 = p[s + 1] + ez * L * (i + 1) / n; if (!inWorld(x0, z0) || !inWorld(x1, z1) || w.isWater(x0, z0)) continue; const u = run; run += L / n;
+        const x0 = p[s] + ex * L * i / n, z0 = p[s + 1] + ez * L * i / n, x1 = p[s] + ex * L * (i + 1) / n, z1 = p[s + 1] + ez * L * (i + 1) / n; if (!inWorld(x0, z0) || !inWorld(x1, z1) || w.isWater(x0, z0) || onRoad(r, (x0 + x1) / 2, (z0 + z1) / 2, w.heightAt(x0, z0), null, 1.5)) continue; const u = run; run += L / n;
         o.near.add(x0, z0, q => {
           const y0 = w.heightAt(x0, z0), y1 = w.heightAt(x1, z1), X = -ez, Z = ex, slab = (t: number, b0: number, b1: number, h0: number, h1: number) => { const A = (e: number, d: number, y: number): V3 => [(e ? x1 : x0) + X * d, y, (e ? z1 : z0) + Z * d]; q.quad(A(0, t, b0), A(1, t, b1), A(1, t, h1), A(0, t, h0), u, 0); q.quad(A(1, -t, b1), A(0, -t, b0), A(0, -t, h0), A(1, -t, h1), u, 0); q.quad(A(0, t, h0), A(1, t, h1), A(1, -t, h1), A(0, -t, h0), u, 0); if (!i) q.quad(A(0, -t, b0), A(0, t, b0), A(0, t, h0), A(0, -t, h0)); if (i === n - 1) q.quad(A(1, t, b1), A(1, -t, b1), A(1, -t, h1), A(1, t, h1)); };
           if (k === 'wall' || k === 'city_wall') { q.set(v > .5 ? 13 : 12, 1); slab(.2, y0 - .5, y1 - .5, y0 + H, y1 + H); q.set(11, .95); q.bar([x0, y0 + H + .04, z0], [x1, y1 + H + .04, z1], .5, .1); }

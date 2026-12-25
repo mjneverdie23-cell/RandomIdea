@@ -66,7 +66,7 @@ export class Baker {
       HEAD + `in vec2 vP; flat in vec4 v0; out vec4 o; void main(){ vec2 d=vP-v0.xy; float h=v0.z,r2=dot(d,d),c=h/sqrt(r2+h*h); float e=c*c*c*c*36./(h*h+18.)*smoothstep(14.,8.,sqrt(r2)); o=vec4(e*v0.w); }`, u, add));
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3000 * 3), 3).setUsage(THREE.DynamicDrawUsage)); this.area = new THREE.Mesh(g, mat(HEAD + `in vec3 position; flat out float vT; void main(){ vec2 p=position.xy; vT=position.z; ${NDC} }`, HEAD + 'flat in float vT; out vec4 o; void main(){ o=vec4(vT/255.,0.,0.,1.); }', u)); this.area.frustumCulled = false; g.boundingSphere = new THREE.Sphere();
     const types = TYPES.map((t, i) => { const c = typeColor(detail, i); return new THREE.Vector4(c[0], c[1], c[2], t.layer); }); while (types.length < 24) types.push(new THREE.Vector4());
-    const cu = { uRect: this.rect, uId: { value: this.id.texture }, uSdf: { value: this.sdf.texture }, uMark: { value: this.mk.texture }, uLamp: { value: this.lamp.texture }, uBase: { value: maps.base }, uShore: { value: maps.sdf }, uType: { value: types }, uUse: { value: new THREE.Vector2() } };
+    const cu = { uRect: this.rect, uId: { value: this.id.texture }, uSdf: { value: this.sdf.texture }, uMark: { value: this.mk.texture }, uLamp: { value: this.lamp.texture }, uBase: { value: maps.base }, uShore: { value: maps.sdf }, uSlope: { value: maps.slope }, uType: { value: types }, uUse: { value: new THREE.Vector2() } };
     const cv = 'in vec3 position; out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
     this.compA = mat(cv, COMPOSE, cu); this.compB = mat(cv, '#define DET\n' + COMPOSE, cu); this.uUse = cu.uUse;
     const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); this.comp = new THREE.Mesh(q, this.compA); this.comp.frustumCulled = false;
@@ -98,7 +98,7 @@ export class Baker {
 }
 
 const COMPOSE = `precision highp float; precision highp int; precision highp sampler2D;
-uniform sampler2D uId,uSdf,uMark,uLamp,uBase,uShore; uniform vec4 uRect; uniform vec4 uType[24]; uniform vec2 uUse; in vec2 vUv; layout(location=0) out vec4 o0;
+uniform sampler2D uId,uSdf,uMark,uLamp,uBase,uShore,uSlope; uniform vec4 uRect; uniform vec4 uType[24]; uniform vec2 uUse; in vec2 vUv; layout(location=0) out vec4 o0;
 #ifdef DET
 layout(location=1) out vec4 o1;
 #endif
@@ -112,7 +112,8 @@ void main(){
   vec4 S=texture(uSdf,vUv*uUse.x); float road=S.r,path=S.g,wall=S.b,walk=S.a,shore=(texture(uShore,(p+${HALF.toFixed(1)})/${(2 * HALF).toFixed(1)}).r*255.-128.)/4.;
   vec4 id=texelFetch(uId,px,0); int it=int(id.r*255.+.5),cls=int(id.g*255.+.5)-1; bool area=cls<0&&it>0;
   bool old=length(p)<900.; float moss=0.,puddle=.12,kerb=0.;
-  if(ty==100){ float g=n1*.7+n2*.3; ty = shore<14.||old&&length(p)<520. ? 2 : g<.44 ? 8 : g<.5 ? 5 : 2; if(ty==2) puddle=.45; }
+  if(ty==100){ float g=n1*.7+n2*.3; float hill=smoothstep(.18,.34,texture(uSlope,(p+${HALF.toFixed(1)})/${(2 * HALF).toFixed(1)}).r+(n3-.5)*.05);
+    ty = hill<.5&&(shore<14.||old&&length(p)<520.) ? 2 : g<.44+hill*.13 ? 8 : g<.5+hill*.13 ? 5 : hill>.5&&(old||wall<2.2) ? 3 : 2; if(ty==2) puddle=.45; }
   if(area){ ty=it; puddle=ty<=5||ty==10||ty==15||ty==16?.35:.1; }
   if(road>=0.&&path>=-.02&&cls>=0&&id.b*255.<2.5) { cls=-1; }                    // painted fringe outside the exact edge
   if(path<0.&&road>0.&&cls>8){ ty=it; puddle=ty==6?.6:.4; }

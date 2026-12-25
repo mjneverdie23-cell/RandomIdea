@@ -5,6 +5,7 @@ import type { Ctx } from '../core/types.ts';
 import { LAMP_GLSL, type SharedUniforms } from './material.ts';
 
 export type V3 = [number, number, number];
+function pack<T extends Int8Array | Uint8Array>(C: new (n: number) => T, a: number[], k: number, lo: number): T { const o = new C(a.length), hi = lo ? 127 : 255; for (let i = 0; i < a.length; i++) { const v = a[i] * k; o[i] = v < lo ? lo : v > hi ? hi : v; } return o; }
 /** Shading modes: 0 plain, 1 road deck (procedural lines), 2 glowing by night, 3 always glowing. */
 export class Mesh3 {
   pos: number[] = []; nor: number[] = []; uv: number[] = []; col: number[] = []; lay: number[] = []; idx: number[] = [];
@@ -36,7 +37,7 @@ export class Mesh3 {
   }
   geometry(ox: number, oz: number): THREE.BufferGeometry | null {
     if (!this.idx.length) return null; const p = new Float32Array(this.pos); for (let i = 0; i < p.length; i += 3) { p[i] -= ox; p[i + 2] -= oz; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(this.nor, v => Math.round(v * 127)), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.uv), 2)); g.setAttribute('aCol', new THREE.BufferAttribute(Uint8Array.from(this.col, v => Math.max(0, Math.min(255, v * 100))), 4, true)); g.setAttribute('aLay', new THREE.BufferAttribute(Uint8Array.from(this.lay), 2));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(pack(Int8Array, this.nor, 127, -127), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.uv), 2)); g.setAttribute('aCol', new THREE.BufferAttribute(pack(Uint8Array, this.col, 100, 0), 4, true)); g.setAttribute('aLay', new THREE.BufferAttribute(new Uint8Array(this.lay), 2));
     g.setIndex(p.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.idx), 1) : new THREE.BufferAttribute(new Uint16Array(this.idx), 1)); g.computeBoundingSphere(); return g;
   }
 }
@@ -73,16 +74,24 @@ export function structureMaterial(ctx: Ctx, shared: SharedUniforms): THREE.MeshS
 
 type Fn = (m: Mesh3) => void; interface Cell { x: number; z: number; fns: Fn[]; mesh: THREE.Mesh | null; built: boolean }
 export class Cells {
-  group = new THREE.Group(); private cells = new Map<number, Cell>(); private last = new THREE.Vector3(1e9, 0, 0); private queue: Cell[] = [];
+  group = new THREE.Group(); private cells = new Map<number, Cell>(); private last = new THREE.Vector3(1e9, 0, 0); private queue: Cell[] = []; private work: { c: Cell; m: Mesh3; i: number } | null = null;
   private size: number; private range: number; private mat: THREE.Material;
   constructor(size: number, range: number, mat: THREE.Material, name: string) { this.size = size; this.range = range; this.mat = mat; this.group.name = name; }
   add(x: number, z: number, f: Fn) { const cx = Math.floor(x / this.size), cz = Math.floor(z / this.size), k = cx * 4096 + cz; let c = this.cells.get(k); if (!c) this.cells.set(k, c = { x: (cx + .5) * this.size, z: (cz + .5) * this.size, fns: [], mesh: null, built: false }); c.fns.push(f); }
   update(cam: THREE.Vector3) {
     const jump = Math.hypot(cam.x - this.last.x, cam.z - this.last.z);
     if (jump > 20) {
-      this.last.copy(cam); this.queue = []; for (const c of this.cells.values()) { const d = Math.max(0, Math.hypot(c.x - cam.x, c.z - cam.z) - this.size * .7); if (c.mesh) { c.mesh.visible = d < this.range; if (d > this.range * 1.6) { c.mesh.geometry.dispose(); this.group.remove(c.mesh); c.mesh = null; c.built = false; } } if (d < this.range && !c.built) this.queue.push(c); }
+      this.last.copy(cam); this.queue = []; for (const c of this.cells.values()) { const d = Math.max(0, Math.hypot(c.x - cam.x, c.z - cam.z) - this.size * .7); if (c.mesh) { c.mesh.visible = d < this.range; if (d > this.range * 1.6) { c.mesh.geometry.dispose(); this.group.remove(c.mesh); c.mesh = null; c.built = false; } } if (d < this.range && !c.built && c !== this.work?.c) this.queue.push(c); }
       this.queue.sort((a, b) => Math.hypot(b.x - cam.x, b.z - cam.z) - Math.hypot(a.x - cam.x, a.z - cam.z));
     }
-    for (let n = jump > 300 ? 999 : 1; n-- && this.queue.length;) { const c = this.queue.pop()!; c.built = true; const m = new Mesh3(); for (const f of c.fns) f(m); const g = m.geometry(c.x, c.z); if (!g) continue; c.mesh = new THREE.Mesh(g, this.mat); c.mesh.position.set(c.x, 0, c.z); c.mesh.castShadow = c.mesh.receiveShadow = true; c.mesh.matrixAutoUpdate = false; c.mesh.updateMatrix(); this.group.add(c.mesh); }
+    // build in slices of about 2 ms, everything at once after a teleport
+    const all = jump > 300, end = performance.now() + 2;
+    while (this.work || this.queue.length) {
+      const k = this.work ??= { c: this.queue.pop()!, m: new Mesh3(), i: 0 }; while (k.i < k.c.fns.length && (all || performance.now() < end)) k.c.fns[k.i++](k.m);
+      if (k.i < k.c.fns.length) return; this.work = null; k.c.built = true; this.finish(k.c, k.m); if (!all) return;
+    }
+  }
+  private finish(c: Cell, m: Mesh3) {
+    const g = m.geometry(c.x, c.z); if (!g) return; c.mesh = new THREE.Mesh(g, this.mat); c.mesh.position.set(c.x, 0, c.z); c.mesh.castShadow = c.mesh.receiveShadow = true; c.mesh.matrixAutoUpdate = false; c.mesh.updateMatrix(); this.group.add(c.mesh);
   }
 }

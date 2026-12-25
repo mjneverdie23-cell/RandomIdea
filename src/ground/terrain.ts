@@ -6,9 +6,9 @@ import { PAD, type Baker } from './bake.ts';
 import { terrainMaterial, type SharedUniforms } from './material.ts';
 
 interface Cfg { split: number; near: number; mid: number; hiDist: number; caps: [number, number, number]; perFrame: number }
-export const CFG: Record<string, Cfg> = {   // caps = textures kept: 1024+material, 512+material, 512 colour only
-  low: { split: 1.15, near: 512, mid: 256, hiDist: 0, caps: [0, 14, 40], perFrame: 1 }, medium: { split: 1.45, near: 512, mid: 512, hiDist: 0, caps: [0, 26, 48], perFrame: 1 },
-  high: { split: 1.75, near: 1024, mid: 512, hiDist: 42, caps: [8, 30, 64], perFrame: 1 }, ultra: { split: 2.3, near: 1024, mid: 512, hiDist: 80, caps: [16, 44, 100], perFrame: 2 },
+export const CFG: Record<string, Cfg> = {   // caps = textures kept: 1024+material, 512+material, `mid` colour only
+  low: { split: 1.15, near: 512, mid: 256, hiDist: 0, caps: [0, 14, 56], perFrame: 1 }, medium: { split: 1.45, near: 512, mid: 256, hiDist: 0, caps: [0, 22, 72], perFrame: 1 },
+  high: { split: 1.75, near: 1024, mid: 384, hiDist: 42, caps: [5, 24, 84], perFrame: 1 }, ultra: { split: 2.3, near: 1024, mid: 512, hiDist: 80, caps: [16, 44, 100], perFrame: 2 },
 };
 const LEAF = 64, ROOT = 2048, MAXBAKE = 512;
 interface Baked { rt: THREE.WebGLRenderTarget; cls: number; key: string; x: number; z: number; size: number; used: number }

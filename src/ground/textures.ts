@@ -59,7 +59,7 @@ export async function loadDetail(aniso: number): Promise<Detail> {
 /** Linear colour of a ground type. */
 export const typeColor = (d: Detail, t: number) => TYPES[t].tint.map((v, i) => v * d.mean[TYPES[t].layer][i]);
 
-export interface Maps { sdf: THREE.DataTexture; far: THREE.DataTexture; base: THREE.DataTexture; baseData: Uint8Array }
+export interface Maps { sdf: THREE.DataTexture; far: THREE.DataTexture; base: THREE.DataTexture; /** steepness over 16 m, 1 = 50 % */ slope: THREE.DataTexture; baseData: Uint8Array }
 /** 8 m land cover without streets: r = town, g = grass, b = forest, a = rock. */
 function baseCover(w: World): Uint8Array {
   const M = 1024, c = new Uint16Array(M * M * 4), S = w.surface, slot = new Int8Array(16).fill(-1); slot[3] = 0; slot[6] = slot[7] = slot[13] = 1; slot[9] = 2; slot[10] = 3; slot[1] = slot[2] = 4;
@@ -75,7 +75,9 @@ export function makeMaps(w: World, d: Detail): Maps {
   for (let z = 0; z < M; z++) for (let x = 0; x < M; x++) { const k = z * 2 * 4096 + x * 2, o = (z * M + x) * 4, a = lut[S[k]], b = lut[S[k + 1]], c = lut[S[k + 4096]], e = lut[S[k + 4097]]; for (let j = 0; j < 3; j++) f[o + j] = toS((a[j] + b[j] + c[j] + e[j]) * .25); f[o + 3] = 0; }
   const far = new THREE.DataTexture(f as any, M, M); far.colorSpace = THREE.SRGBColorSpace; far.minFilter = THREE.LinearMipmapLinearFilter; far.magFilter = THREE.LinearFilter; far.generateMipmaps = true; far.anisotropy = 4; far.needsUpdate = true;
   const baseData = baseCover(w), base = new THREE.DataTexture(baseData as any, 1024, 1024); base.minFilter = base.magFilter = THREE.LinearFilter; base.needsUpdate = true;
-  return { sdf, far, base, baseData };
+  const sl = new Uint8Array(1024 * 1024), H = w.heights; for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) { const a = j * 2, b = i * 2, y0 = Math.max(0, a - 1), y1 = Math.min(2048, a + 3), x0 = Math.max(0, b - 1), x1 = Math.min(2048, b + 3), c = (a + 1) * 2049, dx = H[c + x1] - H[c + x0], dz = H[y1 * 2049 + b + 1] - H[y0 * 2049 + b + 1]; sl[j * 1024 + i] = Math.min(255, Math.hypot(dx, dz) / 16 * 510); }
+  const slope = new THREE.DataTexture(sl as any, 1024, 1024, THREE.RedFormat); slope.minFilter = slope.magFilter = THREE.LinearFilter; slope.unpackAlignment = 1; slope.needsUpdate = true;
+  return { sdf, far, base, slope, baseData };
 }
 /** 0..1 share of built-up ground around a point. */
 export const urbanAt = (m: Maps, x: number, z: number) => { const i = Math.max(0, Math.min(1023, (x + HALF) / 8 | 0)), j = Math.max(0, Math.min(1023, (z + HALF) / 8 | 0)); return m.baseData[(j * 1024 + i) * 4] / 255; };
