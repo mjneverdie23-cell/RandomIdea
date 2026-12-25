@@ -1,0 +1,9 @@
+pyarrow
+shapely
+numpy
+scipy
+pillow
+pyproj
+rasterio
+requests
+opencv-python-headless

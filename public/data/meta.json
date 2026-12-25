@@ -1,0 +1,47 @@
+{
+ "lat0": 60.393,
+ "lon0": 5.324,
+ "half": 4096.0,
+ "terrain": {
+  "n": 2049,
+  "step": 4.0,
+  "unit": 0.02
+ },
+ "far": {
+  "n": 501,
+  "half": 24000.0,
+  "unit": 0.25
+ },
+ "sdf": {
+  "n": 4096,
+  "res": 2,
+  "unit": 0.25,
+  "zero": 128
+ },
+ "surfaces": [
+  "water",
+  "asphalt",
+  "cobble",
+  "paved",
+  "gravel",
+  "dirt",
+  "grass",
+  "garden",
+  "pitch",
+  "forest",
+  "rock",
+  "sand",
+  "ballast",
+  "scrub",
+  "deck",
+  "wetland"
+ ],
+ "crs": "+proj=tmerc +lat_0=60.393 +lon_0=5.324 +k=1 +x_0=0 +y_0=0 +ellps=GRS80 +units=m",
+ "attribution": [
+  "Map data © OpenStreetMap contributors (ODbL), via Overture Maps Foundation",
+  "Buildings: OpenStreetMap, Microsoft ML Buildings (ODbL)",
+  "Places: Overture Maps Foundation (CDLA-Permissive-2.0)",
+  "Elevation: © Kartverket (CC BY 4.0) via Tilezen/Mapzen Terrain Tiles on AWS",
+  "Tree canopy height: Meta & World Resources Institute (CC BY 4.0)"
+ ]
+}
