@@ -6,7 +6,7 @@
 ##
 ## Command-line options (after `--`):
 ##   --seed 7            deterministic match seed
-##   --map dust_proto    map id from Config.get_map()
+##   --map jurassic_basin    map id from Config.get_map()
 ##   --difficulty hard   bot difficulty (easy | normal | hard)
 ##   --debug             on-screen debug readout
 extends Node3D

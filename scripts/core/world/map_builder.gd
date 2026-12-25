@@ -1,17 +1,23 @@
 ## Turns a CompiledMap into scene nodes: collision, meshes, navigation region,
 ## bomb-site markers and spawn markers.
 ##
-## This is the only place map geometry becomes visible. Replacing the primitives
-## with real art means changing `_create_solid_mesh()` or registering a prop model
-## (see `prop_models`), and never touching the layout data.
+## Collision and navigation always come from the authored layout. Visuals are a
+## separate layer on top: a themed map hands them to its dresser (JurassicDresser)
+## and props load the GLB they name, while an unthemed map is drawn as a greybox.
+## Art can therefore change freely without moving a single bullet or bot.
 class_name MapBuilder
 extends Node3D
 
 const WORLD_LAYER := 1
+## Dimensions stone_ramp.glb is modelled at.
+const RAMP_ART_SIZE := Vector3(6.0, 0.5, 3.4)
 
 var compiled: CompiledMap
-## prop id or PropKind -> Callable(prop: MapProp) -> Node3D. Register real models here.
+## Optional overrides: prop id or PropKind -> Callable(prop: MapProp) -> Node3D.
 var prop_models: Dictionary = {}
+## Headless servers, simulations and tests never look at the map, so they skip the
+## art. Set true to force it (the art tests do).
+static var force_visuals: bool = false
 
 var _materials: Dictionary = {}
 var _solid_body: StaticBody3D
@@ -20,11 +26,19 @@ var _navigation_region: NavigationRegion3D
 ## Builds everything and returns the compiled map for other systems to query.
 func build(definition: MapDefinition) -> CompiledMap:
 	compiled = CompiledMap.compile(definition)
-	_build_ground(definition)
-	_build_solids(definition)
+	var visuals := force_visuals or DisplayServer.get_name() != "headless"
+	var themed := definition.theme != &""
+	_build_ground(definition, visuals and not themed)
+	_build_solids(visuals, themed)
 	_build_navigation()
-	_build_site_markers(definition)
-	_build_spawn_markers(definition)
+	if visuals and themed:
+		var dresser := JurassicDresser.new()
+		dresser.name = "Dresser"
+		add_child(dresser)
+		dresser.dress(compiled)
+	elif visuals:
+		_build_site_markers(definition)
+		_build_spawn_markers(definition)
 	return compiled
 
 func _material_for(color: Color) -> StandardMaterial3D:
@@ -36,7 +50,7 @@ func _material_for(color: Color) -> StandardMaterial3D:
 		_materials[key] = material
 	return _materials[key]
 
-func _build_ground(definition: MapDefinition) -> void:
+func _build_ground(definition: MapDefinition, draw: bool) -> void:
 	# One slab under the whole map: every area rests on it, so no area can be
 	# authored without a floor underneath it.
 	var body := StaticBody3D.new()
@@ -50,6 +64,8 @@ func _build_ground(definition: MapDefinition) -> void:
 	shape.position = Vector3(compiled.bounds.get_center().x, -1.0, compiled.bounds.get_center().z)
 	body.add_child(shape)
 	add_child(body)
+	if not draw:
+		return
 
 	var base := MeshInstance3D.new()
 	base.name = "GroundMesh"
@@ -75,7 +91,7 @@ func _build_ground(definition: MapDefinition) -> void:
 		mesh_instance.position = Vector3(center.x, 0.01, center.y)
 		floors.add_child(mesh_instance)
 
-func _build_solids(definition: MapDefinition) -> void:
+func _build_solids(visuals: bool, themed: bool) -> void:
 	_solid_body = StaticBody3D.new()
 	_solid_body.name = "Solids"
 	_solid_body.collision_layer = WORLD_LAYER
@@ -103,14 +119,32 @@ func _build_solids(definition: MapDefinition) -> void:
 			collision.transform = Transform3D(basis_rotation, prop.position)
 			_solid_body.add_child(collision)
 
-		var visual := _create_solid_mesh(prop)
+		# The dresser turns generated walls into cliffs, so only props are drawn here.
+		if not visuals or (themed and prop.kind == GameEnums.PropKind.WALL):
+			continue
+		var visual := _create_model(prop) if prop.model != &"" else _create_solid_mesh(prop)
 		if visual != null:
-			visual.transform = Transform3D(basis_rotation, prop.position)
+			visual.transform = Transform3D(basis_rotation, prop.position) * visual.transform
 			visual.name = String(prop.id)
 			_solid_body.add_child(visual)
 
-## PLACEHOLDER geometry: boxes and cylinders. Swap in real art here, or register
-## a factory in `prop_models` keyed by prop id or PropKind.
+## The GLB a prop names, seated on the collider. Prop art is authored at the exact
+## collider size with its origin at the base; ramps are a unit slab that is scaled.
+func _create_model(prop: MapProp) -> Node3D:
+	var path := "res://assets/models/props/%s.glb" % prop.model
+	if not ResourceLoader.exists(path):
+		push_warning("MapBuilder: no model '%s' for prop '%s'" % [prop.model, prop.id])
+		return _create_solid_mesh(prop) if prop.collidable else null
+	var model := MeshInstance3D.new()
+	model.mesh = MaterialLibrary.mesh(path)
+	if prop.kind == GameEnums.PropKind.RAMP:
+		model.scale = Vector3(prop.size.x / RAMP_ART_SIZE.x, prop.size.y / RAMP_ART_SIZE.y, prop.size.z / RAMP_ART_SIZE.z)
+	else:
+		model.rotation.y = deg_to_rad(prop.model_yaw)
+		model.position.y = -prop.size.y * 0.5
+	return model
+
+## Greybox geometry: boxes and cylinders, or a factory registered in `prop_models`.
 func _create_solid_mesh(prop: MapProp) -> Node3D:
 	if prop_models.has(prop.id):
 		return (prop_models[prop.id] as Callable).call(prop)

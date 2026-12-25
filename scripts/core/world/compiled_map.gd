@@ -168,8 +168,7 @@ func build_navigation_mesh(agent_radius: float = 0.55) -> NavigationMesh:
 	var nav := NavigationMesh.new()
 	nav.agent_radius = agent_radius
 	nav.agent_height = 2.0
-	# NavigationMesh.cell_size must match the navigation map's cell size or the
-	# region is rejected at registration - leave both at the engine default.
+	# cell_size stays at the engine default so it matches the navigation map's.
 	var vertices := PackedVector3Array()
 	var lookup := {}
 	var polygons: Array[PackedInt32Array] = []

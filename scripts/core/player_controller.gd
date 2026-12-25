@@ -29,7 +29,7 @@ func setup(p_character: Character) -> void:
 	camera.name = "PlayerCamera"
 	camera.fov = _base_fov
 	camera.near = 0.05
-	camera.far = 400.0
+	camera.far = 1200.0
 	camera.current = true
 	character.head.add_child(camera)
 

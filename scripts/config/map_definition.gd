@@ -1,6 +1,6 @@
 ## A map, authored as walkable rectangles plus props.
 ##
-## MapCompiler rasterises the areas and turns everything that is NOT walkable into
+## CompiledMap rasterises the areas and turns everything that is NOT walkable into
 ## merged wall boxes, and builds the navigation mesh from the same grid. You never
 ## place a wall by hand, and the layout cannot develop an accidental hole between
 ## two rooms.
@@ -12,6 +12,8 @@ extends Resource
 
 @export var id: StringName = &"map"
 @export var display_name: String = "Map"
+## Which dresser builds the visuals: "jurassic", or empty for a plain greybox.
+@export var theme: StringName = &""
 
 @export_group("Geometry")
 ## Rasterisation resolution. Smaller = finer walls, more boxes.

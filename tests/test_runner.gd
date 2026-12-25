@@ -2,6 +2,10 @@
 ##
 ##   godot --headless --path . res://tests/test_main.tscn
 ##
+##   godot --headless --path . res://tests/test_main.tscn -- --only weapons,combat
+##
+## runs just test_weapons.gd and test_combat.gd, so suites can run side by side.
+##
 ## Exit code 0 means everything passed, 1 means at least one check failed - so
 ## this works as a CI gate as-is.
 extends Node
@@ -66,11 +70,17 @@ func _discover() -> Array[String]:
 		return out
 	var names := dir.get_files()
 	names.sort()
+	var args := OS.get_cmdline_user_args()
+	var only := PackedStringArray()
+	if args.has("--only") and args.find("--only") + 1 < args.size():
+		only = args[args.find("--only") + 1].split(",")
 	for file_name in names:
 		var clean := file_name.trim_suffix(".remap")
 		if not clean.begins_with("test_") or not clean.ends_with(".gd"):
 			continue
 		if clean in ["test_runner.gd", "test_case.gd", "test_main.gd"]:
+			continue
+		if not only.is_empty() and not only.has(clean.trim_prefix("test_").trim_suffix(".gd")):
 			continue
 		out.append("%s/%s" % [TEST_DIR, clean])
 	return out

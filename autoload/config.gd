@@ -104,12 +104,12 @@ func is_item_allowed_for_class(item_id: StringName, class_id: StringName) -> boo
 # --------------------------------------------------------------------- maps --
 ## TO ADD A MAP: write `scripts/maps/<name>_map.gd` with a static `build()` that
 ## returns a MapDefinition, then add a branch here.
-func get_map(map_id: StringName = &"dust_proto") -> MapDefinition:
+func get_map(map_id: StringName = &"jurassic_basin") -> MapDefinition:
 	match map_id:
-		&"dust_proto":
-			return DustProtoMap.build()
-	push_warning("Config: unknown map '%s', falling back to dust_proto" % map_id)
-	return DustProtoMap.build()
+		&"jurassic_basin":
+			return JurassicBasinMap.build()
+	push_warning("Config: unknown map '%s', falling back to jurassic_basin" % map_id)
+	return JurassicBasinMap.build()
 
 func map_ids() -> Array[StringName]:
-	return [&"dust_proto"]
+	return [&"jurassic_basin"]

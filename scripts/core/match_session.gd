@@ -46,7 +46,7 @@ func configure(options: Dictionary = {}) -> void:
 	var config := Config.game
 	rng.seed = int(options.get("seed", config.seed))
 
-	map_definition = Config.get_map(options.get("map_id", &"dust_proto"))
+	map_definition = Config.get_map(options.get("map_id", &"jurassic_basin"))
 	map_builder = MapBuilder.new()
 	map_builder.name = "Map"
 	add_child(map_builder)
