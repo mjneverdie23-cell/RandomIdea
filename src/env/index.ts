@@ -10,11 +10,12 @@ import { Water } from './water.ts';
 import { Precip } from './precip.ts';
 import { Forest, leafUniforms } from './trees.ts';
 import { Grass } from './grass.ts';
+import { Post, SSR_BODY, SSR_PARS } from './post.ts';
 import { buildFar } from './far.ts';
 import { loadFoliage } from './treegen.ts';
 
 export function create(): System {
-  let sky: Sky, weather: WeatherSim, sun: SunShadow, lamps: Lamps, ambient: THREE.AmbientLight, fill: THREE.HemisphereLight, water: Water, precip: Precip, forest: Forest, grass: Grass; const hill = new THREE.Color(), drop = new THREE.Color(), rainNow = { value: 0 };
+  let sky: Sky, weather: WeatherSim, sun: SunShadow, lamps: Lamps, ambient: THREE.AmbientLight, fill: THREE.HemisphereLight, water: Water, precip: Precip, forest: Forest, grass: Grass, post: Post | null = null; const hill = new THREE.Color(), drop = new THREE.Color(), rainNow = { value: 0 };
   const uniforms: EnvService['uniforms'] = { uTime: { value: 0 }, uWet: { value: 0 }, uNight: { value: 0 }, uSnow: { value: 0 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Color() }, uSkyColor: { value: new THREE.Color() }, uWind: { value: new THREE.Vector2() } };
   const refresh = (ctx: Ctx, dt: number) => {
     const w = weather.now; sky.update(ctx.state.hour, w, ctx.time, { x: weather.windX, z: weather.windZ }, dt, weather.flash, ctx.camera.position);
@@ -31,7 +32,11 @@ export function create(): System {
       installAtmosphere(); const { scene, renderer, settings } = ctx; scene.fog = new THREE.Fog(0xa9bfd0, 1, 1e6);      // the numbers are ignored, see atmosphere.ts
       const noise = cloudNoise(); sky = new Sky(renderer, noise); scene.add(sky.mesh); weather = new WeatherSim(ctx); sun = new SunShadow(ctx); lamps = new Lamps(ctx); ambient = new THREE.AmbientLight(0xffffff, .05); fill = new THREE.HemisphereLight(0xffffff, 0x888888, 1); scene.add(ambient, fill);
       ctx.env = {
-        uniforms, sun: sun.light, render: c => { c.renderer.render(c.scene, c.camera); }, resize() {}, waveHeight: (x, z) => water.height(x, z),
+        uniforms, sun: sun.light, render: c => {
+          const q = c.settings.quality; if (!c.settings.postfx || q === 'low' || q === 'medium') { c.renderer.render(c.scene, c.camera); return; }
+          if (!post) { post = new Post(); water.setSSR(SSR_PARS, SSR_BODY, post.prev); }
+          post.render(c, { sun: sky.sunDir, sunCol: sky.sunCol, shaft: weather.now.sun * smoothstep(-2, 3, sky.elev) * (.16 + .3 * smoothstep(25, 4, sky.elev)), night: sky.night, wet: weather.now.rain });
+        }, resize() {}, waveHeight: (x, z) => water.height(x, z),
         setWeather(w, seconds = 15) { weather.set(w, seconds); setState(ctx, { weather: w }); ctx.bus.emit('weather', { weather: w }); }, addLamp: (x, y, z, c, r) => lamps.add(x, y, z, c, r),
       };
       (ctx.env as any).rainNow = rainNow;
