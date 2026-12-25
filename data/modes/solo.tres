@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GameModeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/game_mode_data.gd" id="1_4yp5x"]
+
+[resource]
+script = ExtResource("1_4yp5x")
+id = &"SOLO"
+order = 1
+display_name = "Solo 1v1"
+description = "You against one dinosaur. First to 7."
+overrides = {
+"buy_duration": 12.0,
+"loss_bonus_base": 4500,
+"loss_bonus_max": 4500,
+"max_money": 4500,
+"max_rounds": 13,
+"round_duration": 75.0,
+"round_win_reward": 4500,
+"rounds_to_win": 7,
+"starting_money": 4500,
+"switch_sides_after_round": 6,
+"team_size": 1
+}
+rotate_sites = true

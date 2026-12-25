@@ -121,7 +121,10 @@ func _update_objective(session: MatchSession) -> void:
 	var text := ""
 	var alarm := false
 	match session.round_manager.phase:
-		GameEnums.RoundPhase.BUY: text = "[%s] Buy menu" % UiKit.key_text(&"toggle_shop")
+		GameEnums.RoundPhase.BUY:
+			text = "[%s] Buy menu" % UiKit.key_text(&"toggle_shop")
+			if session.bomb_sites.size() == 1:
+				text = "Site %s this round   %s" % [_site_names(session, ""), text]
 		GameEnums.RoundPhase.WARMUP: text = "Warmup"
 		GameEnums.RoundPhase.LIVE:
 			var attacking: bool = player != null and session.teams.side_of(player.team_id) == GameEnums.Side.ATTACKERS
@@ -132,16 +135,20 @@ func _update_objective(session: MatchSession) -> void:
 				else:
 					text = "Guard the charge at %s" % bomb.site_id if attacking else "Defuse the charge at %s" % bomb.site_id
 			elif not attacking:
-				text = "Defend sites A and B"
+				text = "Defend %s %s" % ["site" if session.bomb_sites.size() == 1 else "sites", _site_names(session, "and")]
 			elif bomb.is_dropped():
 				text = "The charge is on the ground"
 			elif player.inventory.has_bomb:
-				text = "You carry the charge. Plant it at A or B"
+				text = "You carry the charge. Plant it at %s" % _site_names(session, "or")
 			else:
-				text = "Escort %s to a site" % (bomb.carrier.character_name if bomb.carrier != null else "the charge")
+				text = "Escort %s to %s" % [(bomb.carrier.character_name if bomb.carrier != null else "the charge"),
+					"a site" if session.bomb_sites.size() > 1 else _site_names(session, "or")]
 	%Objective.text = text
 	%Objective.modulate = UiKit.AMBER if alarm else Color.WHITE
 	%ObjectivePanel.visible = text != ""
+
+func _site_names(session: MatchSession, joiner: String) -> String:
+	return (" %s " % joiner).join(session.bomb_sites.map(func(site): return String(site.id)))
 
 # ------------------------------------------------------------------ player --
 func _update_vitals(player: Character) -> void:

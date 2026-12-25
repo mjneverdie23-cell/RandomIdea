@@ -144,6 +144,7 @@ func _enter_phase(new_phase: GameEnums.RoundPhase) -> void:
 ## Everything that has to happen between two rounds.
 func _prepare_round() -> void:
 	_resolving = false
+	session.choose_bomb_sites(match_manager.round_number)
 	combat.clear_projectiles()
 	bomb.reset()
 	# Survivors of the previous round keep their gear; the dead start over.

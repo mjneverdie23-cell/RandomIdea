@@ -86,3 +86,40 @@ func test_class_speed_differences_show_up_in_movement() -> void:
 	await advance(session, 3.0)
 	check_greater(assassin.global_position.z, tank.global_position.z, "the assassin outruns the tank")
 	session.queue_free()
+
+func test_team_mates_pass_through_each_other_but_enemies_block() -> void:
+	var session := make_session()
+	var walker := session.add_player("Walker", &"RANGER", GameEnums.Team.TEAM_ONE)
+	var other := session.add_player("Mate", &"TANK", GameEnums.Team.TEAM_ONE)
+	var enemy := session.add_player("Enemy", &"TANK", GameEnums.Team.TEAM_TWO)
+	pause_rounds(session, false)
+	for blocker in [other, enemy]:
+		place(other, -5, -40)
+		place(enemy, 5, -40)
+		place(walker, 0, -30, 0.2, PI)
+		place(blocker, 0, -27)
+		walker.intent.yaw = PI
+		await advance(session, 0.2)
+		walker.intent.move_forward = 1.0
+		await advance(session, 1.2)
+		walker.intent.move_forward = 0.0
+		if blocker == other:
+			check_greater(walker.global_position.z, -26.0, "a team-mate is no obstacle")
+		else:
+			check_less(walker.global_position.z, -27.5, "an enemy is")
+	session.queue_free()
+
+func test_a_character_stays_where_it_is_put_even_if_someone_just_left_that_spot() -> void:
+	var session := make_session()
+	var leaving := session.add_player("Leaving", &"TANK", GameEnums.Team.TEAM_ONE)
+	var arriving := session.add_player("Arriving", &"TANK", GameEnums.Team.TEAM_TWO)
+	pause_rounds(session, false)
+	place(leaving, 0, -27)
+	place(arriving, 5, -40)
+	await advance(session, 0.3)
+	place(leaving, -5, -40)
+	place(arriving, 0, -27)
+	await advance(session, 0.3)
+	check_less(Vector2(arriving.global_position.x, arriving.global_position.z + 27.0).length(), 0.7, "it was not carried away")
+	check_less(arriving.global_position.y, 0.3, "and stands on the ground")
+	session.queue_free()

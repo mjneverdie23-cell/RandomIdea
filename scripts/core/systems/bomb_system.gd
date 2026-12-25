@@ -89,7 +89,7 @@ func reset() -> void:
 
 ## Which bomb site, if any, a position is standing in.
 func site_at(world_position: Vector3) -> BombSiteData:
-	for site in session.map_definition.bomb_sites:
+	for site in session.bomb_sites:
 		if site.contains(world_position) \
 				and world_position.y <= Config.game.plant_max_height_above_site:
 			return site

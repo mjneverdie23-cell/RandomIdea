@@ -14,7 +14,7 @@
 ##
 ## Every menu, one picture each:
 ##
-##   ... --out dir/ --screens menus     (or: match)
+##   ... --out dir/ --screens menus     (or: match, solo)
 ##
 ## First-person views, HUD included:
 ##
@@ -128,6 +128,9 @@ func _take_screens(which: String, folder: String, game: Node) -> void:
 	if which == "match":
 		await _take_match_screens(ui, snap)
 		return
+	if which == "solo":
+		await _take_solo_screens(ui, snap)
+		return
 	await snap.call("ui_main")
 	ui.push(ui.class_select)
 	await snap.call("ui_class")
@@ -160,6 +163,24 @@ func _take_match_screens(ui: Node, snap: Callable) -> void:
 	ui._clear_stack()
 	Events.match_ended.emit(0, "ROUNDS_REACHED", {0: 8, 1: 5})
 	await snap.call("ui_match_end")
+
+## The 1v1 mode, chosen in the menu like a player would.
+func _take_solo_screens(ui: Node, snap: Callable) -> void:
+	ui.main_menu._modes.select(&"SOLO")
+	await snap.call("solo_menu")
+	await ui.start_match()
+	Game.session.round_manager.skip_phase()
+	for i in 20:
+		await get_tree().physics_frame
+	await snap.call("solo_buy")
+	ui._clear_stack()
+	ui.scoreboard.open()
+	await snap.call("solo_scoreboard")
+	ui.scoreboard.close()
+	Game.session.round_manager.skip_phase()
+	for i in 90:
+		await get_tree().physics_frame
+	await snap.call("solo_live")
 
 func _take_shots(spec: String, folder: String, game: Node) -> void:
 	var ui := game.get_node_or_null("UI")

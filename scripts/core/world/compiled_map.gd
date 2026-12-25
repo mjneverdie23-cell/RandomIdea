@@ -11,6 +11,8 @@ extends RefCounted
 ## How far paths stay from walls. Must exceed the widest class hitbox radius, or that
 ## dinosaur grinds against every corner it is sent around.
 const NAV_CLEARANCE := 0.75
+## Steps higher than this split the floor: nobody walks up them, and the way round is a ramp.
+const LEDGE_HEIGHT := 0.5
 
 var definition: MapDefinition
 var cell_size: float = 2.0
@@ -127,6 +129,57 @@ func _build_nav_cells(map: MapDefinition) -> void:
 		for cz in range(cz0, cz1 + 1):
 			for cx in range(cx0, cx1 + 1):
 				nav_cells[cz * cols + cx] = 0
+
+	# A platform is floor at another height. Close the cells its edge runs through, which
+	# leaves the ramp as the way up.
+	for prop in map.props:
+		if prop.kind != GameEnums.PropKind.PLATFORM and prop.kind != GameEnums.PropKind.RAMP:
+			continue
+		var low := to_cell(prop.position - prop.size * 0.5) - Vector2i.ONE
+		var high := to_cell(prop.position + prop.size * 0.5) + Vector2i.ONE
+		for cz in range(maxi(0, low.y), mini(rows - 1, high.y) + 1):
+			for cx in range(maxi(0, low.x), mini(cols - 1, high.x) + 1):
+				if nav_cells[cz * cols + cx] == 1 and _has_ledge(map, cx, cz):
+					nav_cells[cz * cols + cx] = 0
+
+## Samples slightly beyond the cell, so an edge lying exactly on its border counts too.
+func _has_ledge(map: MapDefinition, cx: int, cz: int) -> bool:
+	const STEP := 0.25
+	var count := int(cell_size / STEP) + 2
+	var corner := Vector2(origin.x + cx * cell_size, origin.y + cz * cell_size) - Vector2.ONE * STEP * 0.5
+	var above := PackedFloat32Array()
+	above.resize(count)
+	for j in count:
+		var left := 0.0
+		for i in count:
+			var here := _floor_height(map, corner.x + i * STEP, corner.y + j * STEP)
+			if (i > 0 and absf(here - left) > LEDGE_HEIGHT) or (j > 0 and absf(here - above[i]) > LEDGE_HEIGHT):
+				return true
+			left = here
+			above[i] = here
+	return false
+
+## Height of the ground, platform or ramp at a point.
+func _floor_height(map: MapDefinition, x: float, z: float) -> float:
+	const RAMP_REACH := 0.75  # ramps stop just short of the platform they lead to
+	var best := 0.0
+	for prop in map.props:
+		var from_centre := Vector2(x - prop.position.x, z - prop.position.z)
+		if prop.kind == GameEnums.PropKind.PLATFORM:
+			if absf(from_centre.x) <= prop.size.x * 0.5 and absf(from_centre.y) <= prop.size.z * 0.5:
+				best = maxf(best, prop.position.y + prop.size.y * 0.5)
+		elif prop.kind == GameEnums.PropKind.RAMP:
+			var tilt := prop.rotation_degrees_axis
+			var climbs_z := tilt.x != 0.0
+			var angle := deg_to_rad(absf(tilt.x) + absf(tilt.z))
+			var slope := prop.size.z if climbs_z else prop.size.x
+			var width := prop.size.x if climbs_z else prop.size.z
+			var length := slope * cos(angle)
+			var along := -from_centre.y * signf(tilt.x) if climbs_z else from_centre.x * signf(tilt.z)
+			var across := from_centre.x if climbs_z else from_centre.y
+			if absf(across) <= width * 0.5 and along >= -length * 0.5 and along <= length * 0.5 + RAMP_REACH:
+				best = maxf(best, slope * sin(angle) * clampf(along / length + 0.5, 0.0, 1.0))
+	return best
 
 # ------------------------------------------------------------------ queries --
 func is_nav_open(cx: int, cz: int) -> bool:

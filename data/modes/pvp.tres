@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GameModeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/game_mode_data.gd" id="1_4ts64"]
+
+[resource]
+script = ExtResource("1_4ts64")
+id = &"PVP"
+display_name = "PvP 5v5"
+description = "Five dinosaurs a side. First to 13."
+overrides = {
+"team_size": 5
+}

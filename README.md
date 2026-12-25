@@ -12,7 +12,7 @@ third-party asset is the interface font, Barlow Condensed (SIL Open Font License
 # open the folder in Godot 4.7 and press F5, or:
 godot --headless --path . --import                          # once, after cloning
 godot --path .                                              # play
-godot --headless --path . res://tests/test_main.tscn         # 111 tests, ~75s
+godot --headless --path . res://tests/test_main.tscn         # 123 tests, ~75s
 godot --headless --path . res://tools/headless_match.tscn -- --verbose   # simulate a whole match
 ```
 
@@ -31,7 +31,8 @@ prices, the map, round rules, UI, audio, bots - naming the exact file for each c
 | **Teams** | Two persistent teams; attacker/defender sides swap at halftime |
 | **Bomb** | Carrier, drop, pickup, plant on either site, interruptible plant and defuse, fuse, defuse kit, blast damage |
 | **Rounds** | Warmup, buy (freeze), live, round end. Five win conditions, gear carry-over for survivors |
-| **Match** | First to 13 round wins, sides switch after round 12, cap at 24, optional overtime |
+| **Game modes** | **PvP 5v5** and **Solo 1v1**, chosen in the main menu. You play against bots in both; there is no online play yet. A mode is one file in `data/modes/` |
+| **Match** | 5v5: first to 13 round wins, sides switch after round 12, cap at 24, optional overtime. 1v1: first to 7, sides switch after round 6, one bomb site per round, equal money |
 | **Economy** | Starting money, per-weapon kill rewards, win/loss income with a consecutive-loss bonus, objective rewards |
 | **UI** | Main menu over the live map, tabbed settings (video, audio, controls with key rebinding, gameplay, crosshair), buy menu, armory, class picker, pause menu, scoreboard, match summary, and a HUD with radar, hit markers, damage direction, scope and kill feed |
 | **Bots** | Fill both teams, buy per class, `NavigationAgent3D` pathing, vision cones and line of sight, burst fire, frags, plant and defuse, rotations between sites and grouped retakes. They do not use abilities yet |

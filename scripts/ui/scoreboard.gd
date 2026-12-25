@@ -18,7 +18,7 @@ func refresh() -> void:
 	if not Game.has_session():
 		return
 	var session := Game.session
-	title_label.text = session.map_definition.display_name
+	title_label.text = "%s, %s" % [session.map_definition.display_name, Config.mode.display_name]
 	subtitle_label.text = "Round %d. First to %d wins, sides switch after round %d." % [
 		session.match_manager.round_number, Config.game.rounds_to_win, Config.game.switch_sides_after_round]
 	UiKit.clear(_table)

@@ -95,7 +95,7 @@ func _draw_map(canvas: Control) -> void:
 		canvas.draw_colored_polygon(PackedVector2Array([_place(r.position), _place(Vector2(r.end.x, r.position.y)),
 			_place(r.end), _place(Vector2(r.position.x, r.end.y))]), Color("7d775f"))
 	var font := get_theme_font("font", "Heading")
-	for site in session.map_definition.bomb_sites:
+	for site in session.bomb_sites:
 		var centre := _place(site.rect.get_center())
 		canvas.draw_circle(centre, 13.0, Color(UiKit.AMBER, 0.28), true, -1.0, true)
 		canvas.draw_string(font, centre + Vector2(-20, 8), String(site.id), HORIZONTAL_ALIGNMENT_CENTER, 40, 22, UiKit.AMBER)

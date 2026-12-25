@@ -12,12 +12,14 @@ const EQUIPMENT_DIR := "res://data/equipment"
 const CLASS_DIR := "res://data/classes"
 const ABILITY_DIR := "res://data/abilities"
 const CONFIG_DIR := "res://data/config"
+const MODE_DIR := "res://data/modes"
 
 func _initialize() -> void:
-	for dir in [WEAPON_DIR, EQUIPMENT_DIR, CLASS_DIR, ABILITY_DIR, CONFIG_DIR]:
+	for dir in [WEAPON_DIR, EQUIPMENT_DIR, CLASS_DIR, ABILITY_DIR, CONFIG_DIR, MODE_DIR]:
 		DirAccess.make_dir_recursive_absolute(dir)
 	var written := 0
 	written += _write_config()
+	written += _write_modes()
 	written += _write_weapons()
 	written += _write_equipment()
 	written += _write_abilities()
@@ -39,6 +41,32 @@ func _write_config() -> int:
 	return count
 
 # ------------------------------------------------------------------ weapons --
+# -------------------------------------------------------------------- modes --
+func _write_modes() -> int:
+	var pvp := GameModeData.new()
+	pvp.id = &"PVP"
+	pvp.order = 0
+	pvp.display_name = "PvP 5v5"
+	pvp.description = "Five dinosaurs a side. First to 13."
+	pvp.overrides = {"team_size": 5}
+
+	var solo := GameModeData.new()
+	solo.id = &"SOLO"
+	solo.order = 1
+	solo.display_name = "Solo 1v1"
+	solo.description = "You against one dinosaur. First to 7."
+	solo.rotate_sites = true
+	solo.overrides = {
+		# 13 rounds, so 6-6 is settled by one last round instead of a draw.
+		"team_size": 1, "rounds_to_win": 7, "switch_sides_after_round": 6, "max_rounds": 13,
+		"buy_duration": 12.0, "round_duration": 75.0,
+		# Everyone is topped up to the same amount every round: a duel should be decided
+		# by the round being played, not by who won the first one.
+		"starting_money": 4500, "max_money": 4500, "round_win_reward": 4500,
+		"loss_bonus_base": 4500, "loss_bonus_max": 4500,
+	}
+	return _save(pvp, "%s/pvp.tres" % MODE_DIR) + _save(solo, "%s/solo.tres" % MODE_DIR)
+
 func _weapon(props: Dictionary) -> WeaponData:
 	var weapon := WeaponData.new()
 	for key in props:

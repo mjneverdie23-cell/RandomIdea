@@ -20,6 +20,8 @@ const BOT_NAMES := [
 var map_definition: MapDefinition
 var compiled_map: CompiledMap
 var map_builder: MapBuilder
+## The sites that can be planted at this round. All of them, unless the mode rotates.
+var bomb_sites: Array[BombSiteData] = []
 
 # --- systems -----------------------------------------------------------------
 var rng := RandomNumberGenerator.new()
@@ -40,17 +42,23 @@ var local_player: Character  ## null in headless/bot-only sessions
 var elapsed: float = 0.0
 var _started: bool = false
 
-## Options: map_id, seed, with_local_player, player_name, player_class, team_size,
-## fill_bots, bot_difficulty.
+## Options: mode, map_id, seed (random when left out), with_local_player, player_name,
+## player_class, team_size, fill_bots, bot_difficulty.
 func configure(options: Dictionary = {}) -> void:
+	if options.has("mode"):
+		Config.set_mode(options["mode"])
 	var config := Config.game
-	rng.seed = int(options.get("seed", config.seed))
+	if options.has("seed"):
+		rng.seed = int(options["seed"])
+	else:
+		rng.randomize()
 
 	map_definition = Config.get_map(options.get("map_id", &"jurassic_basin"))
 	map_builder = MapBuilder.new()
 	map_builder.name = "Map"
 	add_child(map_builder)
 	compiled_map = map_builder.build(map_definition)
+	choose_bomb_sites(1)
 
 	world = WorldQuery.new(self)
 	teams = TeamManager.new()
@@ -71,6 +79,12 @@ func configure(options: Dictionary = {}) -> void:
 			GameEnums.Team.TEAM_ONE)
 	if options.get("fill_bots", Config.bots.enabled and Config.bots.fill_teams):
 		fill_with_bots(team_size, options.get("bot_difficulty", Config.bots.default_difficulty))
+
+## Called by RoundManager before each round is announced.
+func choose_bomb_sites(round_number: int) -> void:
+	bomb_sites = map_definition.bomb_sites
+	if Config.mode != null and Config.mode.rotate_sites and bomb_sites.size() > 1:
+		bomb_sites = [bomb_sites[(round_number - 1) % bomb_sites.size()]]
 
 func _exit_tree() -> void:
 	# Systems hold signal connections on the global Events bus.
@@ -96,6 +110,9 @@ func _create_character(character_name: String, class_id: StringName, team_id: in
 	var character: Character = CHARACTER_SCENE.instantiate()
 	add_child(character)
 	character.setup(character_name, team_id, class_id, is_bot)
+	# Team-mates walk through each other, so nobody can be boxed in by their own side.
+	for mate in teams.members_of(team_id):
+		character.add_collision_exception_with(mate)
 	characters.append(character)
 	teams.add_member(character, team_id)
 	character.survived_last_round = false
@@ -107,11 +124,13 @@ func _create_character(character_name: String, class_id: StringName, team_id: in
 ## Tops both teams up with bots of assorted classes.
 func fill_with_bots(team_size: int, difficulty: StringName) -> void:
 	var name_index := 0
+	# A full team shows every class. A smaller one should not always meet the same dinosaur.
+	var first_class := rng.randi_range(0, Config.class_ids.size() - 1) if team_size < Config.class_ids.size() else 0
 	for team_id in [GameEnums.Team.TEAM_ONE, GameEnums.Team.TEAM_TWO]:
 		var current := teams.members_of(team_id).size()
 		for i in range(current, team_size):
-			var class_id: StringName = Config.class_ids[(name_index + i) % Config.class_ids.size()]
-			var suffix := "" if team_id == GameEnums.Team.TEAM_ONE else ".2"
+			var class_id: StringName = Config.class_ids[(first_class + name_index + i) % Config.class_ids.size()]
+			var suffix := "" if name_index < BOT_NAMES.size() else ".%d" % (name_index / BOT_NAMES.size() + 1)
 			add_bot("%s%s" % [BOT_NAMES[name_index % BOT_NAMES.size()], suffix], class_id, team_id, difficulty)
 			name_index += 1
 

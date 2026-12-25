@@ -54,6 +54,11 @@ func _ready() -> void:
 func bind_player(controller: PlayerController) -> void:
 	player_controller = controller
 	hud.player_controller = controller
+	if not _match_running:
+		# The menu opens on whatever the session behind it was set up with.
+		var options: Dictionary = Game.session.get_meta("options", {})
+		main_menu.mode = Config.mode.id
+		main_menu.difficulty = options.get("bot_difficulty", Config.bots.default_difficulty)
 	_sync()
 
 # ------------------------------------------------------------ screen stack --
@@ -131,10 +136,11 @@ func start_match() -> void:
 	_match_running = true
 	_clear_stack()
 	var options: Dictionary = Game.session.get_meta("options", {})
-	if main_menu.difficulty == options.get("bot_difficulty", Config.bots.default_difficulty):
+	if main_menu.difficulty == options.get("bot_difficulty", Config.bots.default_difficulty) \
+			and main_menu.mode == Config.mode.id:
 		Game.session.start()
 	else:
-		await _rebuild({"bot_difficulty": main_menu.difficulty})
+		await _rebuild({"bot_difficulty": main_menu.difficulty, "mode": main_menu.mode})
 
 func restart_match() -> void:
 	_clear_stack()

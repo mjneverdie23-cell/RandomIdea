@@ -96,3 +96,25 @@ func test_paths_leave_room_for_the_widest_dinosaur() -> void:
 						tight = String(solid.id)
 				check(tight == "", "the path from %s to %s squeezes past %s at %s" % [from, to, tight, point])
 	session.queue_free()
+
+func test_terraces_are_climbed_by_their_ramp_only() -> void:
+	var session := make_session()
+	var map_rid: RID = await sync_navigation(session)
+	var compiled := session.compiled_map
+	for prop in session.map_definition.props:
+		if prop.kind != GameEnums.PropKind.PLATFORM or prop.blocks_nav:
+			continue
+		var top := prop.position
+		check(compiled.is_navigable(top), "bots can stand on %s" % prop.id)
+		var behind := top + Vector3(0, 0, prop.size.z * 0.5 + 2.0)
+		var path := NavigationServer3D.map_get_path(map_rid, behind, top, true)
+		check_greater(path.size(), 2.0, "%s can be reached from behind" % prop.id)
+		if path.size() > 2:
+			check_less(Vector2(path[-1].x - top.x, path[-1].z - top.z).length(), 0.5, "%s: the path arrives" % prop.id)
+			var entered := false
+			for i in range(1, path.size()):
+				var inside: bool = absf(path[i].z - top.z) < prop.size.z * 0.5 and absf(path[i].x - top.x) < prop.size.x * 0.5
+				if inside and not entered:
+					entered = true
+					check_less(path[i - 1].z, top.z - prop.size.z * 0.5 + 0.8, "%s is entered from its ramp side" % prop.id)
+	session.queue_free()

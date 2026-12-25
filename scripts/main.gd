@@ -6,6 +6,7 @@
 ##
 ## Command-line options (after `--`):
 ##   --seed 7            deterministic match seed
+##   --mode solo         game mode: pvp | solo (data/modes/)
 ##   --map jurassic_basin    map id from Config.get_map()
 ##   --difficulty hard   bot difficulty (easy | normal | hard)
 ##   --debug             on-screen debug readout
@@ -50,7 +51,8 @@ func attach_local_player() -> void:
 	ui.bind_player(player_controller)
 
 func _options_from_command_line() -> Dictionary:
-	var options := {"with_local_player": true}
+	# Coming back from a match keeps the mode that was being played.
+	var options := {"with_local_player": true, "mode": Config.mode.id}
 	var args := OS.get_cmdline_user_args()
 	var index := 0
 	while index < args.size():
@@ -62,6 +64,9 @@ func _options_from_command_line() -> Dictionary:
 				index += 1
 			"--map":
 				options["map_id"] = StringName(value)
+				index += 1
+			"--mode":
+				options["mode"] = StringName(value.to_upper())
 				index += 1
 			"--difficulty":
 				options["bot_difficulty"] = StringName(value.to_upper())

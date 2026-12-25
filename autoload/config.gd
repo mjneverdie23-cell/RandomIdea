@@ -10,9 +10,12 @@ const WEAPON_DIR := "res://data/weapons"
 const EQUIPMENT_DIR := "res://data/equipment"
 const CLASS_DIR := "res://data/classes"
 const ABILITY_DIR := "res://data/abilities"
+const MODE_DIR := "res://data/modes"
 
-## Tuning for match, round, bomb, economy, combat and movement.
+## Tuning for match, round, bomb, economy, combat and movement, as changed by `mode`.
 var game: GameConfig
+## The game mode being played. Change it with set_mode().
+var mode: GameModeData
 ## Bot difficulty and behaviour.
 var bots: BotConfig
 
@@ -22,6 +25,11 @@ var classes: Dictionary = {}      ## StringName -> CharacterClassData
 var abilities: Dictionary = {}    ## StringName -> AbilityData
 ## Class ids in a stable order - used by the class picker and bot rotation.
 var class_ids: Array[StringName] = []
+var modes: Dictionary = {}        ## StringName -> GameModeData
+## Mode ids in menu order.
+var mode_ids: Array[StringName] = []
+
+var _base_game: GameConfig
 
 func _ready() -> void:
 	reload()
@@ -45,6 +53,29 @@ func reload() -> void:
 	keys.sort()
 	for key in keys:
 		class_ids.append(key)
+
+	_base_game = game
+	modes = _load_directory(MODE_DIR)
+	mode_ids.assign(modes.keys())
+	mode_ids.sort_custom(func(a, b): return modes[a].order < modes[b].order)
+	if not mode_ids.is_empty():
+		set_mode(mode_ids[0])
+
+## Makes `game` the rules of a mode. Applies to matches configured from here on.
+func set_mode(id: StringName) -> void:
+	if not modes.has(id):
+		push_warning("Config: unknown game mode '%s'" % id)
+		return
+	mode = modes[id]
+	game = _base_game
+	if mode.overrides.is_empty():
+		return
+	game = _base_game.duplicate()
+	for property in mode.overrides:
+		if property in game:
+			game.set(property, mode.overrides[property])
+		else:
+			push_error("Config: mode '%s' overrides '%s', which GameConfig does not have" % [id, property])
 
 func _load_directory(path: String) -> Dictionary:
 	var out := {}

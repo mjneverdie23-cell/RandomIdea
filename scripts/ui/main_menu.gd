@@ -11,7 +11,10 @@ signal quit_pressed()
 const DIFFICULTIES := [&"EASY", &"NORMAL", &"HARD"]
 
 var difficulty: StringName = &"NORMAL"
+var mode: StringName = &""
 var _class_line: Label
+var _tagline: Label
+var _modes: TabStrip
 var _portrait: TextureRect
 var _difficulty_buttons: Dictionary = {}
 
@@ -27,8 +30,16 @@ func build() -> void:
 	var logo := UiKit.picture(load("res://assets/ui/logo.svg"), Vector2(92, 92))
 	var name := UiKit.label("RAPTOR STRIKE", &"Display")
 	name.add_theme_constant_override("line_spacing", 0)
-	var tagline := UiKit.label("Five dinosaurs a side. One Amber Charge.", &"Muted")
-	tagline.add_theme_font_size_override("font_size", 24)
+	_tagline = UiKit.label("", &"Muted")
+	_tagline.add_theme_font_size_override("font_size", 24)
+	_modes = TabStrip.new()
+	for id in Config.mode_ids:
+		_modes.add_tab(id, Config.modes[id].display_name).add_theme_font_size_override("font_size", 26)
+	_modes.custom_minimum_size.x = 340
+	_modes.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_modes.selected.connect(func(id: StringName):
+		mode = id
+		_tagline.text = Config.modes[id].description)
 
 	var nav := UiKit.column(2)
 	for entry in [["Play", play_pressed], ["Dinosaur", class_pressed], ["Armory", armory_pressed], ["Settings", settings_pressed], ["Quit", quit_pressed]]:
@@ -52,7 +63,8 @@ func build() -> void:
 
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	# Menu words are inset to leave room for their highlight, so the rest lines up with the text.
-	var column := UiKit.column(6, [_inset(UiKit.column(6, [logo, name, tagline])), UiKit.spacer(Vector2(0, 22), false),
+	var column := UiKit.column(6, [_inset(UiKit.column(6, [logo, name, _tagline])), UiKit.spacer(Vector2(0, 14), false),
+		_inset(_modes), UiKit.spacer(Vector2(0, 10), false),
 		nav, UiKit.spacer(Vector2(0, 16), false), _inset(setup)])
 	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	column.position.x = 76
@@ -75,5 +87,6 @@ func refresh() -> void:
 	if player != null:
 		_portrait.texture = UiKit.class_portrait(player.class_id)
 		_class_line.text = "%s, %s" % [player.class_data.display_name, player.class_data.role.to_lower()]
+	_modes.select(mode)
 	if _difficulty_buttons.has(difficulty):
 		_difficulty_buttons[difficulty].set_pressed_no_signal(true)

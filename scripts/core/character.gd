@@ -233,7 +233,13 @@ func _update_crouch(config: GameConfig) -> void:
 
 # ------------------------------------------------------------- round helpers --
 func spawn_at(position: Vector3, spawn_yaw: float) -> void:
+	# The physics server slides a kinematic body to its new place during the next step. Until
+	# then whoever spawns on the old spot would collide with it, or be carried along like on
+	# a moving platform. Setting the mode again makes the server take the position as is.
+	PhysicsServer3D.body_set_mode(get_rid(), PhysicsServer3D.BODY_MODE_STATIC)
+	PhysicsServer3D.body_set_mode(get_rid(), PhysicsServer3D.BODY_MODE_KINEMATIC)
 	global_position = position
+	force_update_transform()
 	velocity = Vector3.ZERO
 	yaw = spawn_yaw
 	pitch = 0.0

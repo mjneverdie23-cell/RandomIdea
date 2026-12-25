@@ -49,6 +49,9 @@ func refresh() -> void:
 		return
 	_message.text = ""
 	subtitle_label.text = "%s, %s. Number keys buy, Q and E change category." % [player.class_data.display_name, player.class_data.role.to_lower()]
+	# The menu covers the line on the HUD that says so.
+	if Game.session.bomb_sites.size() == 1:
+		subtitle_label.text = "Site %s is in play this round. %s" % [Game.session.bomb_sites[0].id, subtitle_label.text]
 	var previous := tabs.current
 	tabs.clear()
 	for category in Game.session.shop.list_for(player):

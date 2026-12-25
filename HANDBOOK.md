@@ -23,7 +23,7 @@ promise the architecture is meant to keep - if you find otherwise, that's a bug.
 11. [Shop items and prices](#11-shop-items-and-prices)
 12. [Starting money and economy rewards](#12-starting-money-and-economy-rewards)
 13. [Round settings](#13-round-settings)
-14. [Win conditions](#14-win-conditions)
+14. [Win conditions and game modes](#14-win-conditions-and-game-modes)
 15. [Bomb: timer, plant, defuse](#15-bomb-timer-plant-defuse)
 16. [Editing the map](#16-editing-the-map)
 17. [Map art: props, cliffs, jungle and materials](#17-map-art-props-cliffs-jungle-and-materials)
@@ -53,7 +53,7 @@ no external dependencies. After cloning, let the editor import the assets once (
 ```bash
 godot --path .                                   # play
 godot --path . -- --seed 7 --difficulty hard     # options go after the bare --
-godot --headless --path . res://tests/test_main.tscn        # 111 tests, ~75s, exit code 0/1
+godot --headless --path . res://tests/test_main.tscn        # 123 tests, ~75s, exit code 0/1
 godot --headless --path . res://tools/headless_match.tscn -- --verbose   # simulate a whole match
 godot --path . res://tools/screenshot.tscn -- --out shot.png --autostart # capture a frame
 ```
@@ -62,7 +62,8 @@ godot --path . res://tools/screenshot.tscn -- --out shot.png --autostart # captu
 
 | Option | Example | Effect |
 |---|---|---|
-| `--seed` | `--seed 7` | deterministic match seed |
+| `--mode` | `--mode solo` | game mode: `pvp` (5v5) or `solo` (1v1), see §14 |
+| `--seed` | `--seed 7` | repeatable match; without it every match is different |
 | `--map` | `--map jurassic_basin` | map id from `Config.get_map()` |
 | `--difficulty` | `--difficulty hard` | bot difficulty (`easy`/`normal`/`hard`) |
 | `--class` | `--class TANK` | your starting class |
@@ -90,6 +91,7 @@ autoload/                     singletons, loaded before everything else
 data/                         *** ALL TUNING LIVES HERE *** (.tres, inspector-editable)
   config/game_config.tres     match, round, bomb, economy, combat, movement
   config/bot_config.tres      bot difficulty and behaviour
+  modes/*.tres                game modes: which rules each one changes (§14)
   weapons/*.tres              25 guns and the claws
   equipment/*.tres            5 pieces of gear
   classes/*.tres              5 dinosaur classes
@@ -143,7 +145,7 @@ scenes/
   ui/hud.tscn                 the HUD layout (edit this to restyle)
   ui/ui_root.tscn             HUD + screens
 
-tests/                        111 tests, run headless (see §26)
+tests/                        123 tests, run headless (see §26)
 tools/                        match simulator, screenshots, and the scripts that made the assets
 web-prototype/                the earlier three.js prototype, kept for reference
 ```
@@ -552,7 +554,8 @@ a sniper kill pays 100.
 
 ## 13. Round settings
 
-**File: `data/config/game_config.tres` -> Round group.**
+**File: `data/config/game_config.tres` -> Round group.** A game mode can override any of these
+(see "Game modes" in §14); Solo 1v1 has a shorter buy phase and round.
 
 | Property | Default | Meaning |
 |---|---|---|
@@ -577,7 +580,7 @@ WARMUP -> BUY -> LIVE -> ROUND_END -> BUY (next round) ... -> MATCH_END
 
 ---
 
-## 14. Win conditions
+## 14. Win conditions and game modes
 
 **File: `data/config/game_config.tres` -> Match group.**
 
@@ -596,6 +599,33 @@ Examples:
 - **MR15 (first to 16, switch at 15):** `16 / 15 / 30`.
 - **Overtime instead of draws:** `overtime_enabled = true`; sides then switch every
   `overtime_rounds_per_half` rounds and everyone gets `overtime_starting_money`.
+
+### Game modes
+
+**Files: `data/modes/*.tres`.** The main menu offers one tab per file, sorted by `order`; the
+first is the default. The empty places in a match are filled by bots in every mode.
+
+| | PvP 5v5 (`pvp.tres`) | Solo 1v1 (`solo.tres`) |
+|---|---|---|
+| Players per team | 5 | 1 |
+| Match | first to 13, sides switch after 12, 12-12 is a draw | first to 7, sides switch after 6, a 13th round settles 6-6 |
+| Buy phase / round | 15 s / 115 s | 12 s / 75 s |
+| Money | the full economy (§12) | everyone is topped up to $4500 each round |
+| Bomb sites | both | one per round, A and B in turn |
+
+A mode is a `GameModeData`: a name, a description, `rotate_sites`, and `overrides`, a dictionary
+of `GameConfig` property names and values. Anything it does not list comes from
+`game_config.tres`, so tuning weapons or movement there reaches every mode. **To add a mode**,
+duplicate a file in `data/modes/`, give it a new `id` and `order`, and edit the overrides. For
+example `{"team_size": 2, "rounds_to_win": 9, "switch_sides_after_round": 8, "max_rounds": 16}`
+is a short 2v2.
+
+In code, `Config.set_mode(&"SOLO")` applies a mode, `Config.mode` is the current one, and
+`MatchSession.configure({"mode": &"SOLO"})` does it for a match. `Config.game` always holds the
+rules in force. The sites in play this round are `session.bomb_sites`; the map's full list is
+`session.map_definition.bomb_sites`.
+
+### How a round is won
 
 **Round** win conditions live in `RoundManager` and are deliberately explicit:
 
@@ -765,7 +795,7 @@ map.bomb_sites = [
 - The rect is the plantable footprint and must sit inside walkable areas.
 - The plant point is where bots head to plant - keep it clear of props
   (`tests/test_map.gd` checks this).
-- Everything adapts: `BombSystem.site_at()` scans all sites, the HUD prints whichever
+- Everything adapts: `BombSystem.site_at()` scans all sites in play, the HUD prints whichever
   `site_id` was planted, the site is marked on the ground and on the radar, defending bots
   split evenly across the sites, and attacking bots pick one (`BotBrain._plan_round()`; with
   exactly two sites it uses `site_b_preference`).
@@ -950,7 +980,8 @@ session.add_bot("Spike", &"TANK", GameEnums.Team.TEAM_TWO, &"HARD")   # one spec
 ```
 
 A new difficulty tier is a branch in `BotConfig.with_difficulty()`. Bot names come from
-`MatchSession.BOT_NAMES`; classes cycle through `Config.class_ids`.
+`MatchSession.BOT_NAMES`; classes cycle through `Config.class_ids`, starting at a random one when
+the teams are too small to show them all.
 
 ### What they already do
 
@@ -964,10 +995,12 @@ A new difficulty tier is a branch in `BotConfig.with_difficulty()`. Bot names co
 
 They do not use abilities.
 
-Walking is `_follow_path()`. Bots pass each other on the right (`_keep_right()`), and the
-navigation mesh stays `CompiledMap.NAV_CLEARANCE` (0.75 m) away from walls. Raise that if you
-add a class with a hitbox radius above it: a mesh that hugs the walls sends bodies into
-corners they cannot get around.
+Walking is `_follow_path()`. Team-mates pass through each other (a collision exception set in
+`MatchSession._create_character()`), enemies do not. The navigation mesh stays
+`CompiledMap.NAV_CLEARANCE` (0.75 m) away from walls. Raise that if you add a class with a hitbox
+radius above it: a mesh that hugs the walls sends bodies into corners they cannot get around.
+It is also cut along the edges of `PLATFORM` props, so bots go up by the `RAMP` that leads there.
+A platform without a ramp is out of their reach.
 
 ### Add a behaviour
 
@@ -990,7 +1023,7 @@ godot --headless --path . res://tools/headless_match.tscn -- --seed 21 --rounds 
 `--money` gives every bot the same budget each round, so the rounds are independent and the
 result says something about the map and the bots. Without it an early lead snowballs through
 the economy, and a single match can be completely one-sided. Use several seeds: on the shipped map,
-attackers won 38 of 80 equal-money rounds.
+attackers won 46 of 120 equal-money 5v5 rounds and 25 of 45 in Solo 1v1 (`--mode solo`).
 
 **Bots need no navigation authoring.** They use `NavigationAgent3D` against the navigation
 mesh `CompiledMap` generates, so they path correctly on any map you draw.
@@ -1039,7 +1072,7 @@ test runner uses it, between files. Restarting a match must not.
 ## 26. Testing
 
 ```bash
-godot --headless --path . res://tests/test_main.tscn      # 111 tests, ~75s, exit code 0 or 1
+godot --headless --path . res://tests/test_main.tscn      # 123 tests, ~75s, exit code 0 or 1
 godot --headless --path . res://tests/test_main.tscn -- --only ui,settings   # some of them
 godot --headless --path . res://tools/headless_match.tscn -- --seed 3 --verbose
 ```
@@ -1060,6 +1093,7 @@ godot --headless --path . res://tools/headless_match.tscn -- --seed 3 --verbose
 | `tests/test_arsenal.gd` | the roster, shell-by-shell reload, repeat purchases, corpses, bot grenades |
 | `tests/test_art.gd` | every weapon, class and icon has art; models fit their hitboxes and colliders |
 | `tests/test_settings.gd` | validation, presets, key bindings, saving, damaged settings files |
+| `tests/test_modes.gd` | both game modes: rules, team sizes, bomb sites taking turns, a whole duel |
 | `tests/test_ui.gd` | the real game driven through its menus: start, buy, rebind, pause, restart |
 
 Writing a test: create `tests/test_<thing>.gd` extending `TestCase` with `test_*` methods.

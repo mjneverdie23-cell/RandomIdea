@@ -15,6 +15,7 @@ func _close_game() -> void:
 	get_tree().paused = false
 	game.queue_free()
 	await get_tree().process_frame
+	Config.set_mode(Config.mode_ids[0])
 
 func _start() -> void:
 	ui.start_match()
@@ -195,4 +196,24 @@ func test_the_hud_follows_whoever_you_are_watching() -> void:
 		await get_tree().process_frame
 	check_equal(ui.hud.radar.focus, mate, "the radar is centred on the team-mate")
 	check_equal(ui.hud.area_label.text, "A Site", "the place name is theirs")
+	await _close_game()
+
+func test_playing_a_duel_from_the_main_menu() -> void:
+	await _open_game()
+	check_equal(ui.main_menu.mode, &"PVP", "5v5 is selected at first")
+	Game.session.set_local_player_class(&"ASSASSIN")
+	_click(ui.main_menu, "Solo 1v1")
+	_click(ui.main_menu, "Play")
+	for i in 4:
+		await get_tree().process_frame
+	check_equal(Game.session.characters.size(), 2, "one opponent")
+	check_equal(Game.local_player().class_id, &"ASSASSIN", "the chosen dinosaur is kept")
+	check_equal(ui.player_controller.character, Game.local_player(), "the player controls the new character")
+	Game.session.round_manager.skip_phase()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(ui.hud.get_node("%Objective").text.contains("Site A this round"), "the HUD says where")
+	check(ui.shop.subtitle_label.text.contains("Site A"), "and so does the buy menu")
+	await ui.restart_match()
+	check_equal(Game.session.characters.size(), 2, "a restart keeps the mode")
 	await _close_game()

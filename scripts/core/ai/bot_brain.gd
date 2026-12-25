@@ -109,7 +109,7 @@ func _on_phase_changed(phase: int) -> void:
 
 ## Picks the site this bot attacks or defends for the round.
 func _plan_round() -> void:
-	var sites: Array[BombSiteData] = session.map_definition.bomb_sites
+	var sites: Array[BombSiteData] = session.bomb_sites
 	if sites.is_empty():
 		return
 	# Defenders cover every site, with the odd one out chosen fresh each round.
@@ -294,16 +294,16 @@ func _find_watch_direction() -> Vector3:
 	return best.normalized()
 
 func _site_by_id(id: StringName) -> BombSiteData:
-	for site in session.map_definition.bomb_sites:
+	for site in session.bomb_sites:
 		if site.id == id:
 			return site
-	return session.map_definition.bomb_sites[0]
+	return session.bomb_sites[0]
 
 ## Support the carrier: head for whichever site they are closest to.
 func _site_nearest_to(position: Vector3, fallback: BombSiteData) -> BombSiteData:
 	var best := fallback
 	var best_distance := INF
-	for site in session.map_definition.bomb_sites:
+	for site in session.bomb_sites:
 		var distance := position.distance_to(site.plant_point)
 		if distance < best_distance:
 			best_distance = distance
@@ -559,18 +559,20 @@ func _follow_path() -> Vector3:
 	direction.y = 0.0
 	if direction.length() < 0.05:
 		return Vector3.ZERO
-	return _keep_right(direction.normalized())
+	return _spread_out(direction.normalized())
 
-## Two bots walking into each other would push forever. Everyone passes on the right.
-func _keep_right(direction: Vector3) -> Vector3:
-	for other in session.characters:
-		if other == character or not other.health.alive:
+## Team-mates can overlap, but it looks better when they do not. Always weaker than the
+## wish to move forwards, so it can never hold anyone back.
+func _spread_out(direction: Vector3) -> Vector3:
+	for mate in session.teams.members_of(character.team_id):
+		if mate == character or not mate.health.alive:
 			continue
-		var gap: Vector3 = other.global_position - character.global_position
-		gap.y = 0.0
-		if gap.length() < 1.6 and direction.dot(gap.normalized()) > 0.5:
-			return (direction + direction.cross(Vector3.UP) * 0.9).normalized()
-	return direction
+		var away: Vector3 = character.global_position - mate.global_position
+		away.y = 0.0
+		var gap := away.length()
+		if gap > 0.01 and gap < 1.3:
+			direction += away / gap * 0.5 * (1.0 - gap / 1.3)
+	return direction.normalized()
 
 func _update_stuck(delta: float) -> void:
 	var moved = character.global_position.distance_to(_last_position)

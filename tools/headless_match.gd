@@ -2,6 +2,8 @@
 ##
 ##   godot --headless --path . res://tools/headless_match.tscn -- --seed 7 --verbose
 ##
+## --mode solo plays that mode instead of the default one.
+##
 ## --money 4500 gives everyone that much at the start of every round and takes their gear
 ## away. Rounds are then independent of each other, which is what you want when measuring
 ## whether the map and the bots favour a side: normally, winning early snowballs.
@@ -23,6 +25,8 @@ var started_at := 0
 func _ready() -> void:
 	var arguments := _parse_arguments()
 	verbose = arguments.has("verbose")
+	if arguments.has("mode"):
+		Config.set_mode(StringName(String(arguments["mode"]).to_upper()))
 	var seed_value := int(arguments.get("seed", Config.game.seed))
 	var round_limit := int(arguments.get("rounds", Config.game.max_rounds + 4))
 

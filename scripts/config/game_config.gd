@@ -112,7 +112,8 @@ extends Resource
 
 # ----------------------------------------------------------------- simulation --
 @export_group("Simulation")
-## Seed for the deterministic RNG. Change it for a different (still repeatable) match.
+## Seed tools/headless_match uses when given none. In the game every match is different
+## unless it is started with --seed.
 @export var seed: int = 20260831
 
 ## Damage multiplier for a hit zone, before the weapon's own headshot multiplier.

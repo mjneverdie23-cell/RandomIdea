@@ -134,14 +134,16 @@ func test_bot_decisions_are_deterministic_for_a_seed() -> void:
 	check_equal(runs[0], runs[1], "the same seed produces the same plans and purchases")
 
 func test_every_class_walks_to_its_post_without_getting_stuck() -> void:
-	var session := make_session({"seed": 5})
-	for id in Config.class_ids:
-		session.add_bot("Guard %s" % id, id, GameEnums.Team.TEAM_TWO)
-	session.add_player("Idle", &"TANK", GameEnums.Team.TEAM_ONE)
-	await start_live_round(session)
-	await advance(session, 25.0)
-	for brain in session.bots:
-		var body: Character = brain.character
-		var left := Vector2(body.global_position.x - brain.goal_position.x, body.global_position.z - brain.goal_position.z).length()
-		check_less(left, 2.5, "%s reached its post" % body.character_name)
-	session.queue_free()
+	for seed_value in [5, 6, 9, 109]:
+		var session := make_session({"seed": seed_value})
+		for id in Config.class_ids:
+			session.add_bot("Guard %s" % id, id, GameEnums.Team.TEAM_TWO)
+		session.add_player("Idle", &"TANK", GameEnums.Team.TEAM_ONE)
+		await start_live_round(session)
+		await advance(session, 22.0)
+		for brain in session.bots:
+			var body: Character = brain.character
+			var left := Vector2(body.global_position.x - brain.goal_position.x, body.global_position.z - brain.goal_position.z).length()
+			check_less(left, 2.5, "%s reached its post (seed %d)" % [body.character_name, seed_value])
+		session.queue_free()
+		await get_tree().process_frame

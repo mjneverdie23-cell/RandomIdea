@@ -141,7 +141,7 @@ func _draw_markers(camera: Camera3D) -> void:
 	if bomb.is_planted() or bomb.is_dropped():
 		_draw_tag(camera, bomb.position + Vector3(0, 1.1, 0), "BOMB", UiKit.DANGER if bomb.is_planted() else UiKit.AMBER, font)
 	else:
-		for site in session.map_definition.bomb_sites:
+		for site in session.bomb_sites:
 			var centre: Vector2 = site.rect.get_center()
 			_draw_tag(camera, Vector3(centre.x, 3.2, centre.y), String(site.id), UiKit.AMBER, font)
 
