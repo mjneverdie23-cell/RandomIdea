@@ -1,12 +1,24 @@
 import * as THREE from 'three';
 import type { Ctx, System } from '../core/types.ts';
-import { HALF, N } from '../core/world.ts';
-/** Placeholder: coarse untextured terrain so other systems have something to stand on. */
+import { Baker } from './bake.ts';
+import { sharedUniforms } from './material.ts';
+import { Streets } from './streets.ts';
+import { CFG, Terrain } from './terrain.ts';
+import { loadDetail, makeMaps } from './textures.ts';
+
+/** Everything below people's feet: terrain, streets, bridges, tunnels, quays, walls, stairs and street furniture. */
 export function create(): System {
-  return { name: 'ground', init(ctx: Ctx) {
-    const S = 8, n = (N - 1) / S + 1, g = new THREE.PlaneGeometry(2 * HALF, 2 * HALF, n - 1, n - 1); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, ctx.world.isWater(p.getX(i), p.getZ(i)) ? -2 : ctx.world.heightAt(p.getX(i), p.getZ(i)) - .1); g.computeVertexNormals();
-    ctx.scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x6f7a5c })));
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x24465c, roughness: .2 })); ctx.scene.add(w);
-  } };
+  let terrain: Terrain;
+  return {
+    name: 'ground',
+    async init(ctx: Ctx) {
+      const root = new THREE.Group(); root.name = 'ground'; ctx.scene.add(root); const q = ctx.settings.quality, log = (s: string, t: number) => { if (ctx.params.has('gdebug')) console.info(`[ground] ${s} ${(performance.now() - t).toFixed(0)} ms`); };
+      let t = performance.now(); const detail = await loadDetail(q === 'low' ? 2 : 8); log('textures', t); t = performance.now();
+      const maps = makeMaps(ctx.world, detail); log('maps', t); t = performance.now(); const streets = new Streets(ctx.world, ctx.roads, maps); log(`streets, ${streets.lamps.length} lamps`, t);
+      const shared = sharedUniforms(ctx, detail, maps, q === 'low' ? 60 : q === 'medium' ? 90 : 130), baker = new Baker(ctx.renderer, streets, detail, maps, CFG[q].near); terrain = new Terrain(ctx, baker, shared); root.add(terrain.group);
+      if (!ctx.scene.getObjectByName('water')) { const w = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x16303c, roughness: .18 })); w.name = 'ground-water'; root.add(w); }
+      (window as any).__ground = { terrain, streets, baker };
+    },
+    late() { terrain.update(); },
+  };
 }

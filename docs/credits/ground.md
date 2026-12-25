@@ -1,0 +1,2 @@
+# Ground credits
+- Ground and wall textures in `public/textures/ground` are packed from ambientCG scans (Lennart Demes), CC0 1.0, https://ambientcg.com: Asphalt015, PavingStones070, PavingStones006, Gravel002, Ground044, Grass004, Ground047, Rock028, Ground027, Gravel020, Planks006, Concrete031, Bricks076B, Bricks044, Moss003, Asphalt026B. Fetched from https://huggingface.co/datasets/nyuuzyou/ambientcg. Packed by `tools/assets/ground/make_textures.py`.
