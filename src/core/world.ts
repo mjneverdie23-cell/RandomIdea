@@ -63,7 +63,7 @@ export class World {
     this.setBuildings(decodeBuildings(b, bm.names));
   }
   setBuildings(bs: Building[]) {
-    this.buildings = bs;
+    this.buildings = bs; for (const b of bs) if (b.name === 'Bygarasjen') b.minHeight = Math.max(b.minHeight, 5.2);   // car park on pillars: buses and Bybanen run underneath
     for (const b of bs) {
       for (let cz = cellOf(b.minZ); cz <= cellOf(b.maxZ); cz++) for (let cx = cellOf(b.minX); cx <= cellOf(b.maxX); cx++) (this.inside[cz * GN + cx] ??= []).push(b.id);
       for (const r of b.rings) for (let i = 0, n = r.length; i < n; i += 2) {

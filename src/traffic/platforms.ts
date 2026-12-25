@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { applyEnv } from '../core/shading.ts';
 import type { Ctx } from '../core/types.ts';
 import { Strip, canvas } from './railview.ts';
-import type { Poly } from './util.ts';
+import { pointInRing } from '../core/world.ts';
+import { Poly } from './util.ts';
 interface Platform { x: number; z: number; group: THREE.Group }
 export class Platforms {
   ctx: Ctx; list: Platform[] = []; /** centre of every mapped platform */ mids: [number, number, number][] = []; private stone: THREE.Material; private metal: THREE.Material; private glass: THREE.Material; private used = new Set<number>(); private signs = new Map<string, THREE.Material>();
@@ -25,10 +26,10 @@ export class Platforms {
     // body: follows the track on the near side
     for (let i = 0; i < n; i++) {
       const a = s0 + (s1 - s0) * i / n, b = s0 + (s1 - s0) * (i + 1) / n, flip = (q: number[][]) => side > 0 ? q : [q[1], q[0], q[3], q[2]], quad = (o0: number, o1: number, g: number, dy = 0) => { const q = flip([at(a, o0), at(a, o1), at(b, o1), at(b, o0)]); for (const v of q) v[1] += dy; S.quad(q[0], q[1], q[2], q[3], up, uv, g); };
-      quad(half, half + width, .5); quad(half, half + .28, .82, .004); quad(half + .55, half + .85, .95, .004); const t = path.at((a + b) / 2), low = (v: number[]) => [v[0], v[1] - h - .6, v[2]], A = at(a, half), B = at(b, half), C = at(a, half + width), D = at(b, half + width), nn = [t.dz * side, 0, -t.dx * side];
-      S.quad(low(A), low(B), B, A, nn, uv, .6); S.quad(low(D), low(C), C, D, [-nn[0], 0, -nn[2]], uv, .5);
+      quad(half, half + width, .24); quad(half, half + .28, .42, .004); quad(half + .55, half + .85, .72, .004); const t = path.at((a + b) / 2), low = (v: number[]) => [v[0], v[1] - h - .6, v[2]], A = at(a, half), B = at(b, half), C = at(a, half + width), D = at(b, half + width), nn = [t.dz * side, 0, -t.dx * side];
+      S.quad(low(A), low(B), B, A, nn, uv, .3); S.quad(low(D), low(C), C, D, [-nn[0], 0, -nn[2]], uv, .26);
     }
-    for (const [s, e] of [[s0, -1], [s1, 1]]) { const A = at(s, half), B = at(s, half + width), t = path.at(s), l = (v: number[]) => [v[0], v[1] - h - .6, v[2]]; S.quad(l(A), l(B), B, A, [t.dx * e, 0, t.dz * e], uv, .5); }
+    for (const [s, e] of [[s0, -1], [s1, 1]]) { const A = at(s, half), B = at(s, half + width), t = path.at(s), l = (v: number[]) => [v[0], v[1] - h - .6, v[2]]; S.quad(l(A), l(B), B, A, [t.dx * e, 0, t.dz * e], uv, .26); }
     const back = half + width - .35;
     for (let k = 0; k < shelters; k++) { const s = s0 + (s1 - s0) * (k + .5) / shelters, c = at(s, back - .55), t = path.at(s), r = Math.atan2(t.dz, t.dx); for (const e of [-2.1, 0, 2.1]) { const q = at(s + e, back); M.box(q[0], q[1], q[2], .08, 2.45, .08, r, .3); } M.box(c[0], c[1] + 2.45, c[2], 4.6, .1, 1.6, r, .22); const z = at(s, back); Q.box(z[0], z[1] + .15, z[2], 4.2, 2.2, .03, r); const seat = at(s, back - .4); M.box(seat[0], seat[1] + .42, seat[2], 2.6, .06, .4, r, .62); for (const e of [-1, 1]) { const w = at(s + e * 2.1, back - .45); Q.box(w[0], w[1] + .15, w[2], .03, 2.2, .95, r); } }
     const sg = at(s0 + (s1 - s0) * .5, back), t = path.at(mid), r = Math.atan2(t.dz, t.dx); for (const e of [-1.35, 1.35]) { const q = at(mid + e, back + .05); M.box(q[0], q[1], q[2], .07, 3.25, .07, r, .3); }
@@ -44,10 +45,17 @@ export class Platforms {
     // cut across every 6 m: gives both the top surface and the walkable deck
     const cut = (t: number) => { const c: number[] = []; for (let i = 0; i < n; i++) { const a = v[i], b = v[(i + 1) % n], f = (q: THREE.Vector2) => (q.x - cx) * ux + (q.y - cz) * uz - t, A = f(a), B = f(b); if (A < 0 !== B < 0) { const k = A / (A - B), x = a.x + (b.x - a.x) * k, z = a.y + (b.y - a.y) * k; c.push((z - cz) * ux - (x - cx) * uz); } } return c.length > 1 ? [Math.min(...c), Math.max(...c)] : null; }; let t0 = 1e9, t1 = -1e9; for (const q of v) { const t = (q.x - cx) * ux + (q.y - cz) * uz; t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
     const m = Math.max(2, Math.ceil((t1 - t0) / 6)), at = (t: number, d: number) => { const x = cx + ux * t - uz * d, z = cz + uz * t + ux * d; return [x, y(cx + ux * t, cz + uz * t), z]; }, up = [0, 1, 0], uv = [0, 0, 1, 0, 1, 1, 0, 1], low = (p: number[]) => [p[0], p[1] - h - .7, p[2]];
-    for (let i = 0; i < m; i++) { const a = t0 + .15 + (t1 - t0 - .3) * i / m, b = t0 + .15 + (t1 - t0 - .3) * (i + 1) / m, p = cut(a), q = cut(b); if (!p || !q) continue; const A = at(a, p[0]), B = at(a, p[1]), C = at(b, q[1]), D = at(b, q[0]); S.quad(A, B, C, D, up, uv, .52); for (const [l, o0, o1] of [[.86, 0, .3], [.95, .7, 1]]) { const lift = (w: number[]) => [w[0], w[1] + .004, w[2]]; S.quad(lift(at(a, p[0] + o0)), lift(at(a, p[0] + o1)), lift(at(b, q[0] + o1)), lift(at(b, q[0] + o0)), up, uv, l); S.quad(lift(at(a, p[1] - o1)), lift(at(a, p[1] - o0)), lift(at(b, q[1] - o0)), lift(at(b, q[1] - o1)), up, uv, l); }
-      S.quad(low(D), low(A), A, D, [uz, 0, -ux], uv, .55); S.quad(low(B), low(C), C, B, [-uz, 0, ux], uv, .55); if (!i) S.quad(low(A), low(B), B, A, [-ux, 0, -uz], uv, .5); if (i === m - 1) S.quad(low(C), low(D), D, C, [ux, 0, uz], uv, .5);
+    for (let i = 0; i < m; i++) { const a = t0 + .15 + (t1 - t0 - .3) * i / m, b = t0 + .15 + (t1 - t0 - .3) * (i + 1) / m, p = cut(a), q = cut(b); if (!p || !q) continue; const A = at(a, p[0]), B = at(a, p[1]), C = at(b, q[1]), D = at(b, q[0]); S.quad(A, B, C, D, up, uv, .24); for (const [l, o0, o1] of [[.42, 0, .3], [.72, .7, 1]]) { const lift = (w: number[]) => [w[0], w[1] + .004, w[2]]; S.quad(lift(at(a, p[0] + o0)), lift(at(a, p[0] + o1)), lift(at(b, q[0] + o1)), lift(at(b, q[0] + o0)), up, uv, l); S.quad(lift(at(a, p[1] - o1)), lift(at(a, p[1] - o0)), lift(at(b, q[1] - o0)), lift(at(b, q[1] - o1)), up, uv, l); }
+      S.quad(low(D), low(A), A, D, [uz, 0, -ux], uv, .28); S.quad(low(B), low(C), C, B, [-uz, 0, ux], uv, .28); if (!i) S.quad(low(A), low(B), B, A, [-ux, 0, -uz], uv, .26); if (i === m - 1) S.quad(low(C), low(D), D, C, [ux, 0, uz], uv, .26);
       const e = at(a, (p[0] + p[1]) / 2), f = at(b, (q[0] + q[1]) / 2); W.addDeck([...e, ...f], Math.min(p[1] - p[0], q[1] - q[0]) / 2, 1); }
     const G = new THREE.Mesh(S.geometry(), this.stone); G.receiveShadow = true; const g = new THREE.Group(); g.add(G); this.ctx.scene.add(g); this.list.push({ x: cx, z: cz, group: g });
+  }
+  /** Columns under a building that stands above streets and tracks. */
+  pillars(name: string) {
+    const W = this.ctx.world, b = W.buildings.find(q => q.name === name && q.minHeight > 3); if (!b) return; const r = b.rings[0], S = new Strip(); let bl = 0, ux = 1, uz = 0; for (let i = 0; i < r.length; i += 2) { const dx = r[(i + 2) % r.length] - r[i], dz = r[(i + 3) % r.length] - r[i + 1], l = Math.hypot(dx, dz); if (l > bl) { bl = l; ux = dx / l; uz = dz / l; } }
+    const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2, R = Math.hypot(b.maxX - b.minX, b.maxZ - b.minZ) / 2, tracks = this.ctx.roads.rail.edges.filter(e => !(e.flags & 2) && Math.hypot(e.pts[0] - cx, e.pts[2] - cz) < R + e.len).map(e => new Poly(e.pts));
+    for (let a = -R; a <= R; a += 11) for (let c = -R; c <= R; c += 11) { const x = cx + ux * a - uz * c, z = cz + uz * a + ux * c; if (!pointInRing(r, x, z) || tracks.some(t => t.project(x, z).d < 3) || W.groundAt(x, z).deck) continue; const n = this.ctx.roads.nearest(x, z, 9); if (n && n.dist < n.edge.width / 2 + .7) continue; const y = W.heightAt(x, z); S.box(x, y - .3, z, .7, b.base + b.minHeight - y + .5, .7, Math.atan2(uz, ux), .3); W.addCollider({ x, z, r: .45, y0: y - 1, y1: y + 6, tag: 'pole' }); }
+    if (S.empty) return; const m = new THREE.Mesh(S.geometry(), this.stone), g = new THREE.Group(); m.castShadow = true; g.add(m); this.ctx.scene.add(g); this.list.push({ x: cx, z: cz, group: g });
   }
   update() { const c = this.ctx.camera.position; for (const p of this.list) p.group.visible = Math.hypot(p.x - c.x, p.z - c.z) < 420; }
 }

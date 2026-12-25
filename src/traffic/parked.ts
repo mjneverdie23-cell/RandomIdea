@@ -43,13 +43,13 @@ export class ParkedField {
     for (const [ri, q] of rows.entries()) for (let a = x0 + pitch / 2 + .3; a < x1 - pitch / 2 && m < max; a += pitch) {
       const k = Math.round(a * 10); if (hash(i * 7 + ri, k, 22) > fill) continue; const x = a * ux - q.c * uz, z = a * uz + q.c * ux; let h = along ? headingOf(ux, uz) : headingOf(-uz, ux); if (!along && (q.dir < 0 || !q.dir && hash(i, k, 23) < .5)) h += Math.PI; if (hash(i, k, 24) < .25) h += Math.PI;
       const s = Math.sin(h), c = -Math.cos(h); let ok = true; for (const t of [-2, 2]) for (const u of [-.8, .8]) { const px = x + s * t - c * u, pz = z + c * t + s * u; if (!pointInRing(o, px, pz)) ok = false; for (let v = 1; ok && v < r.length; v++) if (pointInRing(r[v], px, pz)) ok = false; } if (!ok) continue;
-      const y = this.w.heightAt(x, z), g = this.w.normalAt(x, z); if (g.y < .97 || !this.clear(x, z, y, h, 2)) continue; const e = this.g.nearest(x, z, 12, f => f.cls <= 9 && !(f.flags & 3)); if (e && e.dist < e.edge.width / 2 + 2.4) { const along2 = Math.abs(e.dirX * s + e.dirZ * c); if (along2 < .6 ? e.dist < e.edge.width / 2 + 2.2 : e.dist < e.edge.width / 2 + 1) continue; }
+      const y = this.w.heightAt(x, z), g = this.w.normalAt(x, z); if (g.y < .97 || !this.clear(x, z, y, h, 2) || this.onRail(x, z, 4.3)) continue; const e = this.g.nearest(x, z, 12, f => f.cls <= 9 && !(f.flags & 3)); if (e && e.dist < e.edge.width / 2 + 2.4) { const along2 = Math.abs(e.dirX * s + e.dirZ * c); if (along2 < .6 ? e.dist < e.edge.width / 2 + 2.2 : e.dist < e.edge.width / 2 + 1) continue; }
       out.push({ key: 1e8 + i * 4096 + (k & 4095), x, y, z, heading: h, roll: 0, pickA: hash(i, k, 25), pickB: hash(i, k, 26), lot: true }); m++;
     }
   }
   private railCells: Map<number, [number, number][]> | null = null;
-  private onRail(x: number, z: number): boolean {
+  private onRail(x: number, z: number, r = 3.4): boolean {
     if (!this.railCells) { this.railCells = new Map(); for (const e of this.g.rail.edges) if (!(e.flags & 2)) for (let t = 0; t < e.len; t += 2) { const p = this.g.at(e, t), k = cellKey(Math.floor(p.x / 16), Math.floor(p.z / 16)); let L = this.railCells.get(k); if (!L) this.railCells.set(k, L = []); L.push([p.x, p.z]); } }
-    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const [a, b] of this.railCells.get(cellKey(Math.floor(x / 16) + dx, Math.floor(z / 16) + dz)) ?? []) if (Math.hypot(a - x, b - z) < 3.4) return true; return false;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const [a, b] of this.railCells.get(cellKey(Math.floor(x / 16) + dx, Math.floor(z / 16) + dz)) ?? []) if (Math.hypot(a - x, b - z) < r) return true; return false;
   }
 }

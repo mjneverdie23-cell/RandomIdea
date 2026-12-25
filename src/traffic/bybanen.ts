@@ -21,13 +21,16 @@ export class Bybanen {
       if (!r.data.dir) { const pts: [number, number][] = [], p = r.data.p; for (let k = 0; k < p.length; k += 3) pts.push([p[k], p[k + 2]]); ctx.traffic.lines.push({ id: `bybanen-${r.data.line}`, name: `Bybanen ${r.data.line}: ${r.stops[0].name} - ${r.end}`, kind: 'tram', color: COLORS[r.data.line], pts }); }
     }
     this.sim.onStop = t => { const v = this.cars.get(t.id); if (v) ctx.audio.play('door_chime', { pos: v[3].pos, vol: .6 }); }; this.sim.onStart = t => { const v = this.cars.get(t.id); if (v) { v[0].controls.horn = true; t.hot = true; t.bell = Math.max(t.bell, .5); } }; this.sim.onBell = t => { const v = this.cars.get(t.id); if (v) v[0].controls.horn = true; };
-    for (const t of this.sim.trams) rides.list.push({ id: `tram-${t.id}`, get label() { const r = R[t.route]; return `Bybanen ${r.data.line} to ${r.end}`; }, cars: () => this.cars.get(t.id) ?? [], at: () => t.doors ? this.stopOf.get(R[t.route].stops[t.stop]?.name ?? '') ?? null : null, next: () => R[t.route].stops[t.stop]?.name ?? null, exit: v => { const e = this.stand.get(`${t.route}:${R[t.route].stops[t.stop]?.name}`), p = R[t.route].path.project(v.pos.x, v.pos.z), a = R[t.route].path.at(p.s), side = (e as any)?.side ?? 1; return { x: a.x - a.dz * side * 2.7, y: a.y + .35, z: a.z + a.dx * side * 2.7, heading: v.heading + side * Math.PI / 2 }; } });
+    for (const t of this.sim.trams) rides.list.push({ id: `tram-${t.id}`, get label() { const q = R[t.route], r = t.stop >= q.stops.length - 1 ? R[q.next] : q; return `Bybanen ${r.data.line} to ${r.end}`; }, cars: () => this.cars.get(t.id) ?? [], at: () => t.doors ? this.stopOf.get(R[t.route].stops[t.stop]?.name ?? '') ?? null : null, next: () => { const q = R[t.route], i = t.stop + (t.dwell > 0 ? 1 : 0); return i < q.stops.length ? q.stops[i].name : R[q.next].stops[1]?.name ?? null; }, exit: v => { const e = this.stand.get(`${t.route}:${R[t.route].stops[t.stop]?.name}`), p = R[t.route].path.project(v.pos.x, v.pos.z), a = R[t.route].path.at(p.s), side = (e as any)?.side ?? 1; return { x: a.x - a.dz * side * 2.7, y: a.y + .35, z: a.z + a.dx * side * 2.7, heading: v.heading + side * Math.PI / 2 }; } });
     bodies.extra.push(() => this.boxes);
   }
-  private boxes: Obstacle[] = [];
+  private boxes: Obstacle[] = []; private towed = new Map<number, number>();
   update(dt: number, ctx: Ctx) {
     const P = ctx.player.pos, S = this.sim; S.view.x = P.x; S.view.z = P.z; S.obstacles = this.b.others; if (this.fleet) for (const o of this.fleet.sim.boxes()) if (Math.hypot(o.x - P.x, o.z - P.z) < 330) S.obstacles.push(o);
-    S.update(dt); this.boxes.length = 0; let n = 0;
+    S.update(dt);
+    // a wreck left on the rails is towed away once nobody looks
+    for (const t of S.trams) { const k = t.blocked?.body as unknown as Vehicle | undefined; if (t.v < .1 && t.waiting && k && k.driver === 'none') { const w = (this.towed.get(t.id) ?? 0) + dt; this.towed.set(t.id, w); if (w > 20 && (w > 60 || !this.b.sees(k.pos.x, k.pos.y + 1, k.pos.z)) && ctx.player.vehicle !== k) { this.b.remove(k); this.towed.delete(t.id); } } else this.towed.delete(t.id); }
+    this.boxes.length = 0; let n = 0;
     for (const t of S.trams) {
       const r = S.routes[t.route], p = r.path.at(t.s - LENGTH / 2), d = Math.hypot(p.x - P.x, p.z - P.z), out = p.x < -4090 || p.z > 4100; let v = this.cars.get(t.id);
       if (d > 520 || out) { if (v) { if (v.includes(ctx.player.vehicle!)) { this.place(t, v, ctx); continue; } for (const q of v) this.b.remove(q); this.cars.delete(t.id); } continue; }
