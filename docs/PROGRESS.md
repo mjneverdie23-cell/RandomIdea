@@ -5,7 +5,9 @@ Read this first when resuming. Each owner keeps `docs/progress/<dir>.md` current
 ## State
 - [x] Map pipeline (`tools/pipeline`): fetch 20 s, build 60 s. Needs a Python venv with `tools/pipeline/requirements.txt`.
 - [x] Engine core, contracts, headless screenshot tool, tests
-- [ ] Wave 1: ground, city, env, vehicles, traffic, people, ui (parallel subagents, one per directory)
+- [x] Wave 1 first pass: all seven systems boot together without errors (2026-12-25 10:00 UTC)
+- [ ] Wave 1 finishing, group A (running from 10:05 UTC): vehicles (rental scooters, car models, boats), traffic (trains, Fløibanen, gondola, soak test), people (start position, police, combat, riders), env (far mountains, light, grass, post-processing)
+- [ ] Wave 1 finishing, group B (after A): ground (street furniture, lamps, stairs check), city (landmark polish, white timber colours, night), ui (audio, phone, touch, shops)
 - [x] Optional Google 3D Tiles mode (`src/google`), alignment tested offline only: no key here to test the live service
 - [x] `node tools/pack.mjs` builds `dist-pack/` for the claude.ai artifact (binaries wrapped as JSON so shared links work)
 - [ ] Wave 2: integration, balancing, performance, LiDAR building heights if the hosts get allowed
