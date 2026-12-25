@@ -12,6 +12,13 @@ Read this first when resuming. Each owner keeps `docs/progress/<dir>.md` current
 - Missions: **dropped for now** at the user's request (2026-12-25). Do not build them unless asked again.
 - [ ] Publish build
 
+## Decision: stay a browser game (2026-12-25)
+User asked to choose between browser and Unreal/Godot. Chosen: browser (three.js).
+- The city is generated from ~10 MB of map data at load time, so size is not the limit; the 50 MB budget is only for the web link.
+- The build container has no GPU and ~29 GB free disk: Unreal cannot be installed or tested there, and only Godot 3.5 is packaged.
+- If more detail is wanted: wrap the same game as a desktop app with a larger texture/model pack (no 50 MB budget).
+- If Unreal is wanted later: `tools/pipeline` output (terrain, footprints, road and rail graph, trees) and the GLB models carry over; game code does not. Needs the user's own gaming PC.
+
 ## How to resume after a limit reset
 1. `git pull`, `npm install`, `npm test`, then `node tools/shot.mjs .shots/now.png "nomenu=1"`.
 2. Read `docs/progress/*.md`; continue the first unfinished item of each.
