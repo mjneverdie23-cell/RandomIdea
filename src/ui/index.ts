@@ -21,10 +21,10 @@ import { applySave, newGame, readSave, writeSave } from './save.ts';
 type Mode = GameState['mode'];
 export function create(): System {
   let ctx: Ctx, hud: Hud, hudOff: Flag, mini: MiniMap, tiles: MapTiles, marks: Markers, gps: Gps, map: BigMap, menus: Menus, flight: TitleFlight, photo: PhotoMode, fadeEl: HTMLElement, hint: HTMLElement, audio: AudioEngine, phone: Phone, touch: Touch, touchOn: Flag; const taxi = new Taxi(), shops = new Shops();
-  let last = performance.now(), W = 1, H = 1, title = false, autosave = 60, lostLock = 0, visitT = 0, hintT = 0, routed = '', resetFov = false;
+  let last = performance.now(), W = 1, H = 1, title = false, autosave = 60, lostLock = 0, freed = false, freedAt = -1e9, visitT = 0, hintT = 0, routed = '', resetFov = false;
   const root = document.getElementById('ui')!;
   const click = () => ctx.audio.play('click', { vol: .5 });
-  const mode = (m: Mode, paused: boolean) => { const was = ctx.state.mode; setState(ctx, { paused, mode: m }); ctx.input.enabled = m === 'playing' || m === 'phone' || m === 'dead' || m === 'busted'; if (m === 'playing') { if (!ctx.settings.touch && was !== 'dead' && was !== 'busted') ctx.input.lock(); } else ctx.input.unlock(); };
+  const mode = (m: Mode, paused: boolean) => { const was = ctx.state.mode; setState(ctx, { paused, mode: m }); ctx.input.enabled = m === 'playing' || m === 'phone' || m === 'dead' || m === 'busted'; if (m === 'playing') { if (!ctx.settings.touch && was !== 'dead' && was !== 'busted') ctx.input.lock(); } else { if (document.pointerLockElement) { freed = true; freedAt = performance.now(); } ctx.input.unlock(); } };
   const play = () => { title = false; phone.set(false); audio.radio.setMenu(false); menus.closeTitle(); menus.close(); map.show2(false); resetFov = true; mode('playing', false); };
   const pause = () => { if (ctx.state.mode !== 'playing') return; mode('menu', true); menus.show('home', 'pause'); };
   const openMap = () => { menus.close(); phone.set(false); mode('map', true); map.show2(true); };
@@ -75,7 +75,8 @@ export function create(): System {
       const size = () => { W = innerWidth; H = innerHeight; mini.resize(); map.resize(); }; addEventListener('resize', size); size(); requestAnimationFrame(size);
       ctx.bus.on('mode', e => { if (e.mode === 'menu' && !title && !ctx.state.paused) { title = true; menus.openTitle(); ctx.input.enabled = false; audio.radio.setMenu(true); } }); ctx.bus.on('scooter:rent', () => stat(ctx, 'scooters')); ctx.bus.on('player:respawn', () => { autosave = 2; });
       for (const k of ['transit:board', 'transit:alight'] as const) ctx.bus.on(k, e => { ctx.state.flags['stop:' + e.stop.id] = true; });
-      document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && ctx.state.mode === 'playing' && !ctx.settings.touch) { lostLock = performance.now(); pause(); } });
+      document.addEventListener('pointerlockchange', () => {      // Esc pauses; a release we asked for does not, and a late grant is given back
+        if (document.pointerLockElement) { if (ctx.state.mode !== 'playing') { freed = true; freedAt = performance.now(); ctx.input.unlock(); } return; } if (freed || performance.now() - freedAt < 700) { freed = false; return; } if (ctx.state.mode === 'playing' && !ctx.settings.touch) { lostLock = performance.now(); pause(); } });
       document.addEventListener('visibilitychange', () => { if (document.hidden && ctx.state.mode === 'playing' && ctx.params.get('nomenu') !== '1') { pause(); if (!ctx.state.wanted) save('auto'); } });
     },
     update(dt) {
