@@ -33,6 +33,8 @@ static func build() -> MapDefinition:
 	map.floor_color = Color("8f7a58")
 	map.wall_color = Color("8d7a64")
 	map.theme = &"jurassic"
+	map.showcase_eye = Vector3(-2, 5.5, -34)
+	map.showcase_target = Vector3(8, 5.0, 6)
 
 	# ------------------------------------------------------------- areas --
 	# Lane summary:

@@ -2,6 +2,10 @@
 ##
 ##   godot --headless --path . res://tools/headless_match.tscn -- --seed 7 --verbose
 ##
+## --money 4500 gives everyone that much at the start of every round and takes their gear
+## away. Rounds are then independent of each other, which is what you want when measuring
+## whether the map and the bots favour a side: normally, winning early snowballs.
+##
 ## The fastest way to check that a gameplay change did not break the round loop:
 ## it exercises buy phases, combat, planting, defusing, side switching and the
 ## match win condition end to end.
@@ -37,6 +41,16 @@ func _ready() -> void:
 	Events.round_ended.connect(_on_round_ended)
 	Events.sides_switched.connect(_on_sides_switched)
 	Events.match_ended.connect(_on_match_ended)
+	if arguments.has("money"):
+		var budget := int(arguments["money"])
+		# Runs before the bots shop, which happens on their next think.
+		Events.round_phase_changed.connect(func(phase, _previous, _round):
+			if phase == GameEnums.RoundPhase.BUY:
+				for character in session.characters:
+					character.inventory.reset_for_round(false, character.class_data)
+					character.health.armor = character.class_data.starting_armor
+					character.health.has_helmet = false
+					character.money = budget)
 	if verbose:
 		Events.bomb_planted.connect(func(c, site, _p): print("   bomb planted at %s by %s" % [site, c.character_name]))
 		Events.bomb_defused.connect(func(c): print("   bomb defused by %s" % c.character_name))

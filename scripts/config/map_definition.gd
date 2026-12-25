@@ -28,6 +28,11 @@ extends Resource
 @export var sky_color: Color = Color("8fb2d4")
 @export var fog_density: float = 0.006
 
+@export_group("Showcase")
+## Where the main menu camera stands, and what it looks at.
+@export var showcase_eye: Vector3 = Vector3(0, 6, -20)
+@export var showcase_target: Vector3 = Vector3(0, 2, 0)
+
 @export_group("Layout")
 @export var areas: Array[MapArea] = []
 @export var props: Array[MapProp] = []

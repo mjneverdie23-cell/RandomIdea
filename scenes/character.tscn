@@ -2,13 +2,11 @@
 
 [ext_resource type="Script" path="res://scripts/core/character.gd" id="1_char"]
 [ext_resource type="Script" path="res://scripts/core/character_visual.gd" id="2_visual"]
+[ext_resource type="FontFile" path="res://assets/ui/fonts/BarlowCondensed-600.woff2" id="3_font"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.52
 height = 1.85
-
-[sub_resource type="LabelSettings" id="LabelSettings_tag"]
-font_size = 32
 
 [node name="Character" type="CharacterBody3D"]
 collision_layer = 2
@@ -27,10 +25,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.63, 0)
 
 [node name="NameTag" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
-pixel_size = 0.004
+visible = false
+pixel_size = 0.0006
 billboard = 1
-no_depth_test = false
-fixed_size = false
+fixed_size = true
 visibility_range_end = 45.0
-label_settings = SubResource("LabelSettings_tag")
 text = "Dino"
+font = ExtResource("3_font")
+font_size = 48
+outline_size = 12
+line_spacing = -8.0

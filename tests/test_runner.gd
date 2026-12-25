@@ -6,6 +6,8 @@
 ##
 ## runs just test_weapons.gd and test_combat.gd, so suites can run side by side.
 ##
+## A script error while a suite runs counts as a failure too, even if every check passed.
+##
 ## Exit code 0 means everything passed, 1 means at least one check failed - so
 ## this works as a CI gate as-is.
 extends Node
@@ -16,12 +18,34 @@ const TEST_DIR := "res://tests"
 ## time scale together keeps every tick at 1/64 s while running many per second.
 const SPEEDUP := 12
 
+## Collects script errors, which Godot otherwise only prints.
+class ErrorCatcher extends Logger:
+	var _lock := Mutex.new()
+	var _errors: Array[String] = []
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type != ERROR_TYPE_SCRIPT:
+			return
+		_lock.lock()
+		_errors.append("%s:%d in %s: %s" % [file, line, function, rationale if rationale != "" else code])
+		_lock.unlock()
+
+	func take() -> Array[String]:
+		_lock.lock()
+		var out := _errors.duplicate()
+		_errors.clear()
+		_lock.unlock()
+		return out
+
 func _ready() -> void:
 	Engine.physics_ticks_per_second = 64 * SPEEDUP
 	Engine.max_physics_steps_per_frame = 64 * SPEEDUP
 	Engine.time_scale = SPEEDUP
 	Engine.max_fps = 0
 
+	var catcher := ErrorCatcher.new()
+	OS.add_logger(catcher)
 	var files := _discover()
 	var total_passed := 0
 	var total_failed := 0
@@ -48,6 +72,13 @@ func _ready() -> void:
 		total_passed += results["passed"]
 		total_failed += results["failed"]
 		all_failures.append_array(suite.failures)
+		var seen := {}
+		for error in catcher.take():
+			seen[error] = true
+		for error in seen:
+			print("  FAIL script error at %s" % error)
+			all_failures.append("%s: script error at %s" % [file_name, error])
+			total_failed += 1
 		suite.queue_free()
 		# Systems connect to the global event bus; a stale listener from one test
 		# must never observe the next one.
@@ -60,6 +91,7 @@ func _ready() -> void:
 		print("\nfailures:")
 		for failure in all_failures:
 			print("  - %s" % failure)
+	OS.remove_logger(catcher)
 	get_tree().quit(0 if total_failed == 0 else 1)
 
 func _discover() -> Array[String]:

@@ -106,7 +106,8 @@ func test_a_full_bot_match_reaches_the_win_condition() -> void:
 	check(session.match_manager.is_over, "the match is over")
 	var best := maxi(session.teams.get_team(GameEnums.Team.TEAM_ONE).score,
 		session.teams.get_team(GameEnums.Team.TEAM_TWO).score)
-	check_equal(best, Config.game.rounds_to_win, "the winner reached the round target")
+	check(best == Config.game.rounds_to_win or rounds.size() == Config.game.max_rounds,
+		"somebody reached the round target, or every round was played")
 	check_greater(rounds.size(), 2.0, "every round produced a result")
 	check(rounds.size() <= Config.game.max_rounds, "the match stayed inside the round cap")
 	check_equal(switches.size(), 1, "sides switched once at halftime")

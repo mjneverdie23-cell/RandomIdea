@@ -35,6 +35,11 @@ var _strafe_timer: float = 0.0
 var _stuck_timer: float = 0.0
 var _last_position: Vector3 = Vector3.ZERO
 var _last_phase: int = -1
+var _watch_direction: Vector3 = Vector3.ZERO
+var _has_rotated: bool = false
+var _grenade_timer: float = 0.0
+var _grenade_aim: Vector3 = Vector3.ZERO  ## direction of the throw
+var _grenade_windup: float = 0.0
 
 func _init(p_character, p_session, difficulty: StringName) -> void:
 	character = p_character
@@ -93,16 +98,25 @@ func _on_phase_changed(phase: int) -> void:
 		_buy()
 	elif phase == GameEnums.RoundPhase.LIVE:
 		target = null
+		target_last_seen = -1000.0
 		has_hold_position = false
+		_has_rotated = false
+		_watch_direction = Vector3.ZERO
+		_grenade_windup = 0.0
+		_grenade_timer = session.rng.randf_range(2.0, 9.0)
 
 ## Picks the site this bot attacks or defends for the round.
 func _plan_round() -> void:
 	var sites: Array[BombSiteData] = session.map_definition.bomb_sites
 	if sites.is_empty():
 		return
-	# Two-site maps use the configured A/B bias; larger maps spread evenly.
+	# Defenders cover every site, with the odd one out chosen fresh each round.
+	# Attackers on a two-site map use the configured A/B bias.
 	var site: BombSiteData
-	if sites.size() == 2:
+	if session.teams.side_of(character.team_id) == GameEnums.Side.DEFENDERS:
+		var place: int = session.teams.members_of(character.team_id).find(character)
+		site = sites[(place + session.match_manager.round_number) % sites.size()]
+	elif sites.size() == 2:
 		site = sites[1] if session.rng.randf() < Config.bots.site_b_preference else sites[0]
 	else:
 		site = sites[session.rng.randi_range(0, sites.size() - 1)]
@@ -195,10 +209,20 @@ func _choose_goal() -> void:
 			destination = _position_near(focus.plant_point, 7.0)
 	else:
 		if bomb.is_planted():
-			chosen = Goal.DEFUSE
-			destination = bomb.position
+			if not _is_best_defuser():
+				# One defuses, the rest cover them.
+				chosen = Goal.DEFEND_BOMB
+				destination = _position_near(bomb.position, 7.0)
+			elif _should_regroup():
+				chosen = Goal.HOLD_SITE
+				destination = character.global_position
+			else:
+				chosen = Goal.DEFUSE
+				destination = bomb.position
 		else:
 			chosen = Goal.HOLD_SITE
+			_consider_rotating()
+			site = _site_by_id(assigned_site)
 			if not has_hold_position:
 				hold_position = _position_near(site.plant_point, 8.0)
 				has_hold_position = true
@@ -206,7 +230,9 @@ func _choose_goal() -> void:
 
 	# Fighting overrides navigation but keeps the objective as the fallback.
 	var previous_goal := goal
-	goal = Goal.FIGHT if (target != null and chosen != Goal.DEFUSE and chosen != Goal.PLANT) else chosen
+	# A defuser only ignores an enemy in sight once the fuse leaves no choice.
+	var must_interact: bool = chosen == Goal.PLANT or (chosen == Goal.DEFUSE and (bomb.defusing == character or _spare_defuse_time() < 7.0))
+	goal = Goal.FIGHT if (target != null and not must_interact) else chosen
 
 	# Re-target whenever the plan changes, not only when the destination moves:
 	# a defender already holding a site is metres from a bomb planted on it, and
@@ -216,6 +242,52 @@ func _choose_goal() -> void:
 			or destination.distance_to(goal_position) > 3.0):
 		goal_position = destination
 		agent.target_position = destination
+
+## Callouts: leave a quiet site when team-mates at another one meet the bomb carrier,
+## or more than one enemy. Once per round, so defenders do not run laps.
+func _consider_rotating() -> void:
+	if _has_rotated or target != null:
+		return
+	var contacts := {}
+	var seen_bomb := &""
+	for brain in session.bots:
+		if brain == self or brain.character.team_id != character.team_id or brain.target == null:
+			continue
+		var where: StringName = _site_nearest_to(brain.character.global_position, _site_by_id(brain.assigned_site)).id
+		contacts[where] = contacts.get(where, {})
+		contacts[where][brain.target] = true
+		if brain.target == session.bomb.carrier:
+			seen_bomb = where
+	var called := seen_bomb
+	if called == &"":
+		for where in contacts:
+			if contacts[where].size() >= 2:
+				called = where
+	if called == &"" or called == assigned_site:
+		return
+	_has_rotated = true
+	assigned_site = called
+	has_hold_position = false
+
+## Where trouble is likely to come from: the way to the enemy spawn, as far along it as
+## can be seen from here.
+func _find_watch_direction() -> Vector3:
+	var side = session.teams.side_of(character.team_id)
+	var enemy_side := GameEnums.Side.DEFENDERS if side == GameEnums.Side.ATTACKERS else GameEnums.Side.ATTACKERS
+	var spawns: Array = session.map_definition.spawns_for(enemy_side)
+	if spawns.is_empty():
+		return Vector3.ZERO
+	var eye: Vector3 = character.eye_position()
+	var path := NavigationServer3D.map_get_path(agent.get_navigation_map(), character.global_position, spawns[0].position, true)
+	var best := Vector3.ZERO
+	for point in path:
+		var offset := point + Vector3(0, 1.2, 0) - eye
+		if offset.length() < 2.0:
+			continue
+		if offset.length() > 45.0 or not session.world.raycast(eye, offset.normalized(), offset.length(), [character]).is_empty():
+			break
+		best = offset
+	return best.normalized()
 
 func _site_by_id(id: StringName) -> BombSiteData:
 	for site in session.map_definition.bomb_sites:
@@ -240,6 +312,33 @@ func _is_closest_to_bomb() -> bool:
 		if mate != character and mate.global_position.distance_to(session.bomb.position) < my_distance - 0.01:
 			return false
 	return true
+
+## Kit carriers first, then whoever is nearest.
+func _is_best_defuser() -> bool:
+	var mine := _defuse_cost(character)
+	for mate in session.teams.members_on_side(GameEnums.Side.DEFENDERS, true):
+		if mate != character and _defuse_cost(mate) < mine - 0.01:
+			return false
+	return true
+
+func _defuse_cost(who) -> float:
+	var seconds: float = Config.game.defuse_duration_with_kit if who.inventory.has_defuse_kit else Config.game.defuse_duration
+	return seconds + who.global_position.distance_to(session.bomb.position) / 5.0
+
+## Seconds left over if this bot set off for the bomb right now.
+func _spare_defuse_time() -> float:
+	return session.bomb.fuse_remaining - _defuse_cost(character)
+
+## Wait for company outside the site while there is time, instead of walking in alone.
+func _should_regroup() -> bool:
+	if target != null or _spare_defuse_time() < 11.0:
+		return false
+	var distance: float = character.global_position.distance_to(session.bomb.position)
+	if distance < 14.0 or distance > 28.0:
+		return false
+	var alive: int = session.teams.members_on_side(GameEnums.Side.DEFENDERS, true).size()
+	var near: int = session.world.characters_within(character.global_position, 11.0, {"team": character.team_id}).size()
+	return near < mini(alive, 2)
 
 ## A navigable point within `radius` of `center`, so bots do not stack up.
 func _position_near(center: Vector3, radius: float) -> Vector3:
@@ -274,11 +373,21 @@ func _update_combat(delta: float) -> void:
 		aim_point = target_last_known
 		have_aim_point = true
 
+	_update_grenade(delta, aim_point if have_aim_point else Vector3.ZERO)
+	if _grenade_windup > 0.0:
+		_aim_at(character.eye_position() + _grenade_aim * 10.0, delta, 1.4)
+		return
 	if have_aim_point:
 		_aim_at(aim_point, delta, 1.0)
 	elif not agent.is_navigation_finished():
 		var next := agent.get_next_path_position()
 		_aim_at(next + Vector3(0, character.class_data.eye_height(character.current_height), 0), delta, 0.6)
+	else:
+		# In position: watch the approach, sweeping a little to either side.
+		if _watch_direction == Vector3.ZERO:
+			_watch_direction = _find_watch_direction()
+		var sweep := sin(session.elapsed * 0.7 + character.get_instance_id() % 7) * 0.35
+		_aim_at(character.eye_position() + _watch_direction.rotated(Vector3.UP, sweep) * 10.0, delta, 0.35)
 
 	var can_shoot = target != null and target.health.alive and _reaction_remaining <= 0.0 \
 		and weapon != null and not weapon.reloading and not weapon.is_empty() \
@@ -303,6 +412,38 @@ func _update_combat(delta: float) -> void:
 		if weapon != null and not weapon.reloading and target == null \
 				and weapon.ammo_in_mag < weapon.data.mag_size * 0.35:
 			intent.reload = true
+
+## Frag Eggs go to where an enemy was last seen, once they have ducked out of sight, or
+## into the open at someone far enough away.
+func _update_grenade(delta: float, at: Vector3) -> void:
+	if _grenade_windup > 0.0:
+		_grenade_windup -= delta
+		var facing: Vector3 = character.look_direction()
+		if facing.angle_to(_grenade_aim) < 0.06:
+			character.intent.throw_grenade = true
+			_grenade_windup = 0.0
+			_grenade_timer = session.rng.randf_range(4.0, 10.0)
+		return
+	_grenade_timer -= delta
+	if _grenade_timer > 0.0 or at == Vector3.ZERO or character.inventory.total_grenades() == 0:
+		return
+	var offset: Vector3 = at - character.eye_position()
+	var distance := Vector2(offset.x, offset.z).length()
+	if distance < 11.0 or distance > 32.0:
+		return
+	_grenade_timer = 1.5
+	# No throwing into your own team, and only sometimes at someone in plain sight.
+	if not session.world.characters_within(at, 6.0, {"team": character.team_id}).is_empty():
+		return
+	if target != null and session.world.has_line_of_sight(character, target) and session.rng.randf() > 0.3:
+		return
+	# Flat-ground lob: it lands a little short and rolls in.
+	var speed: float = Config.equipment_item(&"eq_frag").throw_speed
+	var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+	var lob := 0.5 * asin(clampf(distance * 0.65 * gravity / (speed * speed), 0.0, 1.0)) - 0.12
+	var flat := Vector3(offset.x, 0, offset.z).normalized()
+	_grenade_aim = flat * cos(lob) + Vector3.UP * sin(lob)
+	_grenade_windup = 1.0
 
 ## Simple lead: aim where the target will be, scaled by difficulty.
 func _predicted_aim_point(enemy) -> Vector3:

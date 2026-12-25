@@ -3,6 +3,9 @@
 class_name Grenade
 extends RigidBody3D
 
+## Drag once it has touched something. An egg on dirt settles instead of rolling away.
+const GROUND_DRAG := 3.5
+
 var data: EquipmentData
 var owner_character
 var combat
@@ -29,6 +32,12 @@ func setup(p_data: EquipmentData, p_owner, p_combat) -> void:
 	material.bounce = p_data.bounce
 	material.friction = 0.6
 	physics_material_override = material
+
+	contact_monitor = true
+	max_contacts_reported = 1
+	body_entered.connect(func(_body):
+		linear_damp = GROUND_DRAG
+		angular_damp = GROUND_DRAG)
 
 	add_child(_create_visual())
 

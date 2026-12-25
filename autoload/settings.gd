@@ -281,18 +281,24 @@ func load_from_disk() -> void:
 		var stored = file.get_value("bindings", action, null)
 		if not stored is Array:
 			continue
-		InputMap.action_erase_events(action)
+		var events: Array[InputEvent] = []
 		for entry in stored:
 			if not entry is Array or entry.size() != 2 or not entry[1] is int:
 				continue
 			if entry[0] == "key":
 				var key_event := InputEventKey.new()
 				key_event.physical_keycode = entry[1]
-				InputMap.action_add_event(action, key_event)
+				events.append(key_event)
 			elif entry[0] == "mouse":
 				var mouse_event := InputEventMouseButton.new()
 				mouse_event.button_index = entry[1]
-				InputMap.action_add_event(action, mouse_event)
+				events.append(mouse_event)
+		# An empty list means the player left it unbound. An unreadable one keeps the default.
+		if events.is_empty() and not stored.is_empty():
+			continue
+		InputMap.action_erase_events(action)
+		for event in events:
+			InputMap.action_add_event(action, event)
 
 # ----------------------------------------------------------------- applying --
 func apply_all() -> void:

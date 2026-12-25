@@ -1,104 +1,91 @@
-## Shared shell for full-screen menus: a dimmed background and a centred panel
-## with a title, a subtitle and a content area.
+## Shared shell for menu screens: a dimmed backdrop, a centred panel with a title and
+## subtitle, a content area and a footer.
 ##
-## Subclasses only fill `content` - restyling every menu at once means editing
-## this one file.
+## Subclasses fill `content` in build() and update it in refresh(). UIRoot decides which
+## screen is on top; a screen only asks to leave by emitting `close_requested`.
 class_name OverlayPanel
 extends Control
 
+signal close_requested()
+
+var backdrop: ColorRect
 var panel: PanelContainer
 var title_label: Label
 var subtitle_label: Label
-var content: VBoxContainer
-var footer: HBoxContainer
+## Right-hand side of the title row, for a wallet or a clock.
+var header: BoxContainer
+var content: BoxContainer
+var footer: BoxContainer
 
 func _ready() -> void:
+	theme = UiKit.THEME
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 
-	var dim := ColorRect.new()
-	dim.color = Color(0.024, 0.031, 0.043, 0.86)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dim)
+	backdrop = ColorRect.new()
+	backdrop.color = Color(0.03, 0.035, 0.022, 0.74)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop)
 
 	var centre := CenterContainer.new()
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centre)
-
 	panel = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _panel_style())
 	centre.add_child(panel)
 
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
-	panel.add_child(column)
-
-	title_label = Label.new()
-	title_label.add_theme_font_size_override("font_size", 22)
-	column.add_child(title_label)
-
-	subtitle_label = Label.new()
-	subtitle_label.add_theme_font_size_override("font_size", 12)
-	subtitle_label.add_theme_color_override("font_color", Color("9aa6b2"))
-	column.add_child(subtitle_label)
-
-	content = VBoxContainer.new()
-	content.add_theme_constant_override("separation", 8)
-	content.custom_minimum_size = Vector2(720, 0)
-	column.add_child(content)
-
-	footer = HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 8)
-	column.add_child(footer)
-
+	title_label = UiKit.label("", &"Title")
+	subtitle_label = UiKit.label("", &"Muted")
+	var titles := UiKit.column(0, [title_label, subtitle_label])
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header = UiKit.row(12)
+	header.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	content = UiKit.column(10)
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	footer = UiKit.row(10)
+	panel.add_child(UiKit.column(14, [UiKit.row(16, [titles, header]), content, footer]))
 	build()
+	subtitle_label.visible = subtitle_label.text != ""
 
-## Subclasses build their contents here.
+## Subclasses build their contents here, once.
 func build() -> void:
 	pass
 
-## Subclasses refresh dynamic contents here,每 time the panel opens.
+## Subclasses refresh dynamic contents here, every time the panel opens.
 func refresh() -> void:
 	pass
 
 func open() -> void:
 	refresh()
+	subtitle_label.visible = subtitle_label.text != ""
 	visible = true
 
 func close() -> void:
 	visible = false
 
-func toggle(force := -1) -> bool:
-	var next := (not visible) if force < 0 else bool(force)
-	if next:
-		open()
-	else:
-		close()
-	return next
-
 func add_button(text: String, callback: Callable, primary: bool = false) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(150, 34)
-	if primary:
-		button.add_theme_color_override("font_color", Color("08210f"))
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("4cd07a")
-		style.set_corner_radius_all(6)
-		style.set_content_margin_all(8)
-		button.add_theme_stylebox_override("normal", style)
-	button.pressed.connect(callback)
+	var button := UiKit.button(text, callback, &"PrimaryButton" if primary else &"")
+	button.custom_minimum_size.x = 140
 	footer.add_child(button)
 	return button
 
-func _panel_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("12151b")
-	style.border_color = Color(1, 1, 1, 0.14)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(12)
-	style.set_content_margin_all(20)
-	return style
+func add_footer_spacer() -> void:
+	footer.add_child(UiKit.spacer())
+
+## A scrolling column that fills the content area.
+func add_scroll(parent: Node, size: Vector2, gap: int = 8) -> BoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = size
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(scroll)
+	var list := UiKit.column(gap)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_child(list)
+	scroll.add_child(margin)
+	return list
