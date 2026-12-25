@@ -55,7 +55,7 @@ async function boot() {
     for (const s of list) if (s.update) guard(s, () => s.update!(dt, ctx)); fly?.update(Math.min(.1, real), ctx); camera.updateMatrixWorld();
     for (const s of list) if (s.late) guard(s, () => s.late!(dt, ctx));
   };
-  const frame = (now: number) => { requestAnimationFrame(frame); const real = (now - last) / 1000; last = now; if ((window as any).__hold) return; step(real); renderer.info.reset(); ctx.env.render(ctx, real); (window as any).__frames = ctx.frame; };
+  const frame = (now: number) => { requestAnimationFrame(frame); const real = Math.max(0, (now - last) / 1000); last = now; if ((window as any).__hold) return; step(real); renderer.info.reset(); ctx.env.render(ctx, real); (window as any).__frames = ctx.frame; };
   /** Tests: advance the simulation n steps of dt seconds without drawing (fast on software GL). */
   (window as any).__sim = (n: number, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); };
   requestAnimationFrame(frame); (window as any).__ready = true;
