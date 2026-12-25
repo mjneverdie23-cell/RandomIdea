@@ -37,6 +37,10 @@ class Spans {
 }
 /** Tunnel mouths: position and the direction that leads out. */
 export const portals: { x: number; y: number; z: number; ox: number; oz: number; car: boolean }[] = [];
+/** Is the point on the carriageway of a street (other than `self`) at about this height? Keeps walls and posts out of side roads. */
+export function onRoad(r: RoadGraph, x: number, z: number, y: number, self: Edge | null, dy = 2.6, spansOnly = false): boolean {
+  const skip = new Set<Edge>(); for (let k = 0; k < 5; k++) { const n = r.nearest(x, z, 7, e => e !== self && e.cls <= 8 && !skip.has(e) && (!spansOnly || (e.flags & 3) !== 0)); if (!n) return false; if (n.dist < n.edge.width / 2 + .5 && Math.abs(n.y - y) < dy) return true; skip.add(n.edge); } return false;
+}
 export interface Out { near: Cells; far: Cells }
 
 export function buildSpans(w: World, r: RoadGraph, m: Maps, o: Out) {
@@ -47,13 +51,14 @@ const floorY = (w: World, x: number, z: number) => w.isWater(x, z) ? w.waterLeve
 function deckTint(q: Mesh3, e: Edge, inside: number) { const lamp = e.cls <= 7 && !inside ? e.len / Math.max(1, Math.round(e.len / (e.cls <= 4 ? 30 : 27))) / 64 : 0; q.set(e.surface === 1 ? 1 : 0, (e.width / 2) / 20, e.cls > 6 ? 0 : e.oneway ? (e.width > 6.9 ? .5 : .1) : .3, lamp, inside, 1); }
 
 function bridge(w: World, r: RoadGraph, m: Maps, o: Out, br: Spans, e: Edge) {
-  const P = sample(r, e, () => 6), car = e.cls <= 8, rail = e.cls >= 15, hw = deckHalf(e); let mc = 0; for (const p of P) mc = Math.max(mc, p.y - floorY(w, p.x, p.z)); const T = car || rail ? (mc > 12 ? 2 : mc > 4 ? 1.1 : .7) : .3, timber = e.cls === 12 || e.cls === 14 || e.cls === 13;
+  const P = sample(r, e, () => 6); for (const p of P) if (inWorld(p.x, p.z) && !w.isWater(p.x, p.z)) { const g = w.heightAt(p.x, p.z) + .02; if (g > p.y && g < p.y + 2) p.y = g; }
+  const car = e.cls <= 8, rail = e.cls >= 15, hw = deckHalf(e); let mc = 0; for (const p of P) mc = Math.max(mc, p.y - floorY(w, p.x, p.z)); const T = car || rail ? (mc > 12 ? 2 : mc > 4 ? 1.1 : .7) : .3, timber = e.cls === 12 || e.cls === 14 || e.cls === 13;
   const side = (p: Pt, s: number, y: number): V3 => [p.x - p.dz * s, p.y + y, p.z + p.dx * s];
   for (let i = 0; i + 1 < P.length; i++) {
     const a = { ...P[i] }, b = { ...P[i + 1] }; if (!inWorld(a.x, a.z) || !inWorld(b.x, b.z)) continue; if (i === 0) { a.x -= a.dx * .12; a.z -= a.dz * .12; } if (i === P.length - 2) { b.x += b.dx * .12; b.z += b.dz * .12; }
     const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, my = (a.y + b.y) / 2, L = b.t - a.t;
     if (!w.isWater(mx, mz) && w.heightAt(mx, mz) > my - .25) carve(m, a.x, a.z, b.x, b.z, hw - .3);
-    const rails = [1, -1].map(s => { const q: V3 = [mx - (a.dz + b.dz) / 2 * s * (hw + .3), my, mz + (a.dx + b.dx) / 2 * s * (hw + .3)]; return !(br.covers(q[0], q[2], my, e, 1.3) || !w.isWater(q[0], q[2]) && w.heightAt(q[0], q[2]) > my - .45); });
+    const rails = [1, -1].map(s => { const q: V3 = [mx - (a.dz + b.dz) / 2 * s * (hw + .3), my, mz + (a.dx + b.dx) / 2 * s * (hw + .3)]; const ends = [a, b].some(p => onRoad(r, p.x - p.dz * s * hw, p.z + p.dx * s * hw, p.y, e)); return !(ends || onRoad(r, q[0], q[2], my, e) || br.covers(q[0], q[2], my, e, 1.3) || !w.isWater(q[0], q[2]) && w.heightAt(q[0], q[2]) > my - .45); });
     rails.forEach((on, k) => { if (!on) return; const s = k ? -1 : 1; w.addCollider({ x: mx - (a.dz + b.dz) / 2 * s * (hw - .1), z: mz + (a.dx + b.dx) / 2 * s * (hw - .1), r: L / 2, hx: L / 2, hz: .15, rot: Math.atan2(b.z - a.z, b.x - a.x), y0: my - .6, y1: my + 1.2, tag: 'railing' }); });
     o.far.add(mx, mz, q => {
       if (car) deckTint(q, e, 0); else if (rail) q.set(11, .8); else if (timber) q.set(10, .85, .8, .74); else q.set(0, 1.5);
@@ -88,7 +93,7 @@ function tunnel(w: World, r: RoadGraph, m: Maps, o: Out, tu: Spans, e: Edge) {
     const a = P[i], b = P[i + 1]; if (!inWorld(a.x, a.z) || !inWorld(b.x, b.z)) continue; const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, my = (a.y + b.y) / 2, L = b.t - a.t, op = open[i] && open[i + 1] || open[i] !== open[i + 1] && Math.min(cov[i], cov[i + 1]) < H + .35 && !(lid[i] || lid[i + 1]), rot = Math.atan2(b.z - a.z, b.x - a.x);
     if (Math.max(cov[i], cov[i + 1]) < -.4) { continue; }
     if (op) { const g = i + 1 < n && !open[i + 1] ? .3 : 0, h = !open[i] ? .3 : 0; carve(m, a.x - a.dx * h, a.z - a.dz * h, b.x + b.dx * g, b.z + b.dz * g, hw + .1); }
-    const walls = [1, -1].map(s => !tu.covers(mx - (a.dz + b.dz) / 2 * s * (hw + .4), mz + (a.dx + b.dx) / 2 * s * (hw + .4), my, e, 1.6)), low = Math.min(cov[i], cov[i + 1]);
+    const walls = [1, -1].map(s => ![a, { x: mx, y: my, z: mz, dx: a.dx, dz: a.dz }, b].some(p => onRoad(r, p.x - p.dz * s * (hw + .1), p.z + p.dx * s * (hw + .1), p.y, e)) && !tu.covers(mx - (a.dz + b.dz) / 2 * s * (hw + .4), mz + (a.dx + b.dx) / 2 * s * (hw + .4), my, e, 1.6)), low = Math.min(cov[i], cov[i + 1]);
     walls.forEach((on, k) => { const y1 = op ? my + (cov[i] + cov[i + 1]) / 2 + .3 : my + Math.min(H, low - .4); if (on && y1 > my + .5) { const s = k ? -1 : 1; w.addCollider({ x: mx - (a.dz + b.dz) / 2 * s * (hw + .15), z: mz + (a.dx + b.dx) / 2 * s * (hw + .15), r: L / 2, hx: L / 2 + .1, hz: .15, rot, y0: my - .5, y1, tag: 'tunnel' }); } });
     (op ? o.far : o.near).add(mx, mz, q => {
       const fa = op ? 0 : dark[i], fb = op ? 0 : dark[i + 1], ins = [fa, fa, fb, fb];

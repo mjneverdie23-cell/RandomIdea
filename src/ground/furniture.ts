@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx } from '../core/types.ts';
 import type { Collider, Prop } from '../core/world.ts';
+import { onRoad } from './build.ts';
 import { FLAG } from '../core/roads.ts';
 import type { Lamp, Streets } from './streets.ts';
 import { Mesh3, type Cells, type V3 } from './structures.ts';
@@ -83,11 +84,12 @@ export class Furniture {
     this.ctx = ctx; this.mat = mat; this.scale = { low: .5, medium: .75, high: 1, ultra: 1.2 }[ctx.settings.quality]; this.group.name = 'furniture';
     for (const l of streets.lamps) this.lamp(l); for (const p of ctx.world.props) this.prop(p); this.powerLines(far); this.shelterGlass(); this.glowPoints(streets.lamps);
   }
-  put(kind: string, x: number, z: number, ry: number, y = this.ctx.world.heightAt(x, z)): Item {
+  put(kind: string, x: number, z: number, ry: number, y = this.ctx.world.heightAt(x, z)) {
+    if (onRoad(this.ctx.roads, x, z, y, null, 3, true)) return;        // never on a bridge deck or in a tunnel mouth
     const s = SPEC[kind]; let k = this.kinds.get(kind); if (!k) this.kinds.set(kind, k = new Kind(kind, this.mat, this.group, this.scale)); const K = k, it: Item = { x, y, z, ry, col: null, fall: null }; k.add(it);
     const c: Collider = { x, z, r: s.r ?? Math.hypot(...s.box!), y0: y - .5, y1: y + (s.h ?? 1), tag: kind }; if (s.box) { c.hx = s.box[0]; c.hz = s.box[1]; c.rot = ry; if (kind === 'shelter') { c.x -= Math.sin(ry) * .62; c.z += Math.cos(ry) * .62; } }
     if (s.light) c.data = { knock: (vx: number, vz: number) => { if (it.fall) return; const l = Math.hypot(vx, vz) || 1; it.fall = { t: 0, ax: vz / l, az: -vx / l, vx: vx * .55, vz: vz * .55, x: 0, z: 0 }; this.ctx.world.removeCollider(c); this.falling.push({ k: K, i: it }); } };
-    it.col = this.ctx.world.addCollider(c); return it;
+    it.col = this.ctx.world.addCollider(c);
   }
   private lamp(l: Lamp) { this.put('lamp' + l.style, l.x, l.z, Math.atan2(l.dx, -l.dz), l.y); const r = l.style ? 1.2 : 0; this.ctx.env.addLamp(l.x + l.dx * r, l.y + l.h - .25, l.z + l.dz * r, l.style === 0 ? 0xffb35c : 0xffcd8e, l.style === 2 ? 20 : 15); }
   private road(x: number, z: number) { return this.ctx.roads.nearest(x, z, 12, e => e.cls <= 8 && !(e.flags & 3)); }
