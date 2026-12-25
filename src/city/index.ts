@@ -6,19 +6,21 @@ import { base, detail, plan } from './building.ts';
 import { cityMaterial } from './material.ts';
 import { Mesh } from './mesh.ts';
 import { signTexture } from './signs.ts';
+import { build, setLooks } from './landmarks.ts';
 
 const CHUNK = 256, CELL = 96, RADIUS = { low: 110, medium: 190, high: 290, ultra: 420 } as const;
 export function create(): System {
   const group = new THREE.Group(); group.name = 'city'; const chunks: { mesh: THREE.Mesh; x: number; z: number; r: number }[] = [], cells = new Map<number, Building[]>(), live = new Map<number, THREE.Mesh | null>(), work = new Mesh();
   let mat: THREE.Material, job: { key: number; list: Building[]; i: number } | null = null, tick = 0; const keyOf = (cx: number, cz: number) => (cz + 64) * 256 + cx + 64;
-  const add = (m: Mesh, mt: THREE.Material): THREE.Mesh | null => { const g = m.geometry(); if (!g) return null; const o = new THREE.Mesh(g, mt); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; group.add(o); return o; };
+  const add = (m: Mesh, mt: THREE.Material): THREE.Mesh | null => { const o = m.build(mt); if (o) { group.add(o); o.updateMatrixWorld(true); } return o; };
   return {
     name: 'city',
     async init(ctx: Ctx) {
-      ctx.scene.add(group); mat = await cityMaterial(ctx, signTexture()); const by = new Map<number, Building[]>(), W = ctx.world;
+      ctx.scene.add(group); setLooks(ctx.world); mat = await cityMaterial(ctx, signTexture()); const by = new Map<number, Building[]>(), W = ctx.world;
       for (const b of W.buildings) { if (b.hidden) continue; const x = (b.minX + b.maxX) / 2, z = (b.minZ + b.maxZ) / 2, k = keyOf(Math.floor(x / CHUNK), Math.floor(z / CHUNK)), q = keyOf(Math.floor(x / CELL), Math.floor(z / CELL)); let l = by.get(k); if (!l) by.set(k, l = []); l.push(b); l = cells.get(q); if (!l) cells.set(q, l = []); l.push(b); }
       let t = performance.now(), bad = 0, v = 0, tr = 0; const m = new Mesh();
-      for (const l of by.values()) { m.reset(); for (const b of l) { const nv = m.nv, ni = m.ni; try { base(plan(b, W), m, W); } catch (e) { m.nv = nv; m.ni = ni; if (!bad++) console.error('building', b.id, e); } } v += m.nv; tr += m.ni / 3; const o = add(m, mat); if (o) { const s = o.geometry.boundingSphere!; chunks.push({ mesh: o, x: s.center.x, z: s.center.z, r: s.radius }); } if (performance.now() - t > 60) { await new Promise(r => setTimeout(r)); t = performance.now(); } }
+      for (const l of by.values()) { m.reset(); for (const b of l) { const nv = m.nv, ni = m.ni; try { base(plan(b, W), m, W); } catch (e) { m.nv = nv; m.ni = ni; if (!bad++) console.error('building', b.id, e); } } v += m.nv; tr += m.ni / 3; const o = add(m, mat); if (o) { chunks.push({ mesh: o, x: o.position.x, z: o.position.z, r: o.geometry.boundingSphere!.radius * o.scale.x }); } if (performance.now() - t > 60) { await new Promise(r => setTimeout(r)); t = performance.now(); } }
+      for (const o of build(ctx, mat, group)) chunks.push({ mesh: o as THREE.Mesh, x: o.position.x, z: o.position.z, r: (o as THREE.Mesh).geometry.boundingSphere!.radius * o.scale.x });
       console.info(`[city] ${chunks.length} chunks, ${v} vertices, ${tr} triangles, ${bad} failed`);
     },
     late(_dt, ctx) {

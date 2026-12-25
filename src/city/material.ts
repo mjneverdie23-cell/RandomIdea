@@ -69,14 +69,14 @@ vec3 cN; float cR; vec3 cE=vec3(0.);
     alb=mix(alb,mix(fc,vec3(.35)*cu*.35+.015,gl),cov); cE=ge*gl*cov; cR=mix(cR,mix(.55,.07,gl),cov); nn*=1.-cov;
   }
   if(kind==3){ vec4 s=texture2D(uSigns,vCu.xy); alb=s.rgb*.85; cR=.5; cE=s.rgb*s.rgb*uNight*1.6; nn=vec2(0.); }
-  diffuseColor.rgb=alb*ao; cN=normalize(N+(T*nn.x+B*nn.y)*(1.-smoothstep(60.,220.,dist)));
+  diffuseColor.rgb=alb*ao*.86; cN=normalize(N+(T*nn.x+B*nn.y)*(1.-smoothstep(60.,220.,dist)));
 }`;
 export async function cityMaterial(ctx: Ctx, signs: THREE.Texture): Promise<THREE.MeshStandardMaterial> {
   const low = ctx.settings.quality === 'low', an = low ? 2 : 8, [w, i] = await Promise.all([array('walls', low, an, true), array('windows', low, an, false)]);
   const m = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0 });
   return applyEnv(m, ctx, { key: 'city', wet: .8, patch: s => {
     Object.assign(s.uniforms, { uWalls: { value: w }, uWins: { value: i }, uSigns: { value: signs } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <begin_vertex>', '#include <begin_vertex>\nvCu=aUv; vCc=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vCa=aA; vCb=aB;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <begin_vertex>', '#include <begin_vertex>\nvCu=vec3(aUv.xy/(aA.x>31.5?16384.:64.),aUv.z/64.); vCc=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vCa=aA; vCb=aB;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <map_fragment>', MAIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cR;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize((viewMatrix*vec4(cN,0.)).xyz);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=cE;');
   } });
