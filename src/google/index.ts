@@ -5,7 +5,8 @@
  */
 import * as THREE from 'three';
 import { TilesRenderer } from '3d-tiles-renderer/three';
-import { GoogleCloudAuthPlugin, ReorientationPlugin, TilesFadePlugin } from '3d-tiles-renderer/three/plugins';
+import { GoogleCloudAuthPlugin } from '3d-tiles-renderer/core/plugins';
+import { ReorientationPlugin, TilesFadePlugin } from '3d-tiles-renderer/three/plugins';
 import type { Ctx, System } from '../core/types.ts';
 
 const RAD = Math.PI / 180, GEOID = 44;      // metres between the WGS84 ellipsoid and sea level around Bergen; refined by calibrate()
