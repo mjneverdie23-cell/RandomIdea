@@ -3,6 +3,9 @@ import collections, json, math, struct, sys, time
 import cv2, numpy as np, shapely, pyarrow.parquet as pq
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
+import scipy.sparse as sparse
+from scipy.sparse import csgraph
+from scipy.sparse.linalg import spsolve
 from shapely import wkb, STRtree
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import substring
@@ -195,13 +198,24 @@ def span(bit):
                 need = float(hs(q.x, q.y)[0]) + (5.4 if o['c'] in DRIVE or o['c'] in RAIL else 2.9)
                 for m in (k - 1, k, k + 1):
                     if 0 <= m < n: lo[vs[m]] = max(lo[vs[m]], need)
-    hh = np.array(hh, float); lo = np.array(lo); pin = np.array(pin); mx = max(map(len, nb)) if nb else 1
-    NB = np.array([(q + [i] * mx)[:mx] for i, q in enumerate(nb)]); cnt = np.array([max(1, len(q)) for q in nb]); mask = np.array([[1] * len(q) + [0] * (mx - len(q)) for q in nb], float)
-    free = ~pin; hh[free] = np.maximum(hh[free], lo[free])
-    for it in range(2500):
-        avg = (hh[NB] * mask).sum(1) / cnt; new = np.maximum(avg, lo) if bit == 1 else avg; hh[free] = new[free]
-    for it in range(12):
-        avg = (hh[NB] * mask).sum(1) / cnt; hh[free] = .5 * hh[free] + .5 * avg[free]
+    hh = np.array(hh, float); lo = np.array(lo); pin = np.array(pin); n = len(hh)
+    I = np.array([(i, j) for i, q in enumerate(nb) for j in q]).reshape(-1, 2)
+    Adj = sparse.csr_matrix((np.ones(len(I)), (I[:, 0], I[:, 1])), (n, n)); _, comp = csgraph.connected_components(Adj)
+    has = np.zeros(comp.max() + 1, bool); has[comp[pin]] = True; pin = pin | ~has[comp]          # isolated pieces stay on the ground
+    Lap = sparse.diags(np.asarray(Adj.sum(1)).ravel()) - Adj
+    if bit == 2:      # stay under the rock: 6 m cover, easing in over the first 60 m from a portal
+        dist = np.full(n, 1e9); dist[pin] = 0
+        for _ in range(12): dist = np.minimum(dist, np.asarray([min((dist[j] for j in q), default=1e9) for q in nb]) + 6)
+        ub = hh - np.clip(dist / 60, 0, 1) * 8
+    fix, val = pin.copy(), hh.copy()
+    for it in range(25):                                    # active-set solve: string pulled tight over/under obstacles
+        f = ~fix; h2 = val.copy()
+        if f.any(): h2[f] = spsolve(Lap[f][:, f].tocsc() + 1e-9 * sparse.eye(int(f.sum())), -Lap[f][:, fix] @ val[fix])
+        viol = f & ((h2 < lo - .02) if bit == 1 else (h2 > ub + .02))
+        if not viol.any(): break
+        fix |= viol; val[viol] = (lo if bit == 1 else ub)[viol]
+    hh = h2; mean = sparse.diags(1 / np.maximum(1, np.asarray(Adj.sum(1)).ravel())) @ Adj
+    for it in range(10): hh = np.where(pin, hh, .5 * hh + .5 * (mean @ hh))
     for i, vs in seq.items(): edges[i]['h'] = hh[vs]
 span(1); span(2); log('bridges/tunnels')
 order = {c: i for i, c in enumerate(CLS)}
@@ -220,6 +234,7 @@ FN, FH = 501, 24000.; fa = np.linspace(-FH, FH, FN); fx, fz = np.meshgrid(fa, fa
 F = dem_sampler('dem_far')(fx.ravel(), fz.ravel()).reshape(FN, FN); F = np.where(F < 1.2, -20, F)
 q = np.round(F * 4).astype(np.int32); write_bin('terrain_far.bin', np.diff(q, axis=1, prepend=0).astype('<i2').tobytes())   # 96 m grid, 0.25 m units
 
+if '--roads-only' in sys.argv: log('stopped after roads'); sys.exit()      # quick iteration on terrain/roads/rail
 # ------------------------------------------------------------------ buildings
 STY = ['wood', 'townhouse', 'brick', 'apartment', 'office', 'industrial', 'shed', 'church', 'bryggen', 'civic', 'canopy']
 ROOF = ['auto', 'flat', 'gabled', 'hipped', 'pyramidal', 'dome', 'skillion', 'gambrel', 'mansard', 'onion', 'round']
