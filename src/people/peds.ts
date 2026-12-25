@@ -60,7 +60,7 @@ export class Crowd {
   private room(e: Edge) { let r = this.rooms.get(e.id); if (r === undefined) { r = 9; const w = this.ctx.world, q = { x: 0, y: 0, z: 0, dx: 0, dz: 0 }; for (const t of [.05, .5, .95]) { this.ctx.roads.at(e, e.len * t, 0, q); for (const s of [-1, 1]) r = Math.min(r, w.ray(q.x, q.y + 1, q.z, q.x - q.dz * s * 11, q.y + 1, q.z + q.dx * s * 11) * 11 - 1.4); } this.rooms.set(e.id, r); } return r; }
   private visible(x: number, y: number, z: number) { this.sph.center.set(x, y + .9, z); if (!this.frustum.intersectsSphere(this.sph)) return false; const c = this.ctx.camera.position; return this.ctx.world.ray(c.x, c.y, c.z, x, y + 1.5, z) >= .98; }
   private fill() {
-    const c = this.ctx, P = this.player.pos, d = c.settings.density, L = this.liveness(P.x, P.z), w = c.state.weather, wet = w === 'storm' ? .45 : w === 'rain' ? .75 : 1; this.target = Math.min(150, Math.round(62 * d * (.2 + .8 * Math.max(L, .6 * this.liveness(P.x + 60, P.z), .6 * this.liveness(P.x - 60, P.z))) * HOURS[Math.floor(c.state.hour) % 24] * wet));
+    const c = this.ctx, P = this.player.pos, d = c.settings.density, L = this.liveness(P.x, P.z), w = c.state.weather, wet = w === 'storm' ? .45 : w === 'rain' ? .75 : 1; this.target = Math.min(190, Math.round(105 * d * (.2 + .8 * Math.max(L, .6 * this.liveness(P.x + 60, P.z), .6 * this.liveness(P.x - 60, P.z))) * HOURS[Math.floor(c.state.hour) % 24] * wet));
     const n = this.list.reduce((s, p) => s + (p.brain ? 0 : 1), 0), rush = this.burst > 0; let tries = rush ? 40 : 6, made = 0; const want = Math.min(this.target - n, rush ? 40 : 2);
     while (tries-- > 0 && made < want) made += this.spawn(rush);
   }

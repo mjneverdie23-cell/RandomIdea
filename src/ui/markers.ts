@@ -23,7 +23,7 @@ export class Markers {
     if (on) for (const m of this.all.values()) {
       if (!m.world) continue; const y = this.ground(ctx, m), d = Math.hypot(m.x - p.x, m.z - p.z), r = m.radius ?? 1.6; if (n >= 8) break; const k = n++;
       const c = this.mesh(k, ctx.scene); c.visible = d < 900; c.position.set(m.x, y - .3, m.z); c.scale.set(r, d < 60 ? 3.500 : Math.min(60, 4 + d * .12), r); const u = (c.material as THREE.ShaderMaterial).uniforms; u.c.value.set(m.color ?? COLORS.ochre); u.t.value = ctx.time;
-      let w = this.views[k]; if (!w) { const el = h('div', 'mark', this.root), arrow = h('i', 'arrow', el), ic = icon(m.icon, el); w = this.views[k] = { el, ic, arrow, tx: new Txt(h('b', '', el)), tf: '', vis: false }; }
+      let w = this.views[k]; if (!w) { const el = h('div', 'mark', this.root), arrow = h('i', 'arrow', el), ic = icon(m.icon, el); w = this.views[k] = { el, ic, arrow, tx: new Txt(h('b', '', el)), tf: '', vis: false }; el.style.display = 'none'; }
       setIcon(w.ic, m.icon); if (el(w) !== m.color) { w.el.style.setProperty('--c', m.color ?? COLORS.ochre); w.el.dataset.c = m.color ?? ''; } w.tx.set(d < 4 ? '' : dist(d));
       v.set(m.x, y + Math.min(6, 2.4 + d * .02), m.z).project(ctx.camera); const behind = v.z > 1; let sx = v.x, sy = v.y; if (behind) { sx = -sx; sy = -1; } const mx = 1 - 60 / W, my = 1 - 76 / H, off = behind || Math.abs(sx) > mx || Math.abs(sy) > my;
       if (off && m.id === 'shop') { if (w.vis) { w.vis = false; w.el.style.display = 'none'; } continue; }      // shops only show when you look at them
