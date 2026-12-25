@@ -12,8 +12,8 @@ export interface Look {
   rain: number; snow: number; wind: number; /** strength of drifting cloud sprites round the summits */ wisps: number;
 }
 export const LOOKS: Record<Weather, Look> = {
-  clear:    { cover: .3,  grey: 0,   bright: 1,   sun: 1,   shadow: .25, vis: 30000, hazeH: 1400, fogD: 0,     fogH: 60, base: 1500, soft: 200, dens: 0,     rag: 90,  rain: 0,  snow: 0, wind: 3,  wisps: .35 },
-  cloudy:   { cover: .56, grey: .18, bright: 1,   sun: .95, shadow: .8,  vis: 17000, hazeH: 1200, fogD: 0,     fogH: 60, base: 640,  soft: 160, dens: .0011, rag: 120, rain: 0,  snow: 0, wind: 5,  wisps: 1 },
+  clear:    { cover: .3,  grey: 0,   bright: 1,   sun: 1,   shadow: .25, vis: 42000, hazeH: 1400, fogD: 0,     fogH: 60, base: 1500, soft: 200, dens: 0,     rag: 90,  rain: 0,  snow: 0, wind: 3,  wisps: .35 },
+  cloudy:   { cover: .56, grey: .18, bright: 1,   sun: .95, shadow: .8,  vis: 24000, hazeH: 1200, fogD: 0,     fogH: 60, base: 640,  soft: 160, dens: .0011, rag: 120, rain: 0,  snow: 0, wind: 5,  wisps: 1 },
   overcast: { cover: .97, grey: .92, bright: .92, sun: .12, shadow: .4,  vis: 9000,  hazeH: 1000, fogD: 0,     fogH: 60, base: 430,  soft: 130, dens: .0035, rag: 110, rain: 0,  snow: 0, wind: 5,  wisps: 1 },
   rain:     { cover: 1,   grey: 1,   bright: .66, sun: .05, shadow: 0,   vis: 4200,  hazeH: 900,  fogD: 0,     fogH: 60, base: 300,  soft: 120, dens: .005,  rag: 100, rain: .6, snow: 0, wind: 8,  wisps: .9 },
   storm:    { cover: 1,   grey: 1,   bright: .27,  sun: .02, shadow: 0,   vis: 2600,  hazeH: 800,  fogD: 0,     fogH: 60, base: 220,  soft: 110, dens: .006,  rag: 90,  rain: 1,  snow: 0, wind: 17, wisps: .5 },

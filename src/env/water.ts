@@ -19,6 +19,14 @@ function openness(ctx: Ctx): Uint8Array {
   return Uint8Array.from(d, v => 255 * (.07 + .93 * smoothstep(1.5, 26, v)));
 }
 
+/** Highest thing (hill, wood or house) in each 32 m cell, 3 m steps: what the water can mirror. */
+function skyline(ctx: Ctx): Uint8Array {
+  const o = new Uint8Array(ON * ON), H = ctx.world.heights, S = ctx.world.surface;
+  for (let j = 0; j < ON; j++) for (let i = 0; i < ON; i++) { let m = 0, wood = 0; for (let b = 0; b <= 8; b += 2) for (let a = 0; a <= 8; a += 2) m = Math.max(m, H[(j * 8 + b) * 2049 + i * 8 + a]); for (let b = 4; b < 16; b += 8) for (let a = 4; a < 16; a += 8) if (S[(j * 16 + b) * 4096 + i * 16 + a] === 9) wood = 12; o[j * ON + i] = ctx.world.isWater((i + .5) * OC - 4096, (j + .5) * OC - 4096) && m < 6 ? 0 : Math.min(255, (m + wood) / 3); }
+  for (const b of ctx.world.buildings) { const i = Math.max(0, Math.min(ON - 1, ((b.minX + b.maxX) / 2 + 4096) / OC | 0)), j = Math.max(0, Math.min(ON - 1, ((b.minZ + b.maxZ) / 2 + 4096) / OC | 0)), k = j * ON + i; o[k] = Math.max(o[k], Math.min(255, (b.base + b.height * .85) / 3)); }
+  return o;
+}
+
 const VS_PARS = /* glsl */`
 varying vec3 vW; varying float vOpen; uniform sampler2D uOpen; uniform vec4 uWave[${WAVES.length}]; uniform float uAmp;
 `;
@@ -58,7 +66,7 @@ const FS_COLOR = /* glsl */`
   if(uRain>.02&&dist<45.) sl+=envRings(p,uTime)*.35*uRain*(1.-dist/45.);
   wN=normalize(vec3(-sl.x,1.,-sl.y));
   float n1=texture2D(uNoiseW,p*.043+uFlow*.006).b, n2=texture2D(uNoiseW,p*.0071+uFlow*.0012).g, n3=texture2D(uNoiseW,p*.19-uFlow*.02).r;
-  float surge=.5+.5*sin(uTime*.7+n2*14.+wShore*1.1); float edge=1.-smoothstep(.1,.35+2.*op*(.2+rough)+surge*.8*op,wShore); wFoam=edge*smoothstep(.42,.66,n1*.6+n3*.5)*(.1+.75*op);
+  float surge=.5+.5*sin(uTime*.7+n2*14.+wShore*1.1); float edge=1.-smoothstep(.1,.35+2.*op*(.2+rough)+surge*.8*op,wShore); edge*=1.-smoothstep(250.,900.,dist); wFoam=edge*smoothstep(.42,.66,n1*.6+n3*.5)*(.1+.75*op);
 #ifndef LAKE
   float cap=smoothstep(.62-.1*rough,.78,n2*.55+n3*.38+r2.x*.35)*smoothstep(.42,1.,rough)*vOpen*(1.-smoothstep(500.,2600.,dist)); wFoam=max(wFoam,cap*smoothstep(.4,.6,n1)*.85);
 #else
@@ -76,8 +84,9 @@ const FS_REFLECT = /* glsl */`
 #ifdef USE_ENVMAP
 {
   vec3 V=normalize(vW-cameraPosition), n=normalize(mix(wN,vec3(0.,1.,0.),.35)), R=reflect(V,n); R.y=abs(R.y);
-  float az=atan(R.x,-R.z)/6.2831853+.5, el=R.y/max(length(R.xz),1e-3), hz=texture2D(uHills,vec2(az,.5)).r*.6; float spread=.05+.2*material.roughness;
-  radiance=mix(radiance,uHillCol,(1.-smoothstep(hz-spread,hz+spread,el))*uHillsOn*.9);
+  vec2 Rh=normalize(R.xz+1e-5); float el=R.y/max(length(R.xz),1e-3), sp=.05+.22*material.roughness, occ=0.;
+  float dd=45.; for(int i=0;i<HILL_TAPS;i++){ vec2 q=vW.xz+Rh*dd; float hh=texture2D(uHills,(q+4096.)/8192.).r*765.; occ=max(occ,smoothstep(-sp,sp,(hh-vW.y)/dd-el)*step(1.5,hh)); dd*=HILL_STEP; }
+  radiance=mix(radiance,uHillCol,occ*uHillsOn*.88);
   SSR_HOOK
 }
 #endif
@@ -85,14 +94,14 @@ const FS_REFLECT = /* glsl */`
 
 export class Water {
   sea: THREE.Mesh; lakes: THREE.Mesh | null = null; amp = 1; uniforms: Record<string, { value: any }>;
-  private open: Uint8Array; private uw: THREE.Vector4[]; private lakeBox: { x0: number; z0: number; x1: number; z1: number; r: number[]; y: number }[] = []; private hills = new Uint8Array(64); private raw = new Float32Array(64); private hillTex: THREE.DataTexture; private dir = 0; private flow = new THREE.Vector2();
+  private open: Uint8Array; private uw: THREE.Vector4[]; private lakeBox: { x0: number; z0: number; x1: number; z1: number; r: number[]; y: number }[] = []; private flow = new THREE.Vector2();
   private ctx: Ctx;
   constructor(ctx: Ctx, noise: THREE.Texture) {
     this.ctx = ctx;
     const { world, settings } = ctx, tex = (d: Uint8Array, w: number, h: number) => { const t = new THREE.DataTexture(d, w, h, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
     this.open = openness(ctx); const openT = tex(this.open, ON, ON); let sdf: Uint8Array = world.sdf, sn = 4096; if (settings.quality === 'low') { sn = 2048; sdf = new Uint8Array(sn * sn); for (let j = 0, k = 0; j < sn; j++) for (let i = 0; i < sn; i++, k++) sdf[k] = world.sdf[j * 2 * 4096 + i * 2]; }
-    this.hillTex = tex(this.hills, 64, 1); this.hillTex.wrapS = THREE.RepeatWrapping; this.uw = WAVES.map(w => new THREE.Vector4(w.kx, w.kz, 0, w.a));
-    this.uniforms = { uOpen: { value: openT }, uSdf: { value: tex(sdf, sn, sn) }, uRip: { value: rippleTexture() }, uNoiseW: { value: noise }, uHills: { value: this.hillTex }, uWave: { value: this.uw }, uAmp: { value: 1 }, uTime: ctx.env.uniforms.uTime, uRain: { value: 0 }, uWindS: { value: 4 }, uHillsOn: { value: 1 }, uNightW: ctx.env.uniforms.uNight, uHillCol: { value: new THREE.Color() }, uFlow: { value: this.flow } };
+    this.uw = WAVES.map(w => new THREE.Vector4(w.kx, w.kz, 0, w.a));
+    this.uniforms = { uOpen: { value: openT }, uSdf: { value: tex(sdf, sn, sn) }, uRip: { value: rippleTexture() }, uNoiseW: { value: noise }, uHills: { value: tex(skyline(ctx), ON, ON) }, uWave: { value: this.uw }, uAmp: { value: 1 }, uTime: ctx.env.uniforms.uTime, uRain: { value: 0 }, uWindS: { value: 4 }, uHillsOn: { value: 1 }, uNightW: ctx.env.uniforms.uNight, uHillCol: { value: new THREE.Color() }, uFlow: { value: this.flow } };
     const q = settings.quality, A = q === 'low' ? 64 : 128, fine = q === 'low' ? 2 : 1, pos: number[] = [0, 0, 0], idx: number[] = []; let r = 0;
     for (let i = 0; r < 34000; i++) { r += Math.max(.8, r < 320 ? r * .042 : r * .13) * fine; for (let a = 0; a < A; a++) { const t = (a + (i & 1) * .5) / A * Math.PI * 2; pos.push(Math.cos(t) * r, 0, Math.sin(t) * r); } }
     const rings = (pos.length / 3 - 1) / A; for (let a = 0; a < A; a++) { const n = (a + 1) % A; idx.push(0, 1 + n, 1 + a); for (let i = 0; i < rings - 1; i++) { const p = 1 + i * A, s = p + A; if (i & 1) idx.push(p + a, p + n, s + n, p + a, s + n, s + a); else idx.push(p + a, p + n, s + a, p + n, s + n, s + a); } }
@@ -100,7 +109,7 @@ export class Water {
     this.sea = new THREE.Mesh(g, this.material(false)); this.sea.frustumCulled = false; this.sea.renderOrder = -5; this.sea.receiveShadow = true; this.sea.name = 'water'; ctx.scene.add(this.sea); this.buildLakes();
   }
   private material(lake: boolean) {
-    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .08, metalness: 0, transparent: true }); if (lake) m.defines = { ...m.defines, LAKE: '' };
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .08, metalness: 0, transparent: true }); const low = this.ctx.settings.quality === 'low'; m.defines = { ...m.defines, HILL_TAPS: low ? 3 : 7, HILL_STEP: low ? '4.5' : '1.95', ...(lake ? { LAKE: '' } : {}) };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, this.uniforms); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VS_PARS).replace('#include <begin_vertex>', VS);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + FS_PARS + (m.userData.ssrPars ?? '')).replace('#include <map_fragment>', FS_COLOR)
@@ -132,13 +141,7 @@ export class Water {
   update(dt: number, wind: number, rain: number, cam: THREE.Vector3, hill: THREE.Color) {
     this.amp += ((.16 + Math.pow(wind / 10, 1.5) * .62) - this.amp) * (dt ? Math.min(1, dt * .08) : 0); this.uniforms.uAmp.value = this.amp; this.uniforms.uRain.value = rain; this.uniforms.uWindS.value = wind; const f = 1 + wind * .12; this.flow.x += dt * f; this.flow.y += dt * f * .35;
     for (let i = 0; i < WAVES.length; i++) this.uw[i].z = (this.uw[i].z + WAVES[i].w * dt) % (Math.PI * 2);
-    this.sea.position.set(Math.round(cam.x / 2) * 2, 0, Math.round(cam.z / 2) * 2); (this.uniforms.uHillCol.value as THREE.Color).copy(hill); this.scan(cam, 2);
+    this.sea.position.set(Math.round(cam.x / 2) * 2, 0, Math.round(cam.z / 2) * 2); (this.uniforms.uHillCol.value as THREE.Color).copy(hill);
   }
-  settle(wind: number) { this.amp = .16 + Math.pow(wind / 10, 1.5) * .62; this.scan(this.ctx.camera.position, 64); }
-  /** Height of the skyline as seen from the camera, a few directions per frame. */
-  private scan(cam: THREE.Vector3, n: number) {
-    for (; n--;) { const i = this.dir = (this.dir + 1) % 64, a = ((i + .5) / 64 - .5) * 2 * Math.PI, sx = Math.sin(a), sz = -Math.cos(a); let m = 0; for (let d = 60; d < 6000; d *= 1.17) { const x = cam.x + sx * d, z = cam.z + sz * d; if (Math.abs(x) > 4090 || Math.abs(z) > 4090) break; m = Math.max(m, (this.ctx.world.heightAt(x, z) + (d > 200 ? 8 : 0) - cam.y * .3) / d); } this.raw[i] = m; }
-    const R = this.raw; for (let i = 0; i < 64; i++) this.hills[i] = Math.min(255, (R[i] * 2 + (R[(i + 1) & 63] + R[(i + 63) & 63]) * 1.5 + R[(i + 2) & 63] + R[(i + 62) & 63]) / 7 / .6 * 255);
-    this.hillTex.needsUpdate = true;
-  }
+  settle(wind: number) { this.amp = .16 + Math.pow(wind / 10, 1.5) * .62; }
 }
