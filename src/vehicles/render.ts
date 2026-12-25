@@ -100,7 +100,7 @@ export class VehicleRenderer {
   draw(id: string, d: Drawable, radius: number): boolean {
     const L = this.looks.get(id)!, cam = this.ctx.camera.position; _p.setFromMatrixPosition(d.matrix); const dist = _p.distanceTo(cam); this.sphere.center.copy(_p); this.sphere.radius = radius + (dist < 60 ? 12 : 0); if (dist > Math.max(900, radius * 160) || !this.frustum.intersectsSphere(this.sphere)) return false;
     const big = Math.max(1, radius / 3.2), q = dist * this.lodK / big, n = L.body.length, lod = Math.min(n - 1, q < 42 ? 0 : q < 200 ? 1 : 2), z = d.blink; L.body[lod].add(d.matrix, d.color, d.head, d.brake, z, d.damage); L.glass[lod]?.add(d.matrix, d.color, 0, 0, 0, d.damage); if (lod < 2) L.extra?.add(d.matrix, d.color, d.head, d.brake, z, d.damage);
-    if (d.wheels && (lod < 2 || n < 3) && q < 260) for (let i = 0; i < L.def.wheels.length; i++) {
+    if (d.wheels && (lod < 2 || n < 3) && q < 260 && !(lod && L.def.whole)) for (let i = 0; i < L.def.wheels.length; i++) {
       const w = L.def.wheels[i], s = d.wheels, b = this.wheel(w.style, q > 30); _w.makeTranslation(w.x, w.y + (s.susp[i] ?? 0), w.z); if (w.steer && s.steer) _w.multiply(_r.makeRotationY(-s.steer)); _w.multiply(_r.makeRotationX(-s.spin)); if (w.x < 0) _w.multiply(_r.makeRotationY(Math.PI)); _w.scale(_s.set(w.w, w.r, w.r)); b.add(_m.multiplyMatrices(d.matrix, _w), white, 0, 0, 0, Math.max(0, d.damage - .02));
     }
     // glow sprites and light pools

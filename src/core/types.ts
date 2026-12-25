@@ -98,7 +98,13 @@ export interface VehicleService {
   /** World position/heading for the driver to stand at after leaving, and where to sit while driving. */
   exitPoint(v: Vehicle): THREE.Vector3; seat(v: Vehicle): { pos: THREE.Vector3; pose: 'sit' | 'stand' | 'ride' | 'hidden' };
   damage(v: Vehicle, amount: number, by?: string): void;
+  /** Rental e-scooters (also iterable, one spot per scooter). */
+  scooters?: ScooterService;
+  /** The running rental, for the HUD and the phone. */
+  rental?: { seconds?: number; cost?: number; zone?: string; unlock(v: Vehicle): void };
 }
+export interface ScooterSpot { id: number; x: number; y: number; z: number; operator: string; /** percent */ battery: number; busy: boolean }
+export interface ScooterService extends Iterable<ScooterSpot> { list: ScooterSpot[]; rent(id: number): boolean; /** 6 km/h zones as thick lines [x0, z0, x1, z1, half width] */ zones: { n: string; lines: number[][] }[] }
 
 // ---- player, NPCs, police (src/people)
 export interface PlayerService {

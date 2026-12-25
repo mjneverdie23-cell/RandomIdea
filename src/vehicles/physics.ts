@@ -18,9 +18,9 @@ export class Veh implements Vehicle {
   // simulation state
   yawV = 0; pitchV = 0; rollV = 0; steer = 0; spin = 0; susp = new Float32Array(8); gaps = new Float32Array([0, 0, 0, 0]); contacts = 4; slip = 0; surface = 1; rest = 0; sink = 0; burn = -1; wreck = false; air = 0; accLong = 0; accLat = 0; fallen = 0; lastHit = 0; hitBy = '';
   // drawing
-  matrix = new THREE.Matrix4(); paint = new THREE.Color(); lastHeading = 0; def: ModelDef; radius: number; two: boolean; float: boolean; k2: number; shine = 0;
-  constructor(id: number, spec: VehicleSpec, def: ModelDef) { this.id = id; this.spec = spec; this.def = def; const [w, h, l] = spec.size; this.radius = Math.hypot(w, h, l) / 2; this.two = TWO.has(spec.kind); this.float = spec.kind === 'boat' || spec.kind === 'ferry'; this.k2 = (l * l + w * w) / 12 * (this.two ? 1.6 : 1.05); }
-  sync() { const o = this.object; o.position.copy(this.pos); o.rotation.set(this.pitch, -this.heading, -this.roll, 'YXZ'); o.updateMatrix(); this.matrix.copy(o.matrix); }
+  matrix = new THREE.Matrix4(); paint = new THREE.Color(); lastHeading = 0; def: ModelDef; radius: number; two: boolean; float: boolean; k2: number; shine = 0; wheelR: number;
+  constructor(id: number, spec: VehicleSpec, def: ModelDef) { this.id = id; this.spec = spec; this.def = def; const [w, h, l] = spec.size; this.radius = Math.hypot(w, h, l) / 2; this.two = TWO.has(spec.kind); this.wheelR = def.wheels[0]?.r ?? .3; this.float = spec.kind === 'boat' || spec.kind === 'ferry'; this.k2 = (l * l + w * w) / 12 * (this.two ? 1.6 : 1.05); }
+  sync() { const o = this.object; o.position.copy(this.pos); if (this.two) o.position.y += Math.abs(Math.sin(this.roll)) * (this.driver === 'none' && this.fallen ? .1 : .03); o.rotation.set(this.pitch, -this.heading, -this.roll, 'YXZ'); o.updateMatrix(); this.matrix.copy(o.matrix); }
   get mass() { return this.spec.mass + (this.two && this.driver !== 'none' ? 78 : 0); }
 }
 export interface World2 { crash(v: Veh, impulse: number, x: number, z: number, other?: Veh): void; hurt(v: Veh, amount: number, by?: string): void }
@@ -46,6 +46,7 @@ export function stepRoad(v: Veh, dt: number, ctx: Ctx, out: World2) {
   }
   V.y += (heave - G) * dt; v.contacts = contacts; const on = contacts / n;
   if (p.y < top - .32 && contacts) { const up = top - .32 - p.y; if (up < 1.4) { p.y += up; if (V.y < 0) { if (V.y < -7) out.crash(v, -V.y * .7, p.x, p.z); V.y *= -.1; } } }
+  if (two && on && v.wheelR < .2 && Math.abs(v.speed) > 1.2) { const rough = v.surface === SURF.cobble ? 1 : v.surface === SURF.asphalt || v.surface === SURF.paved ? .12 : .7, k = rough * Math.min(1, Math.abs(v.speed) / 5); v.pitchV += (Math.random() - .5) * k * .9; V.y += Math.random() < .12 * k ? .45 * k : 0; }
   const kp2 = (L * L + h * h) / 12, kr2 = (w * w + h * h) / 12, hc = Math.min(.62, h * .33);
   v.pitchV += (tp + v.accLong * hc * on * .8) / kp2 * dt; v.pitchV *= 1 - (on ? .4 : .05) * dt; v.pitch = clamp(v.pitch + v.pitchV * dt, -1.2, 1.2);
   if (two) { const lean = driven || Math.abs(v.speed) > 3 && !v.fallen ? clamp(Math.atan(v.speed * v.yawV / G), -.85, .85) : v.fallen ? 1.42 * v.fallen : -.13; v.roll += (lean - v.roll) * Math.min(1, dt * (driven ? 9 : 5)); if (driven) v.fallen = 0; }

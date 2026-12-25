@@ -8,7 +8,7 @@ export interface Wheel { x: number; y: number; z: number; r: number; w: number; 
 export interface ModelDef {
   id: string; lods: Parts[]; wheels: Wheel[];
   /** Light positions for glow sprites. */ head: V[]; tail: V[]; blue?: V[];
-  seat: V; pose: 'sit' | 'stand' | 'ride' | 'hidden'; map?: THREE.Texture; livery?: 'police' | 'ambulance'; /** additions to a loaded model: roof sign, light bar */ extra?: Parts; exhaust?: V;
+  seat: V; pose: 'sit' | 'stand' | 'ride' | 'hidden'; /** the distant level includes its wheels */ whole?: boolean; map?: THREE.Texture; livery?: 'police' | 'ambulance'; /** additions to a loaded model: roof sign, light bar */ extra?: Parts; exhaust?: V;
 }
 type Out = Omit<ModelDef, 'id' | 'lods'> & { geo: Geo; far?: Geo };
 
@@ -146,7 +146,8 @@ function escooter(s: VehicleSpec): Out {
   g.box(0, .16, -wb + .14, .08, .12, .2, M.paint, .03); g.rod([0, .2, z0 - .02], [0, .3, z0], .042, blk, 10); for (const x of [-1, 1]) { g.rod([x * .055, r, -wb], [x * .05, .28, -wb + .03], .012, blk, 6); g.rod([x * .04, r, wb], [x * .06, .17, wb - .2], .014, blk, 6); g.rod([0, 1.1, z0 + .14], [x * .25, 1.12, z0 + .17], .013, blk, 6); g.rod([x * .15, 1.115, z0 + .158], [x * .26, 1.12, z0 + .17], .019, M.rubber, 8); g.rod([x * .13, 1.12, z0 + .13], [x * .22, 1.1, z0 + .1], .006, blk, 4); g.box(x * .275, 1.105, z0 + .17, .025, .03, .03, x < 0 ? M.left : M.right); }
   g.box(0, 1.08, z0 + .14, .09, .05, .1, blk, .015); g.box(0, 1.131, z0 + .14, .05, .004, .06, { c: 0x39d98a, rough: .2, ch: CH.unlock }); g.box(0, .98, z0 + .085, .05, .05, .04, M.head, .01); g.box(0, .85, z0 + .07, .012, .1, .012, M.white); g.box(0, .27, wb - .02, .1, .02, .22, blk, .01); g.box(0, .245, wb + .1, .07, .04, .02, M.tail); g.box(0, .2, wb + .1, .05, .02, .02, M.brake); g.rod([.05, .13, .02], [.14, .01, .1], .009, M.steel, 5);
   g.box(0, .62, z0 + .008, .075, .22, .005, M.white);
-  return { geo: g, wheels: [{ x: 0, y: r, z: -wb, r, w: .05, steer: true, style: 'scooter' }, { x: 0, y: r, z: wb, r, w: .05, steer: false, style: 'scooter' }], head: [[0, 1.0, z0 + .05]], tail: [[0, .26, wb + .12]], seat: [0, .21, .08], pose: 'stand' };
+  const far = new Geo(); far.box(0, .1, .06, .19, .1, .7, blk); far.box(0, .15, z0 + .05, .06, .95, .07, M.paint); far.box(0, 1.08, z0 + .15, .52, .05, .05, blk); for (const z of [-wb, wb]) far.box(0, 0, z, .05, .25, .25, blk);
+  return { geo: g, far, wheels: [{ x: 0, y: r, z: -wb, r, w: .05, steer: true, style: 'scooter' }, { x: 0, y: r, z: wb, r, w: .05, steer: false, style: 'scooter' }], head: [[0, 1.0, z0 + .05]], tail: [[0, .26, wb + .12]], seat: [0, .21, .08], pose: 'stand' };
 }
 function bicycle(s: VehicleSpec): Out {
   const g = new Geo(), wb = s.wheelbase / 2, r = .345, f = M.paint, blk = M.rubber, bb: V = [0, .29, .08], st: V = [0, .82, .24], hd: V = [0, .84, -wb + .2], t = .017;
@@ -304,5 +305,5 @@ const BUILD: Record<string, (s: VehicleSpec) => Out> = {
   tram_front: s => tram(s, -1), tram_mid: s => tram(s, 0), tram_rear: s => tram(s, 1), train_loco: s => railcar(s, 'loco'), train_coach: s => railcar(s, 'coach'), train_emu: s => railcar(s, 'emu'), funicular, gondola,
 };
 export function buildModel(s: VehicleSpec): ModelDef {
-  const f = BUILD[s.id]; if (!f) throw new Error(`no vehicle model ${s.id}`); const { geo, far, ...o } = f(s), near = geo.build(42); return { id: s.id, lods: [near, (far ?? geo).build(42, false)], ...o };
+  const f = BUILD[s.id]; if (!f) throw new Error(`no vehicle model ${s.id}`); const { geo, far, ...o } = f(s), near = geo.build(42); return { id: s.id, lods: [near, (far ?? geo).build(42, false)], whole: !!far, ...o };
 }

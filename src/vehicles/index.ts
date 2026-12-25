@@ -6,11 +6,12 @@ import { loadModel } from './loader.ts';
 import { buildModel } from './models.ts';
 import { FIXED, pairs, stepBoat, stepRoad, Veh, type World2 } from './physics.ts';
 import { VehicleRenderer } from './render.ts';
+import { Scooters } from './scooters.ts';
 import { SPECS } from './specs.ts';
 
 const v3 = new THREE.Vector3();
 export function create(): System {
-  let ctx: Ctx, R: VehicleRenderer, fx: Fx, nextId = 1; const list: Veh[] = [], all = new Set<Vehicle>(), specs = new Map(SPECS.map(s => [s.id, s])), pedCool = new WeakMap<object, number>();
+  let ctx: Ctx, R: VehicleRenderer, fx: Fx, scooters: Scooters, nextId = 1; const list: Veh[] = [], all = new Set<Vehicle>(), specs = new Map(SPECS.map(s => [s.id, s])), pedCool = new WeakMap<object, number>();
 
   const out: World2 = {
     crash(v, impulse, x, z, other) {
@@ -70,6 +71,7 @@ export function create(): System {
     name: 'vehicles',
     async init(c) { ctx = c; R = new VehicleRenderer(c); fx = new Fx(c); for (const s of SPECS) R.setModel(buildModel(s));
       await Promise.all(SPECS.map(async s => { try { const m = await loadModel(s, R.def(s.id)); if (m) R.setModel(m); } catch (e) { console.warn(`vehicle model ${s.id}: using the simple version`, e); } })); ctx.vehicles = service;
+      scooters = new Scooters(ctx, q => { const v = service.spawn('escooter', q.x, q.z, q.heading, { mode: 'parked', owner: 'scooters', locked: true, color: q.paint.getHex(), y: q.y }) as Veh; v.battery = q.battery; if (q.fallen) { v.fallen = q.fallen; v.roll = 1.42 * q.fallen; } return v; }, v => service.remove(v)); service.scooters = scooters.service; service.rental = scooters.rental;
     },
     fixed(dt) {
       for (const v of list) {
@@ -81,13 +83,14 @@ export function create(): System {
       }
       pairs(list, out);
     },
-    update(dt) { for (const v of list) { if (v.driver === 'player') { v.lights ||= false; } if (dt) effects(v, dt); } if (dt) fx.update(dt); },
+    update(dt) {
+      for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (dt) effects(v, dt); if (v.sink > 25 && v.driver === 'none' && v.owner !== 'traffic') service.remove(v); } if (dt) fx.update(dt); scooters.update(dt); },
     late(dt) {
       const night = ctx.env.uniforms.uNight.value; R.begin(); for (const v of list) {
         if (v.mode === 'kinematic') { const r = v.def.wheels[0]?.r ?? .35; v.spin += v.speed * dt / r; let dh = v.heading - v.lastHeading; if (dh > 3) dh -= 6.283; else if (dh < -3) dh += 6.283; if (dt > 0) v.steer += (Math.max(-.6, Math.min(.6, Math.atan(v.spec.wheelbase * dh / Math.max(.02, Math.abs(v.speed) * dt)))) - v.steer) * Math.min(1, dt * 8); } v.lastHeading = v.heading; v.sync();
         const on = v.lights || v.driver !== 'none' && (night > .25 || ctx.env.uniforms.uWet.value > .5), d = v as Veh & { head: number; brake: number }; const bl = v.blinker === 2 ? 3 : v.blinker === -1 ? 1 : v.blinker === 1 ? 2 : 0;
         R.draw(v.spec.id, { matrix: v.matrix, color: v.paint, head: on ? 1 : v.driver !== 'none' ? .12 : 0, brake: v.braking && v.driver !== 'none' ? 1 : v.speed < -.3 && v.driver !== 'none' ? -1 : 0, blink: bl + (v.siren ? 4 : 0) + (v.shine ? v.shine : 0), damage: v.userData.damage ?? 0, wheels: v }, v.radius); void d;
-      } R.end();
+      } scooters.draw(R); R.end();
     },
   };
 }
