@@ -21,9 +21,9 @@ for c in range(6):
     q = 46 + (c % 2) * 7.5
     while q < 112:
         l = random.uniform(13, 17)
-        if c + 1 <= hts(q + l / 2) + .4: wall.append((q + l / 2, 45 - .10 * (q - 80) + random.uniform(-.5, .5), 4.0 + 8 * c, l / 2 - .25, 6.2 + random.uniform(-.4, .4), 3.95, -5.7 + random.uniform(-1.2, 1.2), random.uniform(-.8, .8), random.randrange(4)))
+        if c + 1 <= hts(q + l / 2) + .4 and q + l < 114: wall.append((q + l / 2, 45 - .26 * (q + l / 2 - 50) + random.uniform(-.4, .4), 4.0 + 8 * c, l / 2 - .25, 6.2 + random.uniform(-.4, .4), 3.95, -14.6 + random.uniform(-1, 1), random.uniform(-.8, .8), random.randrange(4)))
         q += l
-fallen = [(-54, -19, 5, 20, 13, 5, 9, 0, 0), (-98, -47, 3.6, 8.5, 6.4, 4.4, 35, 14, 1), (-64, -70, 3.4, 9, 6, 4.2, -28, -9, 2), (-92, 8, 3.2, 8, 6, 4, 62, 7, 3), (34, 52, 3.6, 8, 6, 4.2, 24, 12, 2), (18, 47, 3.2, 6.5, 5.6, 3.8, -40, -10, 1), (118, 18, 3.4, 8, 6, 4, 70, 9, 0), (2, 40, 2.4, 4.4, 3.6, 2.8, 15, 20, 3), (30, -88, 3, 7, 5.5, 3.8, 12, -12, 1), (-20, -86, 2.2, 4.2, 3.6, 2.6, -35, 15, 0)]
+fallen = [(-54, -19, 5, 20, 13, 5, 9, 0, 0), (-98, -47, 3.6, 8.5, 6.4, 4.4, 35, 14, 1), (-64, -70, 3.4, 9, 6, 4.2, -28, -9, 2), (-92, 8, 3.2, 8, 6, 4, 62, 7, 3), (34, 52, 3.6, 8, 6, 4.2, 24, 12, 2), (18, 47, 3.2, 6.5, 5.6, 3.8, -40, -10, 1), (122, 7, 3.4, 8, 6, 4, 70, 9, 0), (2, 40, 2.4, 4.4, 3.6, 2.8, 15, 20, 3), (30, -88, 3, 7, 5.5, 3.8, 12, -12, 1), (-20, -86, 2.2, 4.2, 3.6, 2.6, -35, 15, 0)]
 rub = [(random.uniform(-100, 130), random.uniform(-92, 52), random.uniform(.7, 2.1)) for _ in range(400)]; clear = lambda a, b: ((a - 13) / 130) ** 2 + ((b + 20) / 86) ** 2 < .80 and not any((a - f[0]) ** 2 + (b - f[1]) ** 2 < 24 ** 2 for f in FEET) and min(np.hypot(P[:, 0] - a, P[:, 1] - b)[P[:, 2] < 40]) > 9 and np.hypot(a + 54, b + 19) > 24
 rub = [r for r in rub if clear(*r[:2])][:90]; blocks = wall + fallen + [(a, b, .55 * c - .3, c * 1.2, c, c * .8, random.uniform(0, 360), random.uniform(-25, 25), random.randrange(4)) for a, b, c in rub]
 W('21_masonry', '''# Hewn blocks: a box in millimetres (half sizes A, B, C) with rounded, chipped edges and tooled faces. Rings run from the middle of the
@@ -61,7 +61,7 @@ rim_top = lean(sheet([[(9.62 * (-1 + 2 * i / 48), -2.6 * (1 - pow(-1 + 2 * i / 4
 rim_left = lean(sheet([[edgept(-.0001 - i / 70, 2 * pi * j / 14) for j in range(14)] for i in range(70)], t=0, closed=true)) | mat("steel", color=(.55, .56, .58), roughness=.3, metallic=1)
 rim_right = lean(sheet([[edgept(.0001 + i / 70, 2 * pi * j / 14) for j in range(14)] for i in range(70)], t=0, closed=true)) | mat("steel", color=(.55, .56, .58), roughness=.3, metallic=1)
 ''')
-CL_ = [(104, 32, .62, 9), (52, 53, .5, 7), (-98, -8, .55, 8), (112, -52, .5, 7), (-40, -80, .5, 7), (-76, 24, .42, 6), (84, -90, .42, 6), (30, 44, .4, 6)]; FA = []
+CL_ = [(88, 24, .55, 9), (58, 53, .5, 7), (-98, -8, .55, 8), (112, -52, .5, 7), (-40, -80, .5, 7), (-76, 24, .42, 6), (84, -90, .42, 6), (30, 44, .4, 6)]; FA = []
 for a, b, c, m in CL_: FA += [(a, b, c, len(FA) + i) for i in range(m)]
 W('23_ferns', '''# Ferns in the joints: one toothed frond, placed many times.
 def frond(n, L, W) = sheet([[leaf(i / (n - 1), c, L, W, i % 3) for (c, k) in [(-1, 0), (-.55, 0), (-.12, 0), (0, 0), (.12, 0), (.55, 0), (1, 0)]] for i in range(n)], t=.12)

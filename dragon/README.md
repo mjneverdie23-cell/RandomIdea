@@ -23,8 +23,8 @@ Foot:
 |---|---|
 | Model | `release/dragon.glb`, 52 MB, in metres, with colour on every point |
 | Size | dragon 264 mm long, 244 mm across the wings, 200 mm tall; base 260 x 172 mm |
-| Triangles | 2,682,354 |
-| Parts | 24 Sculta scripts, all passing strict mode; 395 closed solids |
+| Triangles | 2,655,678 |
+| Parts | 24 Sculta scripts, all passing strict mode; 388 closed solids |
 
 ## What is modelled
 
