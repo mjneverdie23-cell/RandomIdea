@@ -14,7 +14,7 @@ export function create(): System {
   return {
     name: 'people',
     async init(ctx: Ctx) {
-      player = new Player(ctx); rig = new CameraRig(); ctx.player = player; player.onTeleport = () => rig.snap(); player.onHurt = a => rig.kick(Math.min(.6, a / 60)); player.teleport(30, 60, 0);
+      player = new Player(ctx); rig = new CameraRig(); ctx.player = player; player.onTeleport = () => rig.snap(); player.onHurt = a => rig.kick(Math.min(.6, a / 60)); player.teleport(-12, 56, .5);
       try { lib = await Library.load(); player.setFigure(rigged(lib, lib.avatars[0], ctx)); const r = new CrowdRenderer(lib, ctx); crowd = new Crowd(ctx, lib, r, player); const rd = new Riders(ctx, r, crowd, lib.avatars); crowd.extra = (i, f) => rd.draw(i, f); combat = new Combat(ctx, player, crowd); police = new Police(ctx, crowd, player, combat, lib); } catch (e) { console.warn('[people] avatars not loaded, using stand-ins', e); }
       ctx.people = { ...ctx.people, createFigure: (v = 1) => { const f = lib ? rigged(lib, lib.avatars[v % lib.avatars.length], ctx) : standIn(); f.object.userData.figure = f; return f.object; } };
       if (crowd) { const c = crowd; Object.assign(ctx.people, { all: c.all, within: c.within.bind(c), hit: c.hit.bind(c) }); player.hooks.jack = (v, x, z) => { c.ejected(v, x, z); }; ctx.bus.on('vehicle:crash', e => { if (e.impulse > 7) c.panic(e.x, e.z, 14); }); ctx.bus.on('vehicle:destroyed', e => c.panic(e.vehicle.pos.x, e.vehicle.pos.z, 60)); ctx.bus.on('player:respawn', () => c.clear()); Object.assign(window as any, { __crowd: c, __police: police, __combat: combat }); }

@@ -78,3 +78,5 @@ export function rigged(lib: Library, a: Avatar, ctx: Ctx, o: { lod?: number; map
   };
   let prevRate0 = 1; f.update(0); return f;
 }
+/** People are a little shorter in cars so that heads stay under the roof: returns scale and how far to sink into the seat. */
+export function seatFit(kind: string, height: number, seatY: number): number { return kind === 'car' || kind === 'van' ? Math.max(.78, Math.min(1, height - seatY + .03)) : 1; }

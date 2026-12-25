@@ -68,7 +68,7 @@ const TINT_V = `attribute vec4 aMask; varying vec4 vTint; varying float vTL, vFa
 export const TINT_F = `#include <map_fragment>\n if(vTint.a>.01){ float l_=dot(diffuseColor.rgb,vec3(.21,.72,.07))/max(vTL,.004); diffuseColor.rgb=mix(diffuseColor.rgb,vTint.rgb*clamp(.25+.75*l_,0.,2.),vTint.a); }`;
 const FADE_F = `if(vFade<.99){ vec2 c_=mod(gl_FragCoord.xy,4.); float d_=fract(dot(c_,vec2(.5,.25))+dot(floor(c_*.5),vec2(.125,.0625)))+.03; if(vFade<d_) discard; }`;
 
-export interface Inst { avatar: Avatar; x: number; y: number; z: number; yaw: number; pitch: number; roll: number; rowA: number; rowB: number; blend: number; fade: number; top: THREE.Color | null; leg: THREE.Color | null }
+export interface Inst { avatar: Avatar; x: number; y: number; z: number; yaw: number; pitch: number; roll: number; rowA: number; rowB: number; blend: number; fade: number; scale?: number; top: THREE.Color | null; leg: THREE.Color | null }
 export class CrowdRenderer {
   group = new THREE.Group(); private used = new Set<Avatar>(); private e = new THREE.Euler(0, 0, 0, 'YXZ'); private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private s = new THREE.Vector3(1, 1, 1); private bakeAt = -1; private lib: Library; private ctx: Ctx; private max: number;
   constructor(lib: Library, ctx: Ctx, max = 40) { this.lib = lib; this.ctx = ctx; this.max = max; this.group.name = 'crowd'; ctx.scene.add(this.group); }
@@ -84,7 +84,7 @@ export class CrowdRenderer {
   begin() { for (const a of this.used) a.baked!.n[0] = a.baked!.n[1] = 0; }
   add(i: Inst, lod: number) {
     const b = i.avatar.baked; if (!b) return; const me = b.meshes[lod], n = b.n[lod]; if (n >= this.max || !me.userData.ok) return; b.n[lod] = n + 1;
-    this.q.setFromEuler(this.e.set(i.pitch, -i.yaw, -i.roll)); this.m.compose(this.p.set(i.x, i.y, i.z), this.q, this.s); this.m.toArray(me.instanceMatrix.array, n * 16);
+    this.q.setFromEuler(this.e.set(i.pitch, -i.yaw, -i.roll)); this.m.compose(this.p.set(i.x, i.y, i.z), this.q, this.s.setScalar(i.scale ?? 1)); this.m.toArray(me.instanceMatrix.array, n * 16);
     const g = me.geometry.attributes, A = g.aAnim.array as Float32Array, T = g.aTop.array as Float32Array, L = g.aLeg.array as Float32Array, o = n * 4; A[o] = i.rowA; A[o + 1] = i.rowB; A[o + 2] = i.blend; A[o + 3] = i.fade;
     if (i.top) { T[o] = i.top.r; T[o + 1] = i.top.g; T[o + 2] = i.top.b; T[o + 3] = 1; } else T[o + 3] = 0; if (i.leg) { L[o] = i.leg.r; L[o + 1] = i.leg.g; L[o + 2] = i.leg.b; L[o + 3] = 1; } else L[o + 3] = 0;
   }

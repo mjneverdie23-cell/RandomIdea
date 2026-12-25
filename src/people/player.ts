@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Ctx, Interaction, PlayerService, Vehicle, VehicleKind } from '../core/types.ts';
 import type { Ground, Hit } from '../core/world.ts';
 import { addMoney, setState, stat } from '../core/state.ts';
-import { GAIT, standIn, type Clip, type Figure } from './figure.ts';
+import { GAIT, seatFit, standIn, type Clip, type Figure } from './figure.ts';
 
 const PI = Math.PI, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), R = .3, G = 14.5;
 export const DRIVABLE = new Set<VehicleKind>(['car', 'van', 'bus', 'truck', 'motorcycle', 'escooter', 'bicycle', 'boat']);
@@ -23,13 +23,13 @@ export interface Hooks {
 interface Seq { v: Vehicle; t: number; phase: 'walk' | 'in'; x: number; z: number }
 
 export class Player implements PlayerService {
-  pos = new THREE.Vector3(30, 2, 60); heading = 0; vel = new THREE.Vector3(); object = new THREE.Group(); state: PlayerService['state'] = 'foot'; vehicle: Vehicle | null = null;
+  pos = new THREE.Vector3(-12, 2, 56); heading = 0; vel = new THREE.Vector3(); object = new THREE.Group(); state: PlayerService['state'] = 'foot'; vehicle: Vehicle | null = null;
   yaw = 0; pitch = -.12; view: PlayerService['view'] = 'third'; interaction: Interaction | null = null;
   figure: Figure = standIn(); aiming = false; armed = false; sprinting = false; inTunnel = false; grounded = true; hooks: Hooks = {};
   /** Set by combat to hold a clip on the figure for a moment. */
   act: { clip: Clip; t: number; rate?: number } | null = null;
   private offers: Interaction[] = []; private ctx: Ctx; private seq: Seq | null = null; private stam = 100; private tired = false; private rag = 0; private up = 0; private end = 0; private airV = 0; private airT = 0; private stepD = 0; private mantle: { t: number; x0: number; y0: number; z0: number; x1: number; y1: number; z1: number } | null = null;
-  private sinceHurt = 99; private cold = 0; private wet = 0; private lastSafe = new THREE.Vector3(30, 2, 60); private hitCool = 0; private box = { d: 0, nx: 0, nz: 0 };
+  private sinceHurt = 99; private cold = 0; private wet = 0; private lastSafe = new THREE.Vector3(-12, 2, 56); private hitCool = 0; private box = { d: 0, nx: 0, nz: 0 };
   private g: Ground = { y: 0, nx: 0, ny: 1, nz: 0, surface: 1, water: false, deck: null }; private h: Hit = { x: 0, z: 0, nx: 0, nz: 0, hit: false, building: -1, collider: null };
   constructor(ctx: Ctx) { this.ctx = ctx; this.object.name = 'player'; this.object.add(this.figure.object); ctx.scene.add(this.object); }
   setFigure(f: Figure) { this.figure.dispose(); this.figure = f; this.object.add(f.object); }
@@ -162,9 +162,9 @@ export class Player implements PlayerService {
   private pose(dt: number) {
     const f = this.figure, o = this.object, v = this.vehicle; o.rotation.set(0, -this.heading, 0);
     if (v) {
-      const s = this.ctx.vehicles.seat(v); o.visible = s.pose !== 'hidden' && this.view !== 'first'; o.position.copy(s.pos); o.rotation.set(v.pitch, -v.heading, -v.roll, 'YXZ'); if (this.state !== 'dead') f.play(s.pose === 'stand' ? (v.spec.kind === 'escooter' ? 'scooter' : 'idle') : s.pose === 'ride' ? 'ride' : this.state === 'passenger' ? 'sit' : 'drive', { fade: .15 }); f.update(dt); return;
+      const s = this.ctx.vehicles.seat(v); o.visible = s.pose !== 'hidden' && this.view !== 'first'; o.position.copy(s.pos); const fit = s.pose === 'sit' ? seatFit(v.spec.kind, v.spec.size[1], s.pos.y - v.pos.y) : 1; o.scale.setScalar(fit); if (s.pose === 'sit') o.position.y -= this.state === 'passenger' ? .47 : .07; o.rotation.set(v.pitch, -v.heading, -v.roll, 'YXZ'); if (this.state !== 'dead') f.play(s.pose === 'stand' ? (v.spec.kind === 'escooter' ? 'scooter' : 'idle') : s.pose === 'ride' ? 'ride' : this.state === 'passenger' ? 'sit' : 'drive', { fade: .15 }); f.update(dt); return;
     }
-    o.position.copy(this.pos); o.visible = this.view !== 'first' || this.state === 'dead'; const sp = Math.hypot(this.vel.x, this.vel.z); f.aimPitch = this.aiming ? this.pitch : 0;
+    o.scale.setScalar(1); o.position.copy(this.pos); o.visible = this.view !== 'first' || this.state === 'dead'; const sp = Math.hypot(this.vel.x, this.vel.z); f.aimPitch = this.aiming ? this.pitch : 0;
     if (this.state === 'foot' && this.ctx.state.mode !== 'busted') {
       if (this.act) f.play(this.act.clip, { fade: .08, rate: this.act.rate }); else if (this.seq?.phase === 'in') f.play('idle', { fade: .2 }); else if (!this.grounded && this.vel.y < -4) f.play('fall', { fade: .25 }); else if (!this.grounded && this.airT > 0) { /* jump clip runs */ }
       else if (!this.grounded) f.play(f.clip === 'jump' ? 'jump' : 'fall', { fade: .2 }); else if (this.aiming) f.play('aim', { fade: .12 }); else if (sp > 4.9) f.play('sprint', { fade: .2, rate: sp / GAIT.sprint! }); else if (sp > 2.1) f.play('run', { fade: .2, rate: sp / GAIT.run! }); else if (sp > .25) f.play('walk', { fade: .2, rate: Math.max(.6, sp / GAIT.walk!) }); else f.play('idle', { fade: .25 });
