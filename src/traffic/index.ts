@@ -9,6 +9,8 @@ import { Bybanen } from './bybanen.ts';
 import { Platforms } from './platforms.ts';
 import { RailView } from './railview.ts';
 import { Rides } from './rides.ts';
+import { SignalPlan } from './signals.ts';
+import { SignalView } from './signalview.ts';
 import type { RouteData } from './tram.ts';
 import { loadJson } from '../core/data.ts';
 
@@ -24,7 +26,9 @@ export function create(): System {
       if (!off(ctx, 'cars')) { fleet = new CarFleet(ctx, bodies, net, new ParkedField(ctx.world, ctx.roads, net)); parts.push(fleet); }
       const routes = await loadJson<RouteData[]>('routes'), rails = new RailView(ctx), plats = new Platforms(ctx), rides = new Rides(); parts.push({ name: 'rails', update() {}, late() { rails.update(); plats.update(); } });
       let tram: Bybanen | null = null; if (!off(ctx, 'tram')) { tram = new Bybanen(ctx, bodies, fleet ?? null, routes, rails, plats, rides); parts.push(tram); }
-      parts.push({ name: 'rides', update: (_dt, c) => rides.update(c) }); (service as any).debug = { net, fleet, tram, rails, plats, rides, bodies };
+      const plan = new SignalPlan(net, ctx.world.props, tram ? [...new Set(tram.sim.routes.flatMap(r => r.crossings.map(c => c.c)))] : []), heads = new SignalView(ctx, plan); parts.unshift({ name: 'signals', update: dt => plan.update(dt), late: () => heads.update() }); if (fleet) fleet.sim.lights = plan;
+      service.signal = (node, edge) => { const e = ctx.roads.edges[edge]; return e ? plan.light(e.b === node ? edge * 2 : edge * 2 + 1) : null; }; service.walk = (x, z) => plan.walk(x, z);
+      parts.push({ name: 'rides', update: (_dt, c) => rides.update(c) }); (service as any).debug = { plan, net, fleet, tram, rails, plats, rides, bodies };
     },
     update(dt, ctx) { if (dt > 0) { bodies.gather(ctx); for (const p of parts) run(p.name, () => p.update(dt, ctx)); } },
     late(_dt, ctx) { bodies.sync(); for (const p of parts) if (p.late) run(p.name, () => p.late!(ctx)); },

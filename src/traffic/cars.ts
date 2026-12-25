@@ -17,7 +17,7 @@ export interface Obstacle { x: number; y: number; z: number; hw: number; hl: num
 interface Gate { a: Agent; kind: 'junction' | 'rail' | 'stop'; s: number; e: number; move: Move | null; node: number; way: number; go: boolean; cross: Crossing | null; dwell: number }
 export interface Agent {
   id: number; kind: CarKind; body: Body; X: number[]; Y: number[]; Z: number[]; S: number[]; V: number[]; ways: { w: number; inner: boolean; end: number }[]; gates: Gate[]; head: number;
-  s: number; v: number; acc: number; lat: number; latT: number; latEnd: number; wait: number; why: string; hard: number; pace: number; panic: number; horn: number; mood: number; leaving: boolean; block: Obstacle | null; gap: number; held: number;
+  s: number; v: number; acc: number; lat: number; latT: number; latEnd: number; wait: number; why: string; hard: number; pace: number; panic: number; horn: number; mood: number; leaving: boolean; block: Obstacle | null; gap: number; held: number; /** in an ordinary queue, so nobody should try to pass */ queue: boolean;
 }
 const CELL = 16, BUCKETS = 2048, bucket = (cx: number, cz: number) => (Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663)) & (BUCKETS - 1);
 const COMFY = 2.6, HARD = 7.5;
@@ -141,13 +141,13 @@ export class RoadSim {
       }
       if (stop) { acc = Math.min(acc, follow(v, Math.max(vt, .5), Math.max(.05, D + .5), 0, .5, k.accel)); if (D < .5 && v < .8) acc = Math.min(acc, -2); break; }
     }
-    a.acc = clamp(acc, -HARD, k.accel); a.why = v < .5 ? why : '';
+    a.acc = clamp(acc, -HARD, k.accel); a.why = v < .5 ? why : ''; a.queue = why !== '' && (why !== 'block' || !!a.block?.agent?.queue);
     if (a.wait > 3.5 && why === 'block' && a.block && !a.latT && !a.block.person) this.goRound(a);
     if (a.wait > 2.2 && why === 'block' && a.block && !a.block.agent && a.horn <= -a.mood) { a.horn = .5 + a.mood * .04; this.onHorn(a); }
   }
   /** Something stationary blocks the lane: look for room to pass it. */
   private goRound(a: Agent) {
-    const o = a.block!; if (Math.hypot(o.vx, o.vz) > .3 || o.agent && o.agent.wait < 14 && !o.agent.held) return; const end = a.s + a.kind.l / 2 + a.gap + 2 * Math.max(o.hl, o.hw) + 3, reach = end - a.s + 3, gap = a.gap;
+    const o = a.block!; if (Math.hypot(o.vx, o.vz) > .3 || o.agent && (o.agent.queue || o.agent.wait < 14 && !o.agent.held) || a.kind.big && a.wait < 8) return; const end = a.s + a.kind.l / 2 + a.gap + 2 * Math.max(o.hl, o.hw) + 3, reach = end - a.s + 3, gap = a.gap;
     for (const lat of [-1.7, -2.3, -2.9, 1.5, -3.5, 2.2]) {
       if (this.scan(a, reach, lat)) { continue; } let bad = false;
       if (this.world) for (let s = a.s + 2; s < end && !bad; s += 2.5) { this.point(a, s, this.idx(a, s), this.P, lat); bad = this.world.buildingAt(this.P.x, this.P.z, this.P.y + .4, 1) >= 0 || this.world.isWater(this.P.x, this.P.z); }
@@ -173,7 +173,7 @@ export class RoadSim {
   /** Is there room for a car of this length here? */
   free(x: number, z: number, r: number): boolean { for (const a of this.agents) if (Math.hypot(a.body.pos.x - x, a.body.pos.z - z) < r + a.kind.l / 2) return false; for (const o of this.others) if (Math.hypot(o.x - x, o.z - z) < (o.person ? 4 : r * .6 + o.hl)) return false; return true; }
   add(w: number, t: number, kind: CarKind): Agent | null {
-    const net = this.net, p = net.lane(w).p, a: Agent = { id: this.seq++, kind, body: null as any, X: [], Y: [], Z: [], S: [], V: [], ways: [], gates: [], head: 0, s: 0, v: 0, acc: 0, lat: 0, latT: 0, latEnd: 0, wait: 0, why: '', hard: 0, pace: .88 + this.rand() * .2, panic: 0, horn: -5, mood: 4 + this.rand() * 9, leaving: false, block: null, gap: 0, held: 0 };
+    const net = this.net, p = net.lane(w).p, a: Agent = { id: this.seq++, kind, body: null as any, X: [], Y: [], Z: [], S: [], V: [], ways: [], gates: [], head: 0, s: 0, v: 0, acc: 0, lat: 0, latT: 0, latEnd: 0, wait: 0, why: '', hard: 0, pace: .88 + this.rand() * .2, panic: 0, horn: -5, mood: 4 + this.rand() * 9, leaving: false, block: null, gap: 0, held: 0, queue: false };
     void p; this.append(a, w); const len = a.S[a.S.length - 1]; a.s = clamp(t, Math.min(len / 2, kind.l / 2 + .5), Math.max(len / 2, len - kind.l / 2 - 1)); for (const g of a.gates) if (g.s < a.s + kind.l / 2) g.go = true, g.dwell = 0;
     const i = this.idx(a, a.s), q = this.point(a, a.s, i, this.P, 0), x = q.x, y = q.y, z = q.z; if (!this.free(x, z, kind.l / 2 + 7)) return null; const b = this.host.spawn(kind, x, y, z, headingOf(a.X[i + 1] - a.X[i], a.Z[i + 1] - a.Z[i])); if (!b) return null;
     a.body = b; a.v = Math.min(a.V[i], 9) * .8; b.userData.agent = a; this.agents.push(a); this.stats.spawned++; this.extend(a); this.move(a, .001, true); return a;

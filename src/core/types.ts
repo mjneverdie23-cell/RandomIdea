@@ -131,6 +131,8 @@ export interface TrafficService {
   lines: { id: string; name: string; kind: TransitStop['kind']; color: string; pts: [number, number][] }[];
   /** Traffic light for an approach: used by AI and by the wanted system (running reds). */
   signal(nodeId: number, edgeId: number): 'green' | 'amber' | 'red' | null;
+  /** May pedestrians cross at this spot now? null = no traffic lights nearby. */
+  walk?(x: number, z: number): boolean | null;
 }
 
 // ---- UI + audio + missions (src/ui)
