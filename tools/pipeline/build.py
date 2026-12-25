@@ -281,6 +281,8 @@ for i, (q, p, c) in enumerate(B):
         fh = 3.0 if st in ('wood', 'apartment') else 3.5
         if f: h = f * fh + (2.4 if st in ('wood', 'townhouse') else .6)
         else: h = {'shed': 2.8 if A < 60 else 3.6, 'canopy': 4., 'industrial': 8.5, 'church': 12., 'wood': min(max(near, 6.5), 10.5), 'townhouse': min(max(near, 11.), 19.), 'apartment': min(max(near, 9.), 20.), 'office': min(max(near, 9.), 24.), 'civic': min(max(near, 8.), 18.)}[st]
+    if st == 'shed': h = min(h, 3.4 if A < 40 else 5 + .02 * A)          # tiny footprints next to tall things pick up wrong heights
+    elif not q.get('part') and not f: h = min(h, max(7., 1.7 * math.sqrt(A)))
     h = min(max(h, 2.4), 75)
     if not f: f = max(1, int(round((h - (2 if st in ('wood', 'townhouse') else .5)) / (3.0 if st in ('wood', 'apartment') else 3.5))))
     ro = rf.get(q['roof_shape'], q['roof_shape'])

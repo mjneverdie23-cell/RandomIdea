@@ -9,7 +9,7 @@ Browser game: Vite + TypeScript + three.js (WebGL2). Real Bergen, 8 x 8 km, buil
 Metres. +x east, +y up, **+z south**, origin at Torget (60.3930 N, 5.3240 E). Sea level y = 0. World is -4096..4096.
 Heading: radians, 0 = north (-z), clockwise. forward = (sin h, 0, -cos h). Models have their nose on -z, so `object.rotation.y = -h`.
 
-Useful places (x,z): Torget 60,-110 · Bryggen quay -40,-420 · Torgallmenningen 30,60 · Lille Lungegårdsvann 230,280 · Bergen station 530,330 · Grieghallen 220,450
+Useful places (x,z): Torget 60,-110 · Bryggen quay -40,-420 · Torgallmenningen -12,56 · Lille Lungegårdsvann 230,280 · Bergen station 530,330 · Grieghallen 220,450
 Johanneskirken -260,480 · Nordnes tip -1200,-830 · Puddefjordsbroen -370,980 · Fløyen top 990,-300 · Danmarks plass 740,1960 · Ulriken top 3480,1720 · Store Lungegårdsvann 1000,1300
 
 ## Code layout and ownership
