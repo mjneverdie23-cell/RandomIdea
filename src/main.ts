@@ -8,6 +8,7 @@ import { setProgress } from './core/data.ts';
 import { FlyCam, stubAudio, stubEnv, stubPeople, stubPlayer, stubTraffic, stubUi, stubVehicles } from './core/stubs.ts';
 import type { Ctx, Quality, System } from './core/types.ts';
 
+const savedKey = () => { try { return localStorage.getItem('bergen.googleKey'); } catch { return null; } };
 /** Load order matters: later systems may use services registered by earlier ones during init(). */
 const SYSTEMS: Record<string, () => Promise<{ create(): System }>> = {
   env: () => import('./env/index.ts'),
@@ -17,6 +18,7 @@ const SYSTEMS: Record<string, () => Promise<{ create(): System }>> = {
   traffic: () => import('./traffic/index.ts'),
   people: () => import('./people/index.ts'),
   ui: () => import('./ui/index.ts'),
+  ...(savedKey() ? { google: () => import('./google/index.ts') } : {}),
 };
 const params = new URLSearchParams(location.search), $ = (i: string) => document.getElementById(i)!;
 const text = (t: string) => { const e = document.getElementById('boot-text'); if (e) e.textContent = t; };
@@ -34,7 +36,7 @@ async function boot() {
   const want = params.get('sys')?.split(','), list: System[] = [];
   for (const [k, imp] of Object.entries(SYSTEMS)) {
     if (want && !want.includes(k)) { if (k === 'env') ctx.env = stubEnv(scene); continue; }
-    text(`Building ${{ env: 'the weather', ground: 'streets', city: 'houses', vehicles: 'cars', traffic: 'Bybanen', people: 'people', ui: 'interface' }[k]}…`); await new Promise(r => setTimeout(r));
+    text(`Building ${{ env: 'the weather', ground: 'streets', city: 'houses', vehicles: 'cars', traffic: 'Bybanen', people: 'people', ui: 'interface', google: 'Google 3D view' }[k]}…`); await new Promise(r => setTimeout(r));
     const t = performance.now();
     try { const s = (await imp()).create(); await s.init(ctx); list.push(s); console.info(`[boot] ${k} ${(performance.now() - t).toFixed(0)} ms`); } catch (e) { console.error(`system ${k} failed to start`, e); }
     if (!ctx.env) ctx.env = stubEnv(scene);

@@ -5,3 +5,5 @@ __pycache__/
 *.log
 .shots/
 .vite/
+dist-pack/
+dist-pack.files.json
