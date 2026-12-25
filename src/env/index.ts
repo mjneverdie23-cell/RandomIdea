@@ -10,6 +10,7 @@ import { Water } from './water.ts';
 import { Precip } from './precip.ts';
 import { Forest, leafUniforms } from './trees.ts';
 import { Grass } from './grass.ts';
+import { buildFar } from './far.ts';
 import { loadFoliage } from './treegen.ts';
 
 export function create(): System {
@@ -32,11 +33,11 @@ export function create(): System {
         setWeather(w, seconds = 15) { weather.set(w, seconds); setState(ctx, { weather: w }); ctx.bus.emit('weather', { weather: w }); }, addLamp: (x, y, z, c, r) => lamps.add(x, y, z, c, r),
       };
       (ctx.env as any).rainNow = rainNow;
-      water = new Water(ctx, noise); precip = new Precip(ctx); forest = new Forest(ctx); const leaf = await loadFoliage(settings.quality === 'low'); await forest.load(ctx, leaf); grass = new Grass(ctx, leaf, forest.group); refresh(ctx, 0); sky.bake(scene, renderer, settings.quality === 'low' ? 64 : 128, true);
+      water = new Water(ctx, noise); precip = new Precip(ctx); forest = new Forest(ctx); const leaf = await loadFoliage(settings.quality === 'low'); await forest.load(ctx, leaf); grass = new Grass(ctx, leaf, forest.group); await buildFar(ctx); refresh(ctx, 0); sky.bake(scene, renderer, settings.quality === 'low' ? 64 : 128, true);
       /** Tests: jump to a weather as if it had lasted for a while, and rebake the ambient light. */
       (window as any).__env = { settle(w: Weather) { weather.settle(w); water.settle(weather.now.wind); refresh(ctx, 0); sky.bake(scene, renderer, 128, true); }, sky, weather, forest, water };
     },
     update(dt, ctx) { dt = Math.max(0, dt); if (ctx.state.mode === 'playing') ctx.state.hour = (ctx.state.hour + dt * 24 / Math.max(60, ctx.state.dayLength)) % 24; weather.update(dt, ctx); },
-    late(dt, ctx) { dt = Math.max(0, dt); (window as any).__camHook?.(); refresh(ctx, dt); sky.bake(ctx.scene, ctx.renderer, ctx.settings.quality === 'low' ? 64 : 128); sun.fit(ctx, sky.lightDir); lamps.update(dt, ctx, sky.night); },
+    late(dt, ctx) { dt = Math.max(0, dt); (window as any).__camHook?.(); refresh(ctx, dt); sky.bake(ctx.scene, ctx.renderer, ctx.settings.quality === 'low' ? 64 : 128); if (ctx.camera.far < 36000) { ctx.camera.far = 36000; ctx.camera.updateProjectionMatrix(); } sun.fit(ctx, sky.lightDir); lamps.update(dt, ctx, sky.night); },
   };
 }
