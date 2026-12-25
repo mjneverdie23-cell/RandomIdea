@@ -65,7 +65,7 @@ export class MapTiles {
     const line = (e: Edge) => { const p = e.pts; g.moveTo(P(p[0]), Q(p[2])); for (let i = 3; i < p.length; i += 3) g.lineTo(P(p[i]), Q(p[i + 2])); };
     if (m <= 4) {
       const bs: Building[] = w.buildingsNear(X + S / 2, Z + S / 2, S / 2 + pad).filter(b => b.maxX > X && b.minX < X + S && b.maxZ > Z && b.minZ < Z + S && b.style !== 10); let k = 0;
-      for (const named of [false, true]) { g.beginPath(); for (const b of bs) { if (!!b.name !== named) continue; for (const r of b.rings) { g.moveTo(P(r[0]), Q(r[1])); for (let i = 2; i < r.length; i += 2) g.lineTo(P(r[i]), Q(r[i + 1])); g.closePath(); } if (++k % 400 === 0) { g.fillStyle = named ? '#8a7f69' : '#65757a'; g.fill('evenodd'); g.beginPath(); yield; } } g.fillStyle = named ? '#8a7f69' : '#65757a'; g.fill('evenodd'); if (m <= .5) { g.strokeStyle = 'rgba(12,23,28,.55)'; g.lineWidth = 1; g.stroke(); } }
+      for (const named of [false, true]) { g.beginPath(); for (const b of bs) { if (!!b.name !== named) continue; for (const r of b.rings) { g.moveTo(P(r[0]), Q(r[1])); for (let i = 2; i < r.length; i += 2) g.lineTo(P(r[i]), Q(r[i + 1])); g.closePath(); } if (++k % 400 === 0) { g.fillStyle = named ? '#7c8580' : '#5b6c72'; g.fill('evenodd'); g.beginPath(); yield; } } g.fillStyle = named ? '#7c8580' : '#5b6c72'; g.fill('evenodd'); if (m <= .5) { g.strokeStyle = 'rgba(12,23,28,.55)'; g.lineWidth = 1; g.stroke(); } }
       yield;
     }
     const minCls = m >= 16 ? 3 : m >= 8 ? 4 : m >= 4 ? 7 : m >= 2 ? 10 : 14, roads = collect(this.grid).filter(e => e.cls <= minCls && (m < 2 || e.cls < 11 || e.cls === 11)).sort((a, b) => RANK(a) - RANK(b)); yield;

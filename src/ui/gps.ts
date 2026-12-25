@@ -1,14 +1,29 @@
 import type { Ctx } from '../core/types.ts';
 import { isDrivable, isWalkable, type Edge } from '../core/roads.ts';
 
-/** Walkers may use quiet drivable streets as well as footpaths. */
+/** Walkers use paths, quiet streets and the sidewalks of bigger roads, but not motorways or road tunnels. */
 const FOOT = (e: Edge) => isWalkable(e) || e.cls >= 5 && e.cls <= 9;
-export function routeBetween(ctx: Ctx, ax: number, az: number, bx: number, bz: number, mode: 'drive' | 'walk'): Float32Array | null {
-  const R = ctx.roads, ok = mode === 'drive' ? isDrivable : FOOT, a = R.nearest(ax, az, 400, ok), b = R.nearest(bx, bz, 400, ok); if (!a || !b) return null;
+const cost = (e: Edge) => e.cls <= 1 || e.cls > 14 || e.cls <= 5 && (e.flags & 2) !== 0 ? 0 : e.cls <= 5 ? 1.25 : e.cls === 13 ? 1.15 : 1;
+let G: Float32Array, came: Int32Array, seen: Uint8Array;
+/** A* for people; edges of all streets are allowed so the walk network stays in one piece. */
+function walkRoute(ctx: Ctx, from: number, to: number): { edge: number; fwd: boolean }[] | null {
+  const N = ctx.roads.nodes, E = ctx.roads.edges, T = N[to], heap: number[] = [], key: number[] = []; G ??= new Float32Array(N.length); came ??= new Int32Array(N.length); seen ??= new Uint8Array(N.length); G.fill(Infinity); seen.fill(0); G[from] = 0; came[from] = -1;
+  const push = (n: number, f: number) => { let i = heap.push(n) - 1; key.push(f); while (i) { const p = (i - 1) >> 1; if (key[p] <= f) break; heap[i] = heap[p]; key[i] = key[p]; i = p; } heap[i] = n; key[i] = f; };
+  const pop = () => { const r = heap[0], n = heap.pop()!, f = key.pop()!, L = heap.length; if (L) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= L) break; if (c + 1 < L && key[c + 1] < key[c]) c++; if (f <= key[c]) break; heap[i] = heap[c]; key[i] = key[c]; i = c; } heap[i] = n; key[i] = f; } return r; };
+  push(from, 0);
+  while (heap.length) {
+    const n = pop(); if (seen[n]) continue; seen[n] = 1;
+    if (n === to) { const r: { edge: number; fwd: boolean }[] = []; let c = n; while (came[c] >= 0) { const e = E[came[c]], fwd = e.b === c && (e.a !== c); r.push({ edge: e.id, fwd }); c = fwd ? e.a : e.b; } return r.reverse(); }
+    for (const id of N[n].edges) { const e = E[id], k = cost(e); if (!k) continue; const m = e.a === n ? e.b : e.a, g = G[n] + e.len * k; if (g < G[m]) { G[m] = g; came[m] = id; push(m, g + Math.hypot(N[m].x - T.x, N[m].z - T.z)); } }
+  }
+  return null;
+}
+export function routeBetween(ctx: Ctx, ax: number, az: number, bx: number, bz: number, mode: 'drive' | 'walk', ok = mode === 'drive' ? isDrivable : FOOT): Float32Array | null {
+  const R = ctx.roads, a = R.nearest(ax, az, 400, ok), b = R.nearest(bx, bz, 400, ok); if (!a || !b) return null;
   const out: number[] = [ax, az, a.x, a.z];
   if (a.edge !== b.edge) {
-    const startB = a.edge.oneway === 1 || a.edge.oneway !== -1 && a.t > a.edge.len / 2, endA = b.edge.oneway === 1 || b.edge.oneway !== -1 && b.t < b.edge.len / 2; let path = R.route(startB ? a.edge.b : a.edge.a, endA ? b.edge.a : b.edge.b, mode);
-    if (!path) path = R.route(startB ? a.edge.a : a.edge.b, endA ? b.edge.b : b.edge.a, mode); if (!path) return null;
+    const find = (f: number, t: number) => mode === 'walk' ? walkRoute(ctx, f, t) : R.route(f, t, 'drive'), startB = a.edge.oneway === 1 || a.edge.oneway !== -1 && a.t > a.edge.len / 2, endA = b.edge.oneway === 1 || b.edge.oneway !== -1 && b.t < b.edge.len / 2; let path = find(startB ? a.edge.b : a.edge.a, endA ? b.edge.a : b.edge.b);
+    if (!path) path = find(startB ? a.edge.a : a.edge.b, endA ? b.edge.b : b.edge.a); if (!path) return ok === FOOT ? routeBetween(ctx, ax, az, bx, bz, mode, isDrivable) : null;      // a courtyard path without a link: start from the street instead
     const cut = (e: Edge, t: number, toB: boolean) => { const p = e.pts, c = e.cum; if (toB) { for (let i = 0; i < c.length; i++) if (c[i] > t) out.push(p[i * 3], p[i * 3 + 2]); } else for (let i = c.length - 1; i >= 0; i--) if (c[i] < t) out.push(p[i * 3], p[i * 3 + 2]); };
     if (!path.length || path[0].edge !== a.edge.id) cut(a.edge, a.t, startB);
     for (const s of path) { const p = R.edges[s.edge].pts, n = p.length / 3; if (s.edge === b.edge.id || s.edge === a.edge.id && s === path[0]) continue; for (let k = 0; k < n; k++) { const i = s.fwd ? k : n - 1 - k; out.push(p[i * 3], p[i * 3 + 2]); } }
