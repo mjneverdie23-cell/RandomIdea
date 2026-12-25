@@ -53,7 +53,7 @@ no external dependencies. After cloning, let the editor import the assets once (
 ```bash
 godot --path .                                   # play
 godot --path . -- --seed 7 --difficulty hard     # options go after the bare --
-godot --headless --path . res://tests/test_main.tscn        # 110 tests, ~75s, exit code 0/1
+godot --headless --path . res://tests/test_main.tscn        # 111 tests, ~75s, exit code 0/1
 godot --headless --path . res://tools/headless_match.tscn -- --verbose   # simulate a whole match
 godot --path . res://tools/screenshot.tscn -- --out shot.png --autostart # capture a frame
 ```
@@ -143,7 +143,7 @@ scenes/
   ui/hud.tscn                 the HUD layout (edit this to restyle)
   ui/ui_root.tscn             HUD + screens
 
-tests/                        110 tests, run headless (see §26)
+tests/                        111 tests, run headless (see §26)
 tools/                        match simulator, screenshots, and the scripts that made the assets
 web-prototype/                the earlier three.js prototype, kept for reference
 ```
@@ -1039,7 +1039,7 @@ test runner uses it, between files. Restarting a match must not.
 ## 26. Testing
 
 ```bash
-godot --headless --path . res://tests/test_main.tscn      # 110 tests, ~75s, exit code 0 or 1
+godot --headless --path . res://tests/test_main.tscn      # 111 tests, ~75s, exit code 0 or 1
 godot --headless --path . res://tests/test_main.tscn -- --only ui,settings   # some of them
 godot --headless --path . res://tools/headless_match.tscn -- --seed 3 --verbose
 ```

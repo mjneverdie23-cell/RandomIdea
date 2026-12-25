@@ -139,11 +139,11 @@ func _draw_markers(camera: Camera3D) -> void:
 		return
 	var bomb := session.bomb
 	if bomb.is_planted() or bomb.is_dropped():
-		_draw_tag(camera, bomb.position + Vector3(0, 1.1, 0), "BOMB", UiKit.DANGER if bomb.is_planted() else UiKit.AMBER, font, player)
+		_draw_tag(camera, bomb.position + Vector3(0, 1.1, 0), "BOMB", UiKit.DANGER if bomb.is_planted() else UiKit.AMBER, font)
 	else:
 		for site in session.map_definition.bomb_sites:
 			var centre: Vector2 = site.rect.get_center()
-			_draw_tag(camera, Vector3(centre.x, 3.2, centre.y), String(site.id), UiKit.AMBER, font, player)
+			_draw_tag(camera, Vector3(centre.x, 3.2, centre.y), String(site.id), UiKit.AMBER, font)
 
 func _draw_brackets(top: Vector2, feet: Vector2) -> void:
 	var height := maxf(14.0, feet.y - top.y)
@@ -155,7 +155,7 @@ func _draw_brackets(top: Vector2, feet: Vector2) -> void:
 		draw_line(at, at + Vector2(arm * inward.x, 0), UiKit.DANGER, 2.0)
 		draw_line(at, at + Vector2(0, arm * inward.y), UiKit.DANGER, 2.0)
 
-func _draw_tag(camera: Camera3D, at: Vector3, text: String, color: Color, font: Font, player: Character) -> void:
+func _draw_tag(camera: Camera3D, at: Vector3, text: String, color: Color, font: Font) -> void:
 	var screen = _project(camera, at)
 	if screen == null:
 		return
@@ -165,7 +165,7 @@ func _draw_tag(camera: Camera3D, at: Vector3, text: String, color: Color, font: 
 	draw_colored_polygon(PackedVector2Array([screen + Vector2(0, -15), screen + Vector2(15, 0), screen + Vector2(0, 15), screen + Vector2(-15, 0)]) \
 		if text.length() == 1 else PackedVector2Array([screen + Vector2(-26, -12), screen + Vector2(26, -12), screen + Vector2(26, 12), screen + Vector2(-26, 12)]), tint)
 	draw_string(font, screen + Vector2(-30, 7), text, HORIZONTAL_ALIGNMENT_CENTER, 60, 20, Color(UiKit.INK, fade + 0.2))
-	draw_string(font, screen + Vector2(-30, 32), "%d m" % int(player.global_position.distance_to(at)), HORIZONTAL_ALIGNMENT_CENTER, 60, 16, Color(UiKit.BONE, fade))
+	draw_string(font, screen + Vector2(-30, 32), "%d m" % int(camera.global_position.distance_to(at)), HORIZONTAL_ALIGNMENT_CENTER, 60, 16, Color(UiKit.BONE, fade))
 
 func _draw_numbers(camera: Camera3D) -> void:
 	var font := get_theme_font("font", "Number")

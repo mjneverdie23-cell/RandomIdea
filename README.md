@@ -12,7 +12,7 @@ third-party asset is the interface font, Barlow Condensed (SIL Open Font License
 # open the folder in Godot 4.7 and press F5, or:
 godot --headless --path . --import                          # once, after cloning
 godot --path .                                              # play
-godot --headless --path . res://tests/test_main.tscn         # 110 tests, ~75s
+godot --headless --path . res://tests/test_main.tscn         # 111 tests, ~75s
 godot --headless --path . res://tools/headless_match.tscn -- --verbose   # simulate a whole match
 ```
 

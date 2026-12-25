@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 		_update_abilities(player)
 		_update_interaction(player, session.bomb)
 		_update_view(player, delta)
-		var area := session.map_definition.area_at(player.global_position)
+		var area := session.map_definition.area_at(radar.focus.global_position if is_instance_valid(radar.focus) else player.global_position)
 		area_label.text = area.label if area != null else ""
 	radar.visible = Settings.get_value(&"radar")
 	area_label.visible = radar.visible

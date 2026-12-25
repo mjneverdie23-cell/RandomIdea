@@ -174,3 +174,25 @@ func test_the_result_screen() -> void:
 	await _press(KEY_ESCAPE)
 	check_equal(ui.top(), ui.match_end, "and cannot be dismissed by accident")
 	await _close_game()
+
+func test_the_hud_follows_whoever_you_are_watching() -> void:
+	await _open_game()
+	await _start()
+	var player := Game.local_player()
+	Game.session.round_manager.paused = true
+	var mate: Character = null
+	for character in Game.session.characters:
+		if character == player:
+			continue
+		if mate == null and character.team_id == player.team_id:
+			mate = character
+		else:
+			character.health.alive = false
+	place(mate, 42, 32)
+	Game.session.combat.combat_enabled = true
+	Game.session.combat.apply_damage(player, null, 9999.0, &"fall")
+	for i in 3:
+		await get_tree().process_frame
+	check_equal(ui.hud.radar.focus, mate, "the radar is centred on the team-mate")
+	check_equal(ui.hud.area_label.text, "A Site", "the place name is theirs")
+	await _close_game()
