@@ -19,7 +19,7 @@ export interface Obstacle { x: number; y: number; z: number; hw: number; hl: num
 interface Gate { a: Agent; kind: 'junction' | 'rail' | 'stop'; s: number; e: number; move: Move | null; node: number; way: number; go: boolean; cross: Crossing | null; dwell: number }
 export interface Agent {
   id: number; kind: CarKind; body: Body; X: number[]; Y: number[]; Z: number[]; S: number[]; V: number[]; ways: { w: number; inner: boolean; end: number }[]; gates: Gate[]; head: number;
-  s: number; v: number; acc: number; lat: number; latT: number; latEnd: number; wait: number; why: string; hard: number; pace: number; panic: number; horn: number; mood: number; leaving: boolean; block: Obstacle | null; gap: number; held: number; /** in an ordinary queue, so nobody should try to pass */ queue: boolean;
+  s: number; v: number; acc: number; lat: number; latT: number; latEnd: number; wait: number; why: string; hard: number; pace: number; panic: number; horn: number; mood: number; leaving: boolean; block: Obstacle | null; gap: number; held: number; /** in an ordinary queue, so nobody should try to pass */ queue: boolean; /** held up by a red light, directly or further ahead: does not count as waiting */ red: boolean;
 }
 const CELL = 16, BUCKETS = 2048, bucket = (cx: number, cz: number) => (Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663)) & (BUCKETS - 1);
 const COMFY = 2.6, HARD = 7.5;
@@ -31,7 +31,7 @@ export class RoadSim {
   agents: Agent[] = []; /** filled by the owner before every think: trams, parked cars, people, the player */
   others: Obstacle[] = []; crossings = new Map<number, RoadCrossing[]>(); busStops = new Map<number, number[]>();
   /** wanted number of moving vehicles, and how many of them are buses */
-  target = 45; buses = 5; rand: () => number; near = 95; far = 310; stats = { stuck: 0, spawned: 0, removed: 0, released: 0 };
+  target = 45; buses = 5; rand: () => number; near = 95; far = 310; stats = { stuck: 0, spawned: 0, removed: 0, released: 0, /** halts at bus stops */ served: 0 };
   onTaken: (a: Agent) => void = () => {}; onHorn: (a: Agent) => void = () => {};
   private grid: Obstacle[][] = Array.from({ length: BUCKETS }, () => []); private used: number[] = []; private pool: Obstacle[] = []; private at: Map<number, Gate[]> = new Map(); private tick = 0; private seq = 1; private spawnT = 0; private cells = new Map<number, number[]>(); private buf: number[] = []; private lastX = 1e9; private lastZ = 1e9; private P = { x: 0, y: 0, z: 0 }; private Q = { x: 0, y: 0, z: 0 };
   constructor(net: LaneNet, host: Host, world: World | null, rand: () => number = Math.random) {
@@ -56,7 +56,7 @@ export class RoadSim {
     for (let i = last || a.X.length ? 3 : 0; i < p.length; i += 3) this.push(a, p[i], p[i + 1], p[i + 2], lim);
     const total = a.S[a.S.length - 1] - base, sOf = (t: number) => base + clamp((w & 1 ? e.len - t : t) - L.trimA, 0, total);
     for (const c of this.crossings.get(w >> 1) ?? []) { const from = (w & 1 ? e.len - c.hi : c.lo) - L.trimA, j = a.gates[a.gates.length - 1], back = from < -.5 && last && j?.kind === 'junction' && j.move?.to === w; a.gates.push({ a, kind: 'rail', s: back ? j.s - .05 : base + Math.min(from, total), e: base + Math.max(from + 1, (w & 1 ? e.len - c.lo : c.hi) - L.trimA), move: null, node: -1, way: -1, go: false, cross: c.c, dwell: 0 }); }
-    if (a.kind.bus) for (const t of this.busStops.get(w) ?? []) a.gates.push({ a, kind: 'stop', s: sOf(t), e: sOf(t) + 1, move: null, node: -1, way: -1, go: false, cross: null, dwell: 9 + this.rand() * 7 });
+    if (a.kind.bus) for (const t of this.busStops.get(w) ?? []) a.gates.push({ a, kind: 'stop', s: sOf(t), e: sOf(t) + 1, move: null, node: -1, way: -1, go: false, cross: null, dwell: 8 + this.rand() * 7 });
     if (a.gates.length > 1) a.gates.sort((x, y) => x.s - y.s);
     a.ways.push({ w, inner, end: a.S[a.S.length - 1] }); void fromT;
   }
@@ -116,12 +116,14 @@ export class RoadSim {
       const o = q.a; if (o === a || !q.move || !g.move || !this.net.conflict(q.move, g.move)) continue; const of = o.s + o.kind.l / 2;
       if (!q.go && o.wait > 18 && a.wait < o.wait - 8 && q.s - of < 3 && D > a.v * a.v / 5 + 1 && (q.way < 0 || this.lights.light(q.way) === 'green')) return true;   // let in someone who has waited long
       if (q.go || of > q.s + .3) { if (o.s - o.kind.l / 2 > q.e) continue; if (o.v < .2 && o.wait > 6 && a.wait > 8 && o.block?.agent === a) continue; return true; }
-      if (q.way >= 0 && this.lights.light(q.way) !== 'green') continue; if (!this.prior(q.move, g.move)) continue;
+      if (q.way >= 0 && this.lights.light(q.way) !== 'green') continue; if (!this.prior(q.move, g.move) || o.why === 'exit' && o.v < .3) continue;
       if (a.wait > 18 && q.s - of > o.v * o.v / 5 + 1.5) continue;   // after a long wait somebody lets them in
       const d = q.s - of, t = o.v < .6 ? (d < 4 ? 1.2 : 99) : d / o.v; if (t > (a.wait > 15 ? Math.min(clear, 2) : clear)) continue; if (o.v < .3 && a.wait > 2 + (a.id % 5) * .5 && (a.wait > o.wait || a.wait > 9)) continue; return true;
     }
     return false;
   }
+  /** Metres until the bus in front halts at its stop, 0 when it is no such bus. */
+  private halt(o: Obstacle): number { const b = o.agent; if (!b?.kind.bus) return 0; for (const g of b.gates) { const d = g.s - b.s - b.kind.l / 2; if (d > 30) break; if (g.kind === 'stop' && g.dwell > 0) return Math.max(0, d); } return 0; }
   /** Never stop on the tracks: is there space behind the crossing? */
   private roomBeyond(a: Agent, g: Gate, D: number): boolean {
     const need = g.e - g.s + a.kind.l + 1; if (a.block && a.gap < D + need && Math.hypot(a.block.vx, a.block.vz) < 1.5) return false;
@@ -147,12 +149,12 @@ export class RoadSim {
         const col = g.way >= 0 ? this.lights.light(g.way) : null; if (a.panic <= 0 && !trapped && (col === 'red' || col === 'amber' && D > v * v / 9)) { stop = true; why = 'signal'; }
         else if (this.net.deg[g.node] >= 3) {
           const minor = g.way < 0 && this.net.g.nodes[g.node].edges.some(id => (this.net.ok[id * 2] || this.net.ok[id * 2 + 1]) && this.net.rank(id * 2) < this.net.rank(g.move!.from) - .9); if (minor && a.panic <= 0) { const lim = Math.sqrt(20 + 2 * 2.2 * Math.max(0, D)); if (v > lim) acc = Math.min(acc, (lim - v) * 2); }
-          if (D < brake + 7 + v * .5) { if (this.mustWait(a, g, Math.max(0, D))) { stop = true; why = 'yield'; } else if (a.block && a.gap < D + g.e - g.s + k.l + .8 && Math.hypot(a.block.vx, a.block.vz) < 1.2 && a.wait < 25 && a.gap > D - 1) { stop = true; why = 'exit'; } else if (D < Math.max(1.2, v * v / 8 + .8)) { g.go = true; continue; } }
+          if (D < brake + 7 + v * .5) { if (this.mustWait(a, g, Math.max(0, D))) { stop = true; why = 'yield'; } else if (a.block && a.gap + this.halt(a.block) < D + g.e - g.s + k.l + 2.1 && (Math.hypot(a.block.vx, a.block.vz) < 1.2 || this.halt(a.block)) && a.wait < 25 && a.gap > D - 1) { stop = true; why = 'exit'; } else if (D < Math.max(1.2, v * v / 8 + .8)) { g.go = true; continue; } }
         }
       }
       if (stop) { acc = Math.min(acc, follow(v, Math.max(vt, .5), Math.max(.05, D + .5), 0, .5, k.accel)); if (D < .5 && v < .8) acc = Math.min(acc, -2); break; }
     }
-    a.acc = clamp(acc, -HARD, k.accel); a.why = v < .5 ? why : ''; a.queue = why !== '' && (why !== 'block' || !!a.block?.agent?.queue);
+    a.acc = clamp(acc, -HARD, k.accel); a.why = v < .5 ? why : ''; a.red = why === 'signal' || why === 'block' && !!a.block?.agent?.red; a.queue = why !== '' && (why !== 'block' || !!a.block?.agent?.queue);
     if (a.wait > 3.5 && why === 'block' && a.block && !a.latT && !a.block.person) this.goRound(a);
     if (a.wait > 2.2 && why === 'block' && a.block && !a.block.agent && a.horn <= -a.mood) { a.horn = .5 + a.mood * .04; this.onHorn(a); }
   }
@@ -170,8 +172,8 @@ export class RoadSim {
   // ---- moving
   private move(a: Agent, dt: number, detail: boolean) {
     a.v = Math.max(0, a.v + a.acc * dt); if (a.v < .05 && a.acc <= 0) a.v = 0; const ds = a.v * dt; a.s += ds; a.hard = lerpTo(a.hard, a.acc, dt * 6);
-    if (a.latT && a.s > a.latEnd) a.latT = 0; a.lat += clamp((a.latT || 0) - a.lat, -ds * .7, ds * .7); if (a.panic > 0) a.panic -= dt; if (a.held > 0) a.held -= dt; a.horn -= dt; if (a.v < .3) a.wait += dt; else a.wait = 0;
-    const g = a.gates[0]; for (const q of a.gates) if (q.kind === 'stop' && q.dwell > 0 && a.v < .3 && q.s - a.s - a.kind.l / 2 < 1.4) q.dwell -= dt; void g;
+    if (a.latT && a.s > a.latEnd) a.latT = 0; a.lat += clamp((a.latT || 0) - a.lat, -ds * .7, ds * .7); if (a.panic > 0) a.panic -= dt; if (a.held > 0) a.held -= dt; a.horn -= dt; if (a.v >= .3) a.wait = 0; else if (!a.red) a.wait += dt;
+    const g = a.gates[0]; for (const q of a.gates) if (q.kind === 'stop' && q.dwell > 0 && a.v < .3 && q.s - a.s - a.kind.l / 2 < 1.4) { q.dwell -= dt; if (q.dwell <= 0) this.stats.served++; } void g;
     a.head = this.idx(a, a.s); const b = a.body, h = a.kind.wb / 2, i1 = this.idx(a, a.s + h), i0 = this.idx(a, a.s - h), f = this.point(a, a.s + h, i1, this.P, this.latNow(a, a.s + h)), r = this.point(a, a.s - h, i0, this.Q, this.latNow(a, a.s - h)); let fy = f.y, ry = r.y, roll = 0;
     const hd = headingOf(f.x - r.x, f.z - r.z);
     if (detail && this.world) { const W = this.world; fy = W.groundAt(f.x, f.z, f.y + .8, G).y; ry = W.groundAt(r.x, r.z, r.y + .8, G).y; const c = Math.cos(hd) * a.kind.w * .42, s = Math.sin(hd) * a.kind.w * .42, x = (f.x + r.x) / 2, z = (f.z + r.z) / 2, y = (fy + ry) / 2 + .8; roll = Math.atan2(W.groundAt(x + c, z + s, y, G).y - W.groundAt(x - c, z - s, y, G).y, a.kind.w * .84); if (Math.abs(fy - f.y) > 1.5) fy = f.y; if (Math.abs(ry - r.y) > 1.5) ry = r.y; }
@@ -184,7 +186,7 @@ export class RoadSim {
   /** Is there room for a car of this length here? */
   free(x: number, z: number, r: number): boolean { for (const a of this.agents) if (Math.hypot(a.body.pos.x - x, a.body.pos.z - z) < r + a.kind.l / 2) return false; for (const o of this.others) if (Math.hypot(o.x - x, o.z - z) < (o.person ? 4 : r * .6 + o.hl)) return false; return true; }
   add(w: number, t: number, kind: CarKind): Agent | null {
-    const net = this.net, p = net.lane(w).p, a: Agent = { id: this.seq++, kind, body: null as any, X: [], Y: [], Z: [], S: [], V: [], ways: [], gates: [], head: 0, s: 0, v: 0, acc: 0, lat: 0, latT: 0, latEnd: 0, wait: 0, why: '', hard: 0, pace: .88 + this.rand() * .2, panic: 0, horn: -5, mood: 4 + this.rand() * 9, leaving: false, block: null, gap: 0, held: 0, queue: false };
+    const net = this.net, p = net.lane(w).p, a: Agent = { id: this.seq++, kind, body: null as any, X: [], Y: [], Z: [], S: [], V: [], ways: [], gates: [], head: 0, s: 0, v: 0, acc: 0, lat: 0, latT: 0, latEnd: 0, wait: 0, why: '', hard: 0, pace: .88 + this.rand() * .2, panic: 0, horn: -5, mood: 4 + this.rand() * 9, leaving: false, block: null, gap: 0, held: 0, queue: false, red: false };
     void p; this.append(a, w); const len = a.S[a.S.length - 1]; a.s = clamp(t, Math.min(len / 2, kind.l / 2 + .5), Math.max(len / 2, len - kind.l / 2 - 1)); for (const g of a.gates) if (g.s < a.s + kind.l / 2) g.go = true, g.dwell = 0;
     const i = this.idx(a, a.s), q = this.point(a, a.s, i, this.P, 0), x = q.x, y = q.y, z = q.z; if (!this.free(x, z, kind.l / 2 + 7)) return null; const b = this.host.spawn(kind, x, y, z, headingOf(a.X[i + 1] - a.X[i], a.Z[i + 1] - a.Z[i])); if (!b) return null;
     a.body = b; a.v = Math.min(a.V[i], 9) * .8; b.userData.agent = a; this.agents.push(a); this.stats.spawned++; this.extend(a); this.move(a, .001, true); return a;

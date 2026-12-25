@@ -8,7 +8,7 @@ import { RoadSim, type Body, type CarKind, type Obstacle } from './cars.ts';
 import { ParkedField } from './parked.ts';
 import { CarFleet } from './fleet.ts';
 import { Bodies } from './bodies.ts';
-import { tramOnly } from './crossings.ts';
+import { busStops, tramOnly } from './crossings.ts';
 import { Bybanen } from './bybanen.ts';
 import { Platforms } from './platforms.ts';
 import { RailView } from './railview.ts';
@@ -35,7 +35,7 @@ export function create(): System {
       plats.pillars('Bygarasjen');
       if (!off(ctx, 'trains')) { rails.masts_(routes.filter(r => r.kind === 'train' && r.dir === 0).map(r => ({ path: new Poly(r.p), tun: r.tun, from: 60, h: 5.7, every: 46 }))); parts.push(new Trains(ctx, bodies, routes, rides, plats)); }
       if (!off(ctx, 'lifts')) parts.push(new Lifts(ctx, bodies, routes, rides, plats));
-      const plan = new SignalPlan(net, ctx.world.props, tram ? [...new Set(tram.sim.routes.flatMap(r => r.crossings.map(c => c.c)))] : []), heads = new SignalView(ctx, plan); parts.unshift({ name: 'signals', update: dt => plan.update(dt), late: () => heads.update() }); if (fleet) fleet.sim.lights = plan;
+      const plan = new SignalPlan(net, ctx.world.props, tram ? [...new Set(tram.sim.routes.flatMap(r => r.crossings.map(c => c.c)))] : []), heads = new SignalView(ctx, plan); parts.unshift({ name: 'signals', update: dt => plan.update(dt), late: () => heads.update() }); if (fleet) { fleet.sim.lights = plan; fleet.sim.busStops = busStops(ctx.roads, net, ctx.world.props, fleet.sim.crossings); }
       service.signal = (node, edge) => { const e = ctx.roads.edges[edge]; return e ? plan.light(e.b === node ? edge * 2 : edge * 2 + 1) : null; }; service.walk = (x, z) => plan.walk(x, z);
       parts.push({ name: 'rides', update: (_dt, c) => rides.update(c) }); (service as any).debug = { plan, harbour, parts, net, fleet, tram, rails, plats, rides, bodies };
     },

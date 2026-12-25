@@ -1,5 +1,7 @@
 /** Level crossings between streets and the tram line. Pure logic. */
 import { isDrivable, type RoadGraph } from '../core/roads.ts';
+import type { Prop } from '../core/world.ts';
+import type { LaneNet } from './lanes.ts';
 import type { Crossing, RoadCrossing } from './cars.ts';
 import type { Poly } from './util.ts';
 /** For each path the crossings along it; for each road edge the places to stop at. Tracks close together share one crossing. */
@@ -29,5 +31,21 @@ export function tramOnly(g: RoadGraph, side: (w: number) => number, paths: Poly[
     if (bad / n > share) { out.add(w); total.set(e.name, (total.get(e.name) ?? 0) + e.len); }
   }
   for (const w of out) if (total.get(g.edges[w >> 1].name)! < 80) out.delete(w);   // a long skew crossing, not a tram street
+  return out;
+}
+/** Where buses halt: way -> metres from the start of the edge for the front of the bus. The whole bus stands clear of the junction and any tracks behind it. */
+export function busStops(g: RoadGraph, net: LaneNet, props: Prop[], crossings: Map<number, RoadCrossing[]>, length = 12.2): Map<number, number[]> {
+  const out = new Map<number, number[]>();
+  for (const p of props) {
+    if (p.k !== 'bus_stop') continue; const tried = new Set<number>();
+    for (let k = 0; k < 5; k++) {
+      const n = g.nearest(p.x, p.z, 16, e => e.cls <= 4 && !tried.has(e.id) && (net.ok[e.id * 2] || net.ok[e.id * 2 + 1]) > 0); if (!n) break; const e = n.edge; tried.add(e.id);
+      const right = (p.x - n.x) * -n.dirZ + (p.z - n.z) * n.dirX > 0, w = right ? e.id * 2 : e.id * 2 + 1; if (!net.ok[w] || net.ring[e.id]) continue;     // the kerb must be on the right
+      const L = net.lane(w), from = net.deg[net.start(w)] >= 3 ? L.trimA + length + 1.5 : L.trimA + 1, to = e.len - L.trimB - .8; let t = Math.max(from, w & 1 ? e.len - n.t : n.t);
+      for (const c of crossings.get(e.id) ?? []) { const lo = w & 1 ? e.len - c.hi : c.lo, hi = w & 1 ? e.len - c.lo : c.hi; if (t > lo - 1 && t < hi + length + 1.5) t = hi + length + 1.5; }
+      if (t > to) { if (to < from || (crossings.get(e.id) ?? []).length) continue; t = to; }
+      const at = w & 1 ? e.len - t : t; let q = out.get(w); if (!q) out.set(w, q = []); if (!q.some(o => Math.abs(o - at) < 30)) q.push(at); break;
+    }
+  }
   return out;
 }
