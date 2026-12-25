@@ -6,7 +6,7 @@ import { crossCard } from './treegen.ts';
 import { leafMaterial, leafUniforms } from './trees.ts';
 import { rng } from './noise.ts';
 
-const TILE = 8;
+const TILE = 8, SOFT = new Set<number>([SURF.grass, SURF.garden, SURF.forest, SURF.scrub, SURF.wetland, SURF.rock, SURF.dirt]), soft = (s: number) => SOFT.has(s);
 export class Grass {
   private kinds: { m: THREE.InstancedMesh; per: number }[] = []; private K = 0; private owner: Int32Array = new Int32Array(0); private R = 0; private dens = 1;
   constructor(ctx: Ctx, map: THREE.Texture, group: THREE.Group) {
@@ -22,7 +22,7 @@ export class Grass {
     const w = ctx.world, r = rng(id), cnt = [0, 0, 0], x0 = a * TILE, z0 = b * TILE, far = Math.abs(x0) > 4080 || Math.abs(z0) > 4080;
     const put = (k: number, x: number, z: number, wd: number, ht: number) => { const K = this.kinds[k]; if (cnt[k] >= K.per) return; const A = K.m.instanceMatrix.array as Float32Array, o = (slot * K.per + cnt[k]++) * 16, t = r() * 6.283, co = Math.cos(t) * wd, si = Math.sin(t) * wd; A.fill(0, o, o + 16); A[o] = co; A[o + 2] = -si; A[o + 5] = ht; A[o + 8] = si; A[o + 10] = co; A[o + 12] = x; A[o + 13] = w.heightAt(x, z); A[o + 14] = z; A[o + 15] = 1; };
     if (!far) for (let i = 0, n = this.kinds[0].per; i < n; i++) {
-      const x = x0 + r() * TILE, z = z0 + r() * TILE, s = w.surfaceAt(x, z), u = r(), patch = .5 + .5 * Math.sin(x * .13 + Math.sin(z * .09) * 2) * Math.cos(z * .11 + x * .05); if (s === SURF.water || w.shore(x, z) < .5) continue;
+      const x = x0 + r() * TILE, z = z0 + r() * TILE, s = w.surfaceAt(x, z), u = r(), patch = .5 + .5 * Math.sin(x * .13 + Math.sin(z * .09) * 2) * Math.cos(z * .11 + x * .05); if (s === SURF.water || w.shore(x, z) < .5) continue; if (s !== SURF.rock && !(soft(w.surfaceAt(x + 1.3, z)) && soft(w.surfaceAt(x - 1.3, z)) && soft(w.surfaceAt(x, z + 1.3)) && soft(w.surfaceAt(x, z - 1.3)))) continue;
       const wild = w.heights[Math.round((z + 4096) / 4) * 2049 + Math.round((x + 4096) / 4)] > 110;
       if (s === SURF.grass || s === SURF.garden) { if (w.buildingAt(x, z) >= 0) continue; const t = wild ? .3 + .25 * patch : .09 + .07 * u + (patch > .86 ? .14 : 0); put(0, x, z, wild ? .8 : .55, t); }
       else if (s === SURF.scrub || s === SURF.wetland) { if (u < .8) put(0, x, z, .8, .3 + .35 * patch); else if (u < .9) put(2, x, z, .7 + r() * .6, .35 + r() * .5); }
