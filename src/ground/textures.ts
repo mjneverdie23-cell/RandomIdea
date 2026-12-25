@@ -6,7 +6,7 @@ import { HALF, SURF, type World } from '../core/world.ts';
 /** Layers of the detail arrays. */
 export const LAY = { asphalt: 0, cobble: 1, slabs: 2, gravel: 3, dirt: 4, grass: 5, forest: 6, rock: 7, sand: 8, ballast: 9, wood: 10, concrete: 11, granite: 12, drystone: 13, hedge: 14, asphaltOld: 15 } as const;
 /** Metres covered by one repeat of each layer. */
-export const REPEAT = [2.6, 1.7, 2.6, 1.5, 2.2, 1.9, 3.2, 5.5, 2, 1.7, 2.1, 3.2, 3.4, 2.2, 1.6, 4.2];
+export const REPEAT = [2.6, 1.7, 1.35, 1.5, 2.2, 1.9, 3.2, 5.5, 2, 1.7, 2.1, 3.2, 3.4, 2.2, 1.6, 4.2];
 /** Ground types = layer + tint. Index is what the baker writes. */
 export const TYPES: { layer: number; tint: [number, number, number] }[] = [
   { layer: 0, tint: [1, 1, 1] },                     // 0 unused

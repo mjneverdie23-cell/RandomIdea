@@ -28,6 +28,12 @@ export class Mesh3 {
     this.quad(p(-1, 0, 1), p(1, 0, 1), p(1, 1, 1), p(-1, 1, 1)); this.quad(p(1, 0, -1), p(-1, 0, -1), p(-1, 1, -1), p(1, 1, -1)); this.quad(p(1, 0, 1), p(1, 0, -1), p(1, 1, -1), p(1, 1, 1)); this.quad(p(-1, 0, -1), p(-1, 0, 1), p(-1, 1, 1), p(-1, 1, -1)); this.quad(p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1));
   }
   column(x: number, y0: number, y1: number, z: number, r: number, n = 10) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, A: V3 = [Math.cos(a), 0, Math.sin(a)], B: V3 = [Math.cos(b), 0, Math.sin(b)]; this.quad([x + B[0] * r, y0, z + B[2] * r], [x + A[0] * r, y0, z + A[2] * r], [x + A[0] * r, y1, z + A[2] * r], [x + B[0] * r, y1, z + B[2] * r], b * r, 0, a * r, y1 - y0, [B, A, A, B]); } }
+  /** Surface of revolution from [radius, height] pairs, optionally squashed in z. */
+  lathe(x: number, y: number, z: number, prof: [number, number][], n = 10, sz = 1) {
+    const S = (i: number, r: number, h: number): V3 => [x + Math.cos(i / n * Math.PI * 2) * r, y + h, z + Math.sin(i / n * Math.PI * 2) * r * sz];
+    for (let k = 0; k + 1 < prof.length; k++) { const [r0, h0] = prof[k], [r1, h1] = prof[k + 1], sl = Math.hypot(r1 - r0, h1 - h0) || 1, up = (r0 - r1) / sl, o = (h1 - h0) / sl, N = (i: number): V3 => [Math.cos(i / n * Math.PI * 2) * o, up, Math.sin(i / n * Math.PI * 2) * o];
+      for (let i = 0; i < n; i++) this.quad(S(i + 1, r0, h0), S(i, r0, h0), S(i, r1, h1), S(i + 1, r1, h1), i * .3, h0, i * .3 + .3, h1, [N(i + 1), N(i), N(i), N(i + 1)]); }
+  }
   geometry(ox: number, oz: number): THREE.BufferGeometry | null {
     if (!this.idx.length) return null; const p = new Float32Array(this.pos); for (let i = 0; i < p.length; i += 3) { p[i] -= ox; p[i + 2] -= oz; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(this.nor, v => Math.round(v * 127)), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.uv), 2)); g.setAttribute('aCol', new THREE.BufferAttribute(Uint8Array.from(this.col, v => Math.max(0, Math.min(255, v * 100))), 4, true)); g.setAttribute('aLay', new THREE.BufferAttribute(Uint8Array.from(this.lay), 2));
