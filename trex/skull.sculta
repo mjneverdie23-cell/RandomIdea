@@ -1,0 +1,50 @@
+# Head tables along x: snout (XL) to neck (0). KT, KB, KW = top, lip line and half width of the upper head; JT, JB, JW = the lower jaw, shut.
+KT = [(-45, 9), (-42, 9.8), (-39, 11), (-36, 12.2), (-33, 13), (-30, 13.5), (-27, 13.6), (-24, 13.5), (-21, 13.5), (-18, 14.2), (-15, 15.2), (-12, 15.8), (-9, 16.2), (-6, 16.5), (-3, 16.7), (0, 16.4), (3, 15.2), (6, 13), (9, 10)]
+KB = [(-45, -2.6), (-42, -2.8), (-39, -3.2), (-36, -4), (-33, -4.6), (-30, -4.8), (-27, -4.7), (-24, -4.3), (-21, -3.8), (-18, -3.3), (-15, -3), (-12, -2.9), (-9, -2.5), (-6, -1.5), (-3, -0.1), (0, 1.3), (3, 2.3), (6, 3), (9, 3)]
+KW = [(-45, 5), (-42, 5.4), (-39, 5.9), (-36, 6.4), (-33, 6.9), (-30, 7.2), (-27, 7.5), (-24, 7.9), (-21, 8.6), (-18, 9.7), (-15, 11), (-12, 12.2), (-9, 12.9), (-6, 13.1), (-3, 12.8), (0, 12), (3, 10.8), (6, 9.3), (9, 7.5)]
+JT = [(-45, -4.6), (-42, -4.7), (-39, -4.9), (-36, -5.1), (-33, -5.2), (-30, -5.2), (-27, -5), (-24, -4.6), (-21, -4.1), (-18, -3.6), (-15, -3.6), (-12, -4.4), (-9, -4.8), (-6, -3.6), (-3, -1.2), (0, 1.8), (3, 5), (6, 7), (9, 7)]
+JB = [(-45, -9), (-42, -9.8), (-39, -10.6), (-36, -11.2), (-33, -11.7), (-30, -12), (-27, -12.3), (-24, -12.6), (-21, -13), (-18, -13.6), (-15, -14.5), (-12, -15.5), (-9, -16.5), (-6, -17), (-3, -16.7), (0, -15), (3, -12.4), (6, -9), (9, -4)]
+JW = [(-45, 4.2), (-42, 4.6), (-39, 5), (-36, 5.4), (-33, 5.8), (-30, 6.1), (-27, 6.4), (-24, 6.8), (-21, 7.4), (-18, 8.3), (-15, 9.5), (-12, 10.7), (-9, 11.6), (-6, 12.2), (-3, 12.6), (0, 12.6), (3, 11.9), (6, 10.4), (9, 8)]
+XL = -40.5
+XT = -33
+TP = 2.6
+C0 = 3.2
+C1 = -7.6
+VT = .30
+VB = .02
+PW = 2.5
+PD = 1.8
+PJ = 1.6
+G = 21
+GX = 2.5
+GZ = -1
+TX = -30
+TH = 1.2
+# brow horn, boss behind the eye, cheek with the jaw muscle, ridge along the nose
+def lumps(x, ay, z) = smin(smin(cap(x, ay, z, -20.5, 5.0, 11.8, -12.3, 8.4, 13.5, 1.1, 2.6), cap(x, ay, z, -8.6, 9.8, 13.2, -5, 10.8, 9.5, 2.5, 2.9), 3), smin(cap(x, ay, z, -9, 10.2, 3, -3, 10.4, 8, 2.6, 3.2), cap(x, ay, z, -35, 0, 10.8, -22, 0, 12.6, 1.6, 1.6, .6), 1), 1.5)
+def eye(x, z, u=(x + 11.4) * .97 + (z - 10.5) * .24, v=(z - 10.5) * .97 - (x + 11.4) * .24) = sqrt(u * u / 1.9 + v * v / 1.2)
+def nostril(x, z, u=(x + 36) * .80 + (z - 6.6) * .60, v=(z - 6.6) * .80 - (x + 36) * .60) = sqrt(u * u / 1.5 + v * v / .5)
+# skin of the head: fine pebbles, big knobs over the eyes and along the nose, small ones on the lips, hollows over the skull openings
+def knobs(x, ay, z, T, B) = max(ss(-23, -20, x) * ss(1, -4, x) * ss(8.5, 11.5, z) * ss(1.5, 4, ay), .62 * ss(-13, -18, x) * ss(XL + 3, XL + 7, x) * ss(T - 3.6, T - 1.2, z))
+def rough(x, y, z, T, B, ay=abs(y)) = .14 * scales(x, y, z, 1.35) + .06 * scales(x, y, z, .85) + knobs(x, ay, z, T, B) * (.55 * studs(x, y, z, 2.7) + .50 * scales(x, y, z, 2.5)) + .34 * gs((z - B - 2.6) / 1.7) * ss(-4, -12, x) * studs(x + 5, y, z, 1.9) - 1.3 * gs((x + 22.5) / 4) * gs((z - 6.6) / 2.5) * ss(3, 5, ay) - .6 * gs((x + 5) / 2) * gs((z - 4) / 3) * ss(6, 8, ay) + .22 * ss(-12, -5, x) * fold(.8 * x + .4 * z + sin(.5 * z))
+# the lower jaw ends here; rim of the nostril
+JE = 7
+RIM = 0.05
+# ---- shared head shape: T, B, W = top, bottom, half width of the ring at x
+def tip(x, t=clamp((XT - x) / (XT - XL), 0, 1)) = sqrt(max(0, 1 - pow(t, TP)))
+def hoval(y, z, T, B, W, vt, vb, c=.5 * (B + T), v=max(z - c, 0) / (T - c), w=max(c - z, 0) / (c - B)) = pow(pow(abs(y) / W * (1 + vt * v + vb * w), PW) + pow(v + w, PW), 1 / PW)
+def blob(y, z, T, B, W, vt, vb, c=.5 * (B + T), q=max(hoval(y, z, T, B, W, vt, vb), .05), r=sqrt(y * y + (z - c) * (z - c))) = r * (1 - 1 / q)
+def head(x, y, z, T, B, W) = smin(blob(y, z, T, B, W, VT, VB), lumps(x, abs(y), z), 2.2)
+def top(x, e=tip(x)) = C0 + (spl(KT, 3, x) - C0) * e
+def low(x, e=tip(x)) = C0 + (spl(KB, 3, x) - C0) * e
+def wide(x, e=tip(x)) = spl(KW, 3, x) * (.03 + .97 * e)
+def jtop(x, e=tip(x - .8)) = C1 + (spl(JT, 3, x) - C1) * e
+def jlow(x, e=tip(x - .8)) = C1 + (spl(JB, 3, x) - C1) * e
+def jwide(x, e=tip(x - .8)) = spl(JW, 3, x) * (.03 + .97 * e)
+# height of the lip edge where the teeth stand, 0.7 of the way out
+def lipz(x, B, T, c=.5 * (B + T)) = c + (B - c) * pow(1 - pow(.71, PW), 1 / PW)
+# the lower jaw is built shut, then turned open by G degrees round the joint (GX, GZ)
+def gape(m) = m | move(-GX, 0, -GZ) | rot(0, -G, 0) | move(GX, 0, GZ)
+# where a point of the head ends up in the world; the same for the lower jaw
+def world(x, y, z, a=HP * pi / 180, b=HY * pi / 180, X=cos(a) * x + sin(a) * z) = (cos(b) * X - sin(b) * y + JX, sin(b) * X + cos(b) * y + JY, cos(a) * z - sin(a) * x + JZ)
+def jworld(x, y, z, g=-G * pi / 180) = world(GX + cos(g) * (x - GX) + sin(g) * (z - GZ), y, GZ - sin(g) * (x - GX) + cos(g) * (z - GZ))

@@ -1,0 +1,46 @@
+# Head tables along x: snout (XL) to neck (0). KT, KB, KW = top, lip line and half width of the upper head; JT, JB, JW = the lower jaw, shut.
+KT = [(-45, 0.8), (-42, 1.8), (-39, 3), (-36, 3.5), (-33, 3.4), (-30, 3.7), (-27, 4.3), (-24, 5), (-21, 5.9), (-18, 6.9), (-15, 7.8), (-12, 8.3), (-9, 8.4), (-6, 8.2), (-3, 7.9), (0, 7.3), (3, 6.2), (6, 4.8), (9, 3.4)]
+KB = [(-45, -1.4), (-42, -2.6), (-39, -3.3), (-36, -2.9), (-33, -1.6), (-30, -1.6), (-27, -2.3), (-24, -2.8), (-21, -2.8), (-18, -2.4), (-15, -2), (-12, -2), (-9, -2.8), (-6, -4.2), (-3, -5.4), (0, -5.8), (3, -5.4), (6, -4.4), (9, -3.2)]
+KW = [(-45, 2.2), (-42, 3.2), (-39, 3.7), (-36, 3.4), (-33, 2.7), (-30, 2.6), (-27, 2.8), (-24, 3.1), (-21, 3.6), (-18, 4.3), (-15, 5.2), (-12, 6.2), (-9, 7), (-6, 7.4), (-3, 7.2), (0, 6.4), (3, 5.4), (6, 4.3), (9, 3.4)]
+JT = [(-45, -2.9), (-42, -3.6), (-39, -3.9), (-36, -3.4), (-33, -2.2), (-30, -2.2), (-27, -2.9), (-24, -3.3), (-21, -3.3), (-18, -2.9), (-15, -2.5), (-12, -2.2), (-9, -2.1), (-6, -2.3), (-3, -2.8), (0, -3.6), (3, -4), (6, -4), (9, -4)]
+JB = [(-45, -4), (-42, -5.6), (-39, -6.6), (-36, -6.4), (-33, -5.6), (-30, -5.7), (-27, -6.3), (-24, -6.8), (-21, -7.4), (-18, -7.9), (-15, -8.5), (-12, -9), (-9, -9), (-6, -8.6), (-3, -7.8), (0, -7.2), (3, -7), (6, -7), (9, -7)]
+JW = [(-45, 2), (-42, 2.8), (-39, 3.2), (-36, 2.8), (-33, 2.3), (-30, 2.3), (-27, 2.5), (-24, 2.8), (-21, 3.3), (-18, 3.9), (-15, 4.7), (-12, 5.6), (-9, 6.3), (-6, 6.5), (-3, 6.1), (0, 5.4), (3, 5), (6, 5), (9, 5)]
+XL = -44
+XT = -39.5
+TP = 2.2
+C0 = .2
+C1 = -4.2
+VT = .22
+VB = .02
+PW = 2.4
+PD = 1.1
+PJ = 1.0
+G = 17
+GX = -5
+GZ = -4
+TX = -34
+TH = .8
+# brow, cheek with the jaw muscle, low crest in front of the eyes
+def lumps(x, ay, z) = smin(smin(cap(x, ay, z, -14, 3.6, 7.2, -8.5, 5.2, 7.2, 1.2, 1.5), cap(x, ay, z, -7, 6, -.5, -3, 6, 3, 2.2, 2.6), 1.2), cap(x, ay, z, -24, 0, 5, -14, 0, 8.7, 1, 1.4, 1.2), 1.2)
+def eye(x, z, u=(x + 11) * .97 + (z - 5) * .24, v=(z - 5) * .97 - (x + 11) * .24) = sqrt(u * u / 1.7 + v * v / 1.05)
+def nostril(x, z, u=(x + 23.4) * .95 + (z - 3) * .31, v=(z - 3) * .95 - (x + 23.4) * .31) = sqrt(u * u / 1.2 + v * v / .32)
+# skin of the head: small scales, bigger ones on the snout, pits along the lips
+def rough(x, y, z, T, B, ay=abs(y)) = .20 * scales(x, y, z, 1.6) + .08 * scales(x, y, z, .85) + .38 * ss(-12, -17, x) * studs(x, y, z, 2.5) + .3 * ss(1.3, .5, ay) * ss(-26, -22, x) * ss(-10, -14, x) * ss(T - 2.5, T - 1, z) * .4 * sin(2.6 * x) - .5 * gs((x + 17) / 3) * gs((z - 3) / 1.4) * ss(1.5, 3, ay) + .20 * ss(-9, -4, x) * fold(.8 * x + .4 * z + sin(.5 * z))
+# ---- shared head shape: T, B, W = top, bottom, half width of the ring at x
+def tip(x, t=clamp((XT - x) / (XT - XL), 0, 1)) = sqrt(max(0, 1 - pow(t, TP)))
+def hoval(y, z, T, B, W, vt, vb, c=.5 * (B + T), v=max(z - c, 0) / (T - c), w=max(c - z, 0) / (c - B)) = pow(pow(abs(y) / W * (1 + vt * v + vb * w), PW) + pow(v + w, PW), 1 / PW)
+def blob(y, z, T, B, W, vt, vb, c=.5 * (B + T), q=max(hoval(y, z, T, B, W, vt, vb), .05), r=sqrt(y * y + (z - c) * (z - c))) = r * (1 - 1 / q)
+def head(x, y, z, T, B, W) = smin(blob(y, z, T, B, W, VT, VB), lumps(x, abs(y), z), 2.2)
+def top(x, e=tip(x)) = C0 + (spl(KT, 3, x) - C0) * e
+def low(x, e=tip(x)) = C0 + (spl(KB, 3, x) - C0) * e
+def wide(x, e=tip(x)) = spl(KW, 3, x) * (.03 + .97 * e)
+def jtop(x, e=tip(x - .8)) = C1 + (spl(JT, 3, x) - C1) * e
+def jlow(x, e=tip(x - .8)) = C1 + (spl(JB, 3, x) - C1) * e
+def jwide(x, e=tip(x - .8)) = spl(JW, 3, x) * (.03 + .97 * e)
+# height of the lip edge where the teeth stand, 0.7 of the way out
+def lipz(x, B, T, c=.5 * (B + T)) = c + (B - c) * pow(1 - pow(.71, PW), 1 / PW)
+# the lower jaw is built shut, then turned open by G degrees round the joint (GX, GZ)
+def gape(m) = m | move(-GX, 0, -GZ) | rot(0, -G, 0) | move(GX, 0, GZ)
+# where a point of the head ends up in the world; the same for the lower jaw
+def world(x, y, z, a=HP * pi / 180, b=HY * pi / 180, X=cos(a) * x + sin(a) * z) = (cos(b) * X - sin(b) * y + JX, sin(b) * X + cos(b) * y + JY, cos(a) * z - sin(a) * x + JZ)
+def jworld(x, y, z, g=-G * pi / 180) = world(GX + cos(g) * (x - GX) + sin(g) * (z - GZ), y, GZ - sin(g) * (x - GX) + cos(g) * (z - GZ))

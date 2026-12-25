@@ -1,0 +1,4 @@
+# Hind leg: muscles as a field that is 0 on the skin. y counts outwards from the middle. A pose is knee k, ankle a, foot f.
+def upper(x, y, z, kx, ky, kz) = smin(smin(cap(x, y, z, -4, 11.5, 77, kx, ky, kz, 19.5, 10, 1.3), cap(x, y, z, 11, 10.5, 70, kx + 7, ky - 1, kz + 3, 13, 6.5, 1.25), 6), cap(x, y, z, -14, 12, 80, kx - 2, ky, kz + 6, 12, 8.6, 1.25), 6)
+def shin(x, y, z, kx, ky, kz, ax, ay, az) = smin(cap(x, y, z, kx, ky, kz, ax, ay, az, 8.7, 4.8, 1.12), cap(x, y, z, kx + 3.5, ky, kz - 4, ax + .8, ay, az + 9, 7.4, 3.4, 1.1), 3)
+def sole(x, y, z, ax, ay, az, fx, fy, fz) = smin(smin(cap(x, y, z, ax, ay, az, fx, fy, fz, 5.0, 4.8), cap(x, y, z, ax + 2.4, ay, az + 1.5, ax + 2.6, ay, az - 3, 3.2, 2.4), 2), cap(x, y, z, fx, fy, fz - 1.2, fx - 2.5, fy, 4.4, 5.6, 4.5), 2.5)

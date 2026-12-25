@@ -1,0 +1,9 @@
+# Claws and teeth: rings along a horn that bends towards -x (lean), flattened sideways by sq
+def hornring(z, L, r, lean, sq, M, u=z / L, k=r * pow(1 - .985 * u, .74) + .015) = (z, [(-lean * L * u * u + k * cos(2 * pi * j / M), k * sq * sin(2 * pi * j / M) * (1 + .03 * sin(6 * pi * j / M + 5 * u))) for j in range(M)])
+def spike(L, r, lean, sq, N, M) = loft([hornring(L * i / (N - 1), L, r, lean, sq, M) for i in range(N)])
+# a claw: round on top, a groove along each side, flat below, fine growth lines
+def nailpt(c, q, k, u, z, lean, L, g=1 - .13 * gs((c + .12) / .17) * ss(1, .7, u) + .008 * sin(9 * z + 2 * sin(1.7 * z))) = (-lean * L * u * u + k * g * c * (1 - .22 * ss(0, -.6, c)), k * g * .70 * q)
+def nailring(z, L, r, lean, M, u=z / L, k=r * pow(1 - .985 * u, .66) * (1 + .10 * sin(pi * u)) + .015) = (z, [nailpt(cos(2 * pi * j / M), sin(2 * pi * j / M), k, u, z, lean, L) for j in range(M)])
+def nail(L, r, lean) = loft([nailring(L * i / (round(9 * L * Q) - 1), L, r, lean, round((40 + 30 * r) * Q)) for i in range(round(9 * L * Q))]) | mat("claw", color=(.12, .10, .08), roughness=.4)
+# put a claw or digit at (x, y, z): s = side, a = degrees outwards from straight ahead, p = degrees downwards, d = distance along it, h = up, l = outwards
+def aim(m, x, y, z, s, a, p, d=0, h=0, l=0) = m | move(h, s * l, d) | rot(0, -90 - p, 0) | rot(0, 0, -s * a) | move(x, s * y, z)

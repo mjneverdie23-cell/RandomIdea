@@ -1,0 +1,8 @@
+# Sail on the back, from the shoulders to the hips; the tail stays bare: rings across x, tall and thin; the long bones of the spine show as ridges that fan out.
+SAILH = [(-72, 0), (-60, 1.5), (-48, 8.5), (-36, 21), (-24, 32), (-12, 38.3), (0, 39.5), (12, 35), (24, 23), (36, 8.5), (48, 1), (60, 0), (72, 0), (84, 0), (96, 0)]
+def SAILT(x) = spl(TOP, 12, x) + spl(SAILH, 12, x)
+def side(c) = c / max(.000001, abs(c)) * pow(abs(c), .55)
+def bone(p, w) = pow(abs(cos(pi * p)), 2 / (w * w))
+def sail1(x, a, b, t, h=(b + t) / 2 + (t - b) / 2 * sin(a), v=clamp((h - spl(TOP, 12, x)) / 38, 0, 1), p=(x + 10 - .16 * (x + 10) * v) / 4.9, w=side(cos(a)) * (1.75 - .95 * v + 1.3 * ss(.14, 0, v) + bone(p, .42) * (.62 - .34 * v) + (.15 * scales(x, 9 * cos(a) / abs(cos(a) + .000001), h, 1.8) + .10 * sin(1.1 * h + 1.5 * sin(.5 * x)) * (1 - bone(p, .5))) * min(1, 3 * abs(cos(a))))) = (w + 1.6 * v * v * sin(.045 * x + .6), h)
+def sring(x, M, b=spl(TOP, 12, x) - 7, t=SAILT(x) + .9 * bone((x + 10 - .16 * (x + 10) * clamp(spl(SAILH, 12, x) / 38, 0, 1)) / 4.9, .6) * ss(1, 8, spl(SAILH, 12, x)) - .6) = (x, [sail1(x, 2 * pi * (j + .5) / M, b, t) for j in range(M)])
+sail = loft([sring(-66 + 114 * i / (round(300 * Q) - 1), round(300 * Q)) for i in range(round(300 * Q))]) | rot(90, 0, 0) | rot(0, 0, 90) | mat("skin", color=(.42, .30, .20), roughness=.8)

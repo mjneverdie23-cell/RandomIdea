@@ -1,0 +1,11 @@
+# with: skull
+# Lower jaw, built shut and then opened; trough for the tongue between the tooth rows.
+def jface(x, y, z, T, B, W, pal=ss(.62, .42, abs(y) / W) * ss(T - 2.4, T - 1.1, z) * ss(-4, -9, x)) = -PJ * pal + .24 * gs((z - T + .8) / .45) * ss(.55, .9, abs(y) / W) * ss(-6, -11, x) + (1 - pal) * (.20 * scales(x, y, z, 1.5) + .07 * scales(x, y, z, .8) + .28 * ss(-30, -24, x) * ss(T - 3, B + 1, z) * studs(x, y, z, 3) + .20 * ss(-14, -8, x) * fold(.9 * x + .5 * z + sin(.6 * y)))
+def jhit(x, c, ca, sa, T, B, W, r) = clamp(r - .85 * blob(r * ca, c + r * sa, T, B, W, .05, .30), .1, 24)
+def jhit3(x, c, ca, sa, T, B, W, r) = jhit(x, c, ca, sa, T, B, W, jhit(x, c, ca, sa, T, B, W, jhit(x, c, ca, sa, T, B, W, r)))
+def jringpt(x, c, ca, sa, T, B, W, r, y=r * ca, z=c + r * sa, q=max(.05, r + jface(x, y, z, T, B, W) * ss(XL + .9, XL + 2.4, x) * min(1, r / 2))) = (q * ca, c + q * sa)
+def jring(x, M, T=jtop(x), B=jlow(x), W=jwide(x), c=.5 * (jtop(x) + jlow(x))) = (x, [jringpt(x, c, cos(2 * pi * j / M), sin(2 * pi * j / M), T, B, W, jhit3(x, c, cos(2 * pi * j / M), sin(2 * pi * j / M), T, B, W, jhit3(x, c, cos(2 * pi * j / M), sin(2 * pi * j / M), T, B, W, 2))) for j in range(M)])
+jaw_skin = seat(gape(loft([jring(XL + .802 + (JE - XL) * i / round(210 * Q) * (.4 + .6 * i / round(210 * Q)), round(330 * Q)) for i in range(round(210 * Q))]) | rot(90, 0, 0) | rot(0, 0, 90))) | mat("skin", color=(.42, .36, .27), roughness=.8)
+def tpt(a, x, w, h, z) = (w * cos(a), z + h * sin(a) - .35 * h * pow(cos(a), 8) * 0 - .5 * h * gs(w * cos(a) / .5) * max(0, sin(a)) + .05 * sin(5 * x + 3 * cos(a)))
+def tring(x, u, M) = (x, [tpt(2 * pi * j / M, x, .50 * jwide(x) * sqrt(max(.003, 1 - pow(1 - u, 4))), TH * sqrt(max(.003, 1 - pow(1 - u, 3))), jtop(x) - .55 * PJ + .9 * sin(pi * min(1, 1.4 * u)) * .5) for j in range(M)])
+tongue = seat(gape(loft([tring(TX + (-5 - TX) * i / round(70 * Q), i / round(70 * Q), round(80 * Q)) for i in range(round(70 * Q))]) | rot(90, 0, 0) | rot(0, 0, 90))) | mat("mouth", color=(.45, .15, .13), roughness=.3)

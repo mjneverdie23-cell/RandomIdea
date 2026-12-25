@@ -1,0 +1,16 @@
+# One limb (leg or arm): rings across z. A ray from the bone outwards leaves the skin where all = 0; hit() walks to that point.
+# The numbered script gives the pose: knee or elbow K, ankle or wrist A, foot or hand F, top H; side S (-1 = left); z range Z0..Z1; the limb
+# dives below the body's skin between D0 and D1, and wherever it has become belly or chest (above V0..V1).
+def limb(x, y, z) = smin(smin(upper(x, y, z, KX, KY, KZ), shin(x, y, z, KX, KY, KZ, AX, AY, AZ) + 9 * ss(KZ - 1, D0, z), 4), sole(x, y, z, AX, AY, AZ, FX, FY, FZ), 2.5)
+def all(x, y, z) = smin(smin(lump(x, S * y, z, spl(HT, 12, x), spl(HB, 12, x), spl(HW, 12, x)), limb(x, y, z), 5), toes(x, y, z), WEB)
+def hit(cx, cy, ca, sa, z, R, r) = clamp(r - .9 * all(cx + r * ca, cy + r * sa, z), .3, R)
+def hit3(cx, cy, ca, sa, z, R, r) = hit(cx, cy, ca, sa, z, R, hit(cx, cy, ca, sa, z, R, hit(cx, cy, ca, sa, z, R, r)))
+def walk(cx, cy, ca, sa, z, R) = hit3(cx, cy, ca, sa, z, R, hit3(cx, cy, ca, sa, z, R, hit3(cx, cy, ca, sa, z, R, 1.2)))
+# the relief gets finer towards the foot or hand; the leg's patch dips where the skin is too flat for it: there the toes' patches show
+def calm(z) = lerp(.60, 1, ss(FZ, FZ + 1.4 * RC, z))
+def relief(x, y, z, r) = calm(z) * hide(x, S * y, z) * min(1, r / 2.6) * ss(Z0, Z0 + 2.5, z)
+def skinpt(cx, cy, ca, sa, z, r, x=cx + r * ca, y=cy + r * sa, f=all(x + .3 * ca, y + .3 * sa, z), g=clamp(f / .3, .4, 1.3), r1=r + relief(x, y, z, r) / g, x1=cx + r1 * ca, y1=cy + r1 * sa, q=max(.1, r1 - clamp((all(x1, y1, z) - relief(x1, y1, z, r1)) / g, -.25, .25) - .12 * RC * pow(ss(.68, .22, f / .3), 2) * ss(FZ - .7 * RC, FZ - .4 * RC, z) * ss(FZ + 1.8 * RC, FZ + 1.2 * RC, z) - 4 * ss(D0, D1, z) - 2 * ss(.12, -.1, f) - 2.5 * ss(1.5, 3.2, limb(x, y, z)) * ss(V0, V1, z))) = (cx + q * ca, S * (cy + q * sa))
+def midx(z) = lerp(lerp(lerp(FX, AX, (z - FZ) / (AZ - FZ)), KX, (z - AZ) / (KZ - AZ)), HX, (z - KZ) / (HZ - KZ))
+def midy(z) = lerp(lerp(lerp(FY, AY, (z - FZ) / (AZ - FZ)), KY, (z - AZ) / (KZ - AZ)), HY0, (z - KZ) / (HZ - KZ))
+def limbring(z, M, cx=midx(z), cy=midy(z), R=min(lerp(R0, R1, (z - KZ + 5) / 14), lerp(RC, 40, (z - FZ - 2.5) / 4))) = (z, [skinpt(cx, cy, cos(2 * pi * j / M), sin(2 * pi * j / M), z, walk(cx, cy, cos(2 * pi * j / M), sin(2 * pi * j / M), z, R)) for j in range(M)])
+def limbskin(n) = loft([limbring(Z0 + (Z1 - Z0) * i / (round(NZ * Q) - 1), round(NM * Q)) for i in range(round(NZ * Q))]) | mat("skin", color=(.42, .36, .27), roughness=.8)

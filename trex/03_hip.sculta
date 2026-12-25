@@ -1,0 +1,3 @@
+# with: hind trunk
+def over(x, y, z, s) = upper(x, y, z, lerp(-24.4, -7.5, s), lerp(17.5, 17.5, s), lerp(54.5, 47, s))
+hip = stretch(-41.5, 66, 450)

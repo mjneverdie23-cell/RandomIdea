@@ -1,0 +1,16 @@
+# Ground: a slab of drying mud with cracks and footprints; rings across x, flat underneath.
+def print1(x, y, fx, fy, r, d=sqrt((x - fx) * (x - fx) + (y - fy) * (y - fy)) / r) = -1.5 * ss(1.12, .78, d) + .75 * gs((d - 1.28) / .17)
+def prints(x, y) = print1(x, y, 27, -14, 12) + print1(x, y, 55, 13.5, 12) + print1(x, y, 84, -13, 12) + print1(x, y, 113, 13, 11.5)
+# where the animal stands: mud pressed flat under the sole (1) and squeezed up round it
+def press(x, y, fx, fy, r, d=sqrt((x - fx) * (x - fx) + (y - fy) * (y - fy)) / r) = ss(1.35, .95, d)
+def squeeze(x, y, fx, fy, r, d=sqrt((x - fx) * (x - fx) + (y - fy) * (y - fy)) / r) = .7 * gs((d - 1.34) / .16)
+def under(x, y) = min(1, press(x, y, -38, -14, 15.5) + press(x, y, -10, 14, 15.5))
+def rims(x, y) = squeeze(x, y, -38, -14, 15.5) + squeeze(x, y, -10, 14, 15.5)
+def grain(x, y) = .5 * sin(.21 * x + 1.4 * sin(.13 * y)) + .45 * sin(.27 * y + 1.2 * sin(.17 * x + 2)) + .22 * sin(.63 * x + .41 * y + 2 * sin(.3 * y)) + .16 * sin(.9 * y - .5 * x + 1.5 * sin(.35 * x))
+def mud(x, y) = lerp(plain(x, y), .75 + .12 * net(cells(x / 2.6, y / 2.6, 2.5, 9)), under(x, y)) + rims(x, y)
+def plain(x, y, w=ss(-.5, .7, sin(.035 * x + 1.1) + sin(.05 * y + .4))) = .75 + .8 * grain(x, y) + prints(x, y) + .9 * w * (net(cells(x / 10.5 + .12 * sin(.5 * y), y / 10.5 + .12 * sin(.45 * x), .5, 22)) - .2) + .22 * net(cells(x / 2.6, y / 2.6, 2.5, 9)) + .10 * net(cells(x / 1.2, y / 1.2, 4.5, 8))
+# around the ring: j goes over the top, down the side and back underneath
+def gpt(x, E, t, y=clamp(t, -1, 1) * E, d=max(0, abs(t) - 1), s=t / max(.001, abs(t))) = gpt2(x, E, y, d, s, ss(1, .955, abs(y) / E))
+def gpt2(x, E, y, d, s, e) = (s * (abs(y) + 1.6 * sin(min(d, .08) / .08 * pi / 2)), (mud(x, y) * e - 1.4 * (1 - e)) - 5.6 * d / .08)
+def gring(x, M, E=edge(x)) = (x, [gpt(x, E, -1.08 + 2.16 * j / (M - 1)) for j in range(M)])
+ground = loft([gring(-151.95 + 315.9 * i / (round(560 * Q) - 1), round(290 * Q)) for i in range(round(560 * Q))]) | rot(90, 0, 0) | rot(0, 0, 90) | mat("mud", color=(.20, .15, .10), roughness=.9)

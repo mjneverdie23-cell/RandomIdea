@@ -1,0 +1,8 @@
+# with: skull
+# Soft skin in the corner of the mouth, stretched between the jaws. gx, gz = a point of the shut jaw after it has opened.
+def gx(x, z, g=-G * pi / 180) = GX + cos(g) * (x - GX) + sin(g) * (z - GZ)
+def gz(x, z, g=-G * pi / 180) = GZ - sin(g) * (x - GX) + cos(g) * (z - GZ)
+def web(u, v, s, a=lerp(1.5, -16.5, pow(u, .5)), b=lerp(2, -18, pow(u, 1.2)), w=4 * v * (1 - v)) = (lerp(a, gx(b, jtop(b) - 2.6), v) + 6 * u * w, s * (lerp(.82 * wide(a), lerp(.84, .74, u) * jwide(b), v) - 1.2 * u * w + .30 * min(1, 2.5 * u) * sin(12 * u + 1.2 * sin(4 * v)) * w), lerp(low(a) + 3.4, gz(b, jtop(b) - 2.6), v))
+def side(s) = seat(sheet([[web(i / 30, j / 24, s) for j in range(25)] for i in range(31)], t=.7)) | mat("mouth", color=(.45, .15, .13), roughness=.3)
+cheek_left = side(-1)
+cheek_right = side(1)

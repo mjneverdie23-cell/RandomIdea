@@ -1,0 +1,5 @@
+# Water at the shore: a clear-edged block, flat below, small ripples on top
+def wtop(x, y) = -1.0 + .10 * sin(.5 * x + .8 * sin(.3 * y)) * sin(.45 * y + .6 * sin(.23 * x)) + .05 * sin(1.1 * x + .7 * y + 1.5 * sin(.4 * x)) + .04 * sin(1.7 * y - .8 * x + sin(.7 * x))
+def wpt(x, a, b, t, y=lerp(a, b, min(1, 2 * t)) + (a - b) * max(0, 2 * t - 1)) = (y, wtop(x, y) * ss(.52, .5, t) - 3.2 * ss(.5, .52, t))
+def wring(x, M, a=-edge(x) - 1.55, b=max(-edge(x) + 4, -14)) = (x, [wpt(x, a, b, (j + .5) / M) for j in range(M)])
+water = loft([wring(-140 + 292 * i / (round(300 * Q) - 1), round(260 * Q)) for i in range(round(300 * Q))]) | rot(90, 0, 0) | rot(0, 0, 90) | mat("water", color=(.03, .05, .04), roughness=.06)

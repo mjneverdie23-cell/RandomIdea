@@ -1,0 +1,4 @@
+# Arm: the same, with elbow k, wrist a, hand f.
+def upper(x, y, z, kx, ky, kz) = smin(cap(x, y, z, -45, 12, 65, kx, ky, kz, 9.6, 5.8, 1.1), cap(x, y, z, -38, 13, 62, kx + 1, ky, kz + 3, 6.4, 5), 4)
+def shin(x, y, z, kx, ky, kz, ax, ay, az) = smin(cap(x, y, z, kx, ky, kz, ax, ay, az, 5.8, 3.3), cap(x, y, z, kx - 2.6, ky + .5, kz - 2.6, (kx + ax) / 2, ky + .4, (kz + az) / 2, 5.4, 4.2), 2.5)
+def sole(x, y, z, ax, ay, az, fx, fy, fz) = cap(x, y, z, ax, ay, az, fx, fy, fz, 3.3, 3.4)

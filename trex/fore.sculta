@@ -1,0 +1,4 @@
+# Arm: the same, with elbow k, wrist a, hand f.
+def upper(x, y, z, kx, ky, kz) = cap(x, y, z, -62, 15.5, 67, kx, ky, kz, 5.2, 2.9)
+def shin(x, y, z, kx, ky, kz, ax, ay, az) = cap(x, y, z, kx, ky, kz, ax, ay, az, 2.8, 1.75)
+def sole(x, y, z, ax, ay, az, fx, fy, fz) = cap(x, y, z, ax, ay, az, fx, fy, fz, 1.7, 1.95)

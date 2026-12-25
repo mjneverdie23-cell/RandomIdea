@@ -1,0 +1,3 @@
+# with: fore trunk
+def over(x, y, z, s) = upper(x, y, z, lerp(-34, -37.5, s), lerp(20, 19.6, s), lerp(45.5, 45, s))
+shoulder = stretch(-53, -24.5, 370)
