@@ -1,0 +1,3 @@
+S=/tmp/claude-0/s/008587202421/scratchpad/lego; export THREE_DIR=$S/../elf/js; V=../dravens_blade/view/shot.js; cd "$(dirname "$0")"
+python3 opera.py && python3 ../dravens_blade/view/scene.py out/set.pkl out/scene.json || exit 1
+node $V out/scene.json "$S/o0.png={\"ang\":27,\"el\":11,\"at\":[42,6,-30],\"h\":46,\"W\":1500,\"H\":760,\"N\":6,\"persp\":28,\"floor\":0}" & node $V out/scene.json "$S/o1.png={\"ang\":-140,\"el\":26,\"at\":[40,4,-32],\"h\":60,\"W\":1500,\"H\":800,\"N\":6,\"persp\":24,\"floor\":0}" & node $V out/scene.json "$S/o2.png={\"ang\":18,\"el\":10,\"at\":[44,8,-30],\"h\":24,\"W\":1500,\"H\":800,\"N\":6,\"persp\":24,\"floor\":0}" & wait; ffmpeg -y -loglevel error -i $S/o0.png -i $S/o1.png -i $S/o2.png -filter_complex vstack=3 $S/o.png
