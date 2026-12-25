@@ -10,6 +10,8 @@
 class_name BotBrain
 extends RefCounted
 
+const WAYPOINT_DISTANCE := 0.6
+
 enum Goal { IDLE, PUSH_SITE, PLANT, DEFEND_BOMB, HOLD_SITE, DEFUSE, FETCH_BOMB, FIGHT }
 
 var character
@@ -47,7 +49,7 @@ func _init(p_character, p_session, difficulty: StringName) -> void:
 	tuning = Config.bots.with_difficulty(difficulty)
 
 	agent = NavigationAgent3D.new()
-	agent.path_desired_distance = 1.2
+	agent.path_desired_distance = WAYPOINT_DISTANCE
 	agent.target_desired_distance = 1.0
 	agent.path_max_distance = 8.0
 	agent.avoidance_enabled = false
@@ -240,6 +242,8 @@ func _choose_goal() -> void:
 	var interaction_goal := chosen == Goal.DEFUSE or chosen == Goal.PLANT or chosen == Goal.FETCH_BOMB
 	if destination != Vector3.ZERO and (chosen != previous_goal or interaction_goal
 			or destination.distance_to(goal_position) > 3.0):
+		if destination.distance_to(goal_position) > 1.0:
+			_watch_direction = Vector3.ZERO  # a new post has its own angle to watch
 		goal_position = destination
 		agent.target_position = destination
 
@@ -539,18 +543,38 @@ func _preferred_range() -> float:
 	return 15.0
 
 func _follow_path() -> Vector3:
+	# The agent measures in 3D and the path lies on the floor, so allow for standing on a
+	# crate. Otherwise the waypoint below can never be reached.
+	var height := maxf(0.0, character.global_position.y)
+	agent.path_desired_distance = Vector2(WAYPOINT_DISTANCE, height).length()
+	agent.target_desired_distance = Vector2(1.0, height).length()
 	if agent.is_navigation_finished():
+		# "Finished" is also what a route asked for before the map was ready looks like.
+		var left: Vector3 = goal_position - character.global_position
+		if Vector2(left.x, left.z).length() > 3.0:
+			agent.target_position = goal_position
 		return Vector3.ZERO
 	var next := agent.get_next_path_position()
 	var direction = next - character.global_position
 	direction.y = 0.0
 	if direction.length() < 0.05:
 		return Vector3.ZERO
-	return direction.normalized()
+	return _keep_right(direction.normalized())
+
+## Two bots walking into each other would push forever. Everyone passes on the right.
+func _keep_right(direction: Vector3) -> Vector3:
+	for other in session.characters:
+		if other == character or not other.health.alive:
+			continue
+		var gap: Vector3 = other.global_position - character.global_position
+		gap.y = 0.0
+		if gap.length() < 1.6 and direction.dot(gap.normalized()) > 0.5:
+			return (direction + direction.cross(Vector3.UP) * 0.9).normalized()
+	return direction
 
 func _update_stuck(delta: float) -> void:
 	var moved = character.global_position.distance_to(_last_position)
-	if moved < 0.05 and goal != Goal.HOLD_SITE:
+	if moved < 0.03 and not agent.is_navigation_finished():
 		_stuck_timer += delta
 		if _stuck_timer > 1.2:
 			_stuck_timer = 0.0

@@ -64,24 +64,24 @@ func make_session(options: Dictionary = {}) -> MatchSession:
 func place(character: Character, x: float, z: float, y: float = 0.2, yaw: float = 0.0) -> void:
 	character.spawn_at(Vector3(x, y, z), yaw)
 
-## Waits until the navigation map is usable. Navigation is synchronised on the
-## server's own schedule, so a freshly built map needs a nudge before queries.
-## Waits until the navigation map actually answers queries.
+## Waits until the navigation map answers for this session.
 ##
-## A freshly added region is not usable the moment the map reports a sync: the
-## iteration counter moves before the region's polygons are live, and queries
-## made too early return empty paths with no error. Probing a point we know is
-## on the mesh is the only reliable readiness test.
+## A new region is not usable the moment it is added, and the previous test's region can
+## still be answering on its way out. So ask for a real route, and only trust it once it has
+## been there for several frames in a row. The engine builds regions on a worker thread, so
+## the time limit is real time: the runner squeezes hundreds of ticks into one frame.
 func sync_navigation(session: MatchSession) -> RID:
 	var map_rid := session.get_world_3d().navigation_map
-	var probe: Vector3 = session.map_definition.attacker_spawns[0].position
-	for i in 120:
-		await get_tree().physics_frame
-		if NavigationServer3D.map_get_iteration_id(map_rid) < 1:
-			continue
-		if NavigationServer3D.map_get_closest_point(map_rid, probe) != Vector3.ZERO:
+	var from: Vector3 = session.map_definition.attacker_spawns[0].position
+	var to: Vector3 = session.map_definition.defender_spawns[0].position
+	var steady := 0
+	var deadline := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		steady = steady + 1 if NavigationServer3D.map_get_path(map_rid, from, to, true).size() > 1 else 0
+		if steady >= 5:
 			return map_rid
-	push_warning("sync_navigation: the navigation map never became queryable")
+	check(false, "the navigation map became usable")
 	return map_rid
 
 ## Points `shooter` at `target`'s centre of mass.

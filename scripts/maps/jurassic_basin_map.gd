@@ -68,13 +68,14 @@ static func build() -> MapDefinition:
 	]
 
 	# ------------------------------------------------------------- props --
-	# Boxes taller than 1.4 block bot navigation by default; ramps never do.
+	# Boxes taller than 1.4 block bot navigation by default; ramps never do. The low cover
+	# passes 1 as well, so bots walk around it instead of hopping over.
 	map.props = [
 		# A site: a stone terrace under a palisade
 		MapProp.box(&"a_platform", Vector2(46, 40), Vector3(10, 1.2, 7), 0.0, ROCK, GameEnums.PropKind.PLATFORM).with_model(&"stone_platform_a"),
 		MapProp.ramp(&"a_platform_ramp", Vector2(46, 34.5), 6.0, 3.0, 1.2, "+z", ROCK).with_model(&"stone_ramp"),
 		MapProp.box(&"a_boulder", Vector2(36, 30), Vector3(3, 2.2, 3), 0.0, ROCK).with_model(&"boulder_large"),
-		MapProp.box(&"a_crate_low", Vector2(40.5, 27.5), Vector3(2.5, 1.0, 2.5), 0.0, WOOD, GameEnums.PropKind.COVER, 0).with_model(&"crate_low"),
+		MapProp.box(&"a_crate_low", Vector2(40.5, 27.5), Vector3(2.5, 1.0, 2.5), 0.0, WOOD, GameEnums.PropKind.COVER, 1).with_model(&"crate_low"),
 		MapProp.box(&"a_palisade", Vector2(30, 37), Vector3(2, 2.6, 6), 0.0, WOOD).with_model(&"palisade"),
 		MapProp.cylinder(&"a_stump", Vector2(44, 30), 1.0, 1.8, 0.0, WOOD).with_model(&"petrified_stump"),
 		# B site: the boneyard
@@ -82,12 +83,12 @@ static func build() -> MapDefinition:
 		MapProp.ramp(&"b_platform_ramp", Vector2(-46, 34.5), 6.0, 3.0, 1.2, "+z", ROCK).with_model(&"stone_ramp"),
 		MapProp.box(&"b_rex_skull", Vector2(-36, 30), Vector3(4, 1.8, 2.5), 0.0, BONE).with_model(&"rex_skull"),
 		MapProp.box(&"b_crate_big", Vector2(-50, 29), Vector3(2.5, 2.2, 2.5), 0.0, WOOD).with_model(&"crate_big"),
-		MapProp.box(&"b_crate_low", Vector2(-40, 27), Vector3(2.5, 1.0, 2.5), 0.0, WOOD, GameEnums.PropKind.COVER, 0).with_model(&"crate_low", 90.0),
+		MapProp.box(&"b_crate_low", Vector2(-40, 27), Vector3(2.5, 1.0, 2.5), 0.0, WOOD, GameEnums.PropKind.COVER, 1).with_model(&"crate_low", 90.0),
 		MapProp.cylinder(&"b_amber", Vector2(-32, 42), 1.0, 1.8, 0.0, WOOD).with_model(&"amber_cluster"),
 		# mid: the tusk gate, then a lookout between two giant araucarias
 		MapProp.box(&"mid_gate_west", Vector2(-6.5, 12), Vector3(3, 4, 1.5), 0.0, ROCK).with_model(&"gate_stone"),
 		MapProp.box(&"mid_gate_east", Vector2(6.5, 12), Vector3(3, 4, 1.5), 0.0, ROCK).with_model(&"gate_stone", 180.0),
-		MapProp.box(&"mid_slab", Vector2(3, -14), Vector3(3, 1.0, 3), 0.0, ROCK, GameEnums.PropKind.COVER, 0).with_model(&"slab_low"),
+		MapProp.box(&"mid_slab", Vector2(3, -14), Vector3(3, 1.0, 3), 0.0, ROCK, GameEnums.PropKind.COVER, 1).with_model(&"slab_low"),
 		MapProp.box(&"mid_lookout", Vector2(0, 30), Vector3(8, 1.6, 4), 0.0, ROCK, GameEnums.PropKind.PLATFORM).with_model(&"stone_platform_b"),
 		MapProp.ramp(&"mid_lookout_ramp", Vector2(0, 26.5), 5.0, 3.0, 1.6, "+z", ROCK).with_model(&"stone_ramp"),
 		MapProp.cylinder(&"mid_tree_west", Vector2(-12, 22), 1.2, 12.0, 0.0, WOOD).with_model(&"tree_pillar"),
@@ -95,10 +96,10 @@ static func build() -> MapDefinition:
 		# long
 		MapProp.box(&"long_log_pile", Vector2(46, 4), Vector3(6, 2.4, 4), 0.0, WOOD).with_model(&"log_pile"),
 		MapProp.box(&"long_boulder", Vector2(44, -22), Vector3(2.5, 2.2, 2.5), 0.0, ROCK).with_model(&"boulder_medium"),
-		MapProp.box(&"long_fallen_trunk", Vector2(52, 12), Vector3(3, 1.0, 6), 0.0, WOOD, GameEnums.PropKind.COVER, 0).with_model(&"log_low"),
+		MapProp.box(&"long_fallen_trunk", Vector2(52, 12), Vector3(3, 1.0, 6), 0.0, WOOD, GameEnums.PropKind.COVER, 1).with_model(&"log_low"),
 		# tunnels
 		MapProp.box(&"tunnel_crate_big", Vector2(-46, -30), Vector3(2.5, 2.2, 2.5), 0.0, WOOD).with_model(&"crate_big", 90.0),
-		MapProp.box(&"tunnel_slab", Vector2(-49, 2), Vector3(3, 1.0, 3), 0.0, ROCK, GameEnums.PropKind.COVER, 0).with_model(&"slab_low", 90.0),
+		MapProp.box(&"tunnel_slab", Vector2(-49, 2), Vector3(3, 1.0, 3), 0.0, ROCK, GameEnums.PropKind.COVER, 1).with_model(&"slab_low", 90.0),
 		MapProp.cylinder(&"tunnel_stump", Vector2(-42, -14), 1.0, 1.8, 0.0, WOOD).with_model(&"petrified_stump", 70.0),
 		MapProp.cylinder(&"tunnel_nest", Vector2(-54, -4), 1.45, 0.9, 0.0, WOOD, 1).with_model(&"nest"),
 		# connectors and defender side
@@ -106,10 +107,10 @@ static func build() -> MapDefinition:
 		MapProp.box(&"b_connect_boulder", Vector2(-22, 32.5), Vector3(2, 2, 2), 0.0, ROCK).with_model(&"boulder_small", 90.0),
 		MapProp.box(&"ct_barricade_west", Vector2(-24, 61), Vector3(4, 1.8, 2), 0.0, WOOD).with_model(&"barricade"),
 		MapProp.box(&"ct_barricade_east", Vector2(24, 61), Vector3(4, 1.8, 2), 0.0, WOOD).with_model(&"barricade", 180.0),
-		MapProp.box(&"ct_slab", Vector2(0, 62), Vector3(3, 1.0, 3), 0.0, ROCK, GameEnums.PropKind.COVER, 0).with_model(&"slab_low"),
+		MapProp.box(&"ct_slab", Vector2(0, 62), Vector3(3, 1.0, 3), 0.0, ROCK, GameEnums.PropKind.COVER, 1).with_model(&"slab_low"),
 		# attacker spawn
-		MapProp.box(&"t_slab_west", Vector2(-20, -64), Vector3(3, 1.0, 3), 0.0, ROCK, GameEnums.PropKind.COVER, 0).with_model(&"slab_low", 180.0),
-		MapProp.box(&"t_slab_east", Vector2(20, -64), Vector3(3, 1.0, 3), 0.0, ROCK, GameEnums.PropKind.COVER, 0).with_model(&"slab_low", 90.0),
+		MapProp.box(&"t_slab_west", Vector2(-20, -64), Vector3(3, 1.0, 3), 0.0, ROCK, GameEnums.PropKind.COVER, 1).with_model(&"slab_low", 180.0),
+		MapProp.box(&"t_slab_east", Vector2(20, -64), Vector3(3, 1.0, 3), 0.0, ROCK, GameEnums.PropKind.COVER, 1).with_model(&"slab_low", 90.0),
 		MapProp.cylinder(&"t_nest", Vector2(-27.5, -69.5), 1.45, 0.9, 0.0, WOOD, 1).with_model(&"nest", 60.0),
 	]
 

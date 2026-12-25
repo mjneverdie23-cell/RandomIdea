@@ -13,7 +13,7 @@ promise the architecture is meant to keep - if you find otherwise, that's a bug.
 1. [Open, run and test](#1-open-run-and-test)
 2. [Project structure](#2-project-structure)
 3. [Architecture in one page](#3-architecture-in-one-page)
-4. [Replacing capsule characters with dinosaur models](#4-replacing-capsule-characters-with-dinosaur-models)
+4. [Changing the dinosaur models](#4-changing-the-dinosaur-models)
 5. [Character classes: add, remove, change](#5-character-classes-add-remove-change)
 6. [Class stats](#6-class-stats)
 7. [Adding a new dinosaur (end to end)](#7-adding-a-new-dinosaur-end-to-end)
@@ -26,7 +26,7 @@ promise the architecture is meant to keep - if you find otherwise, that's a bug.
 14. [Win conditions](#14-win-conditions)
 15. [Bomb: timer, plant, defuse](#15-bomb-timer-plant-defuse)
 16. [Editing the map](#16-editing-the-map)
-17. [Replacing primitive map objects with art](#17-replacing-primitive-map-objects-with-art)
+17. [Map art: props, cliffs, jungle and materials](#17-map-art-props-cliffs-jungle-and-materials)
 18. [Adding bomb sites](#18-adding-bomb-sites)
 19. [Adding a new map](#19-adding-a-new-map)
 20. [Team rules](#20-team-rules)
@@ -44,7 +44,8 @@ promise the architecture is meant to keep - if you find otherwise, that's a bug.
 ## 1. Open, run and test
 
 **Requires Godot 4.7** (developed and verified against 4.7.2-stable). No addons, no C#,
-no external dependencies.
+no external dependencies. After cloning, let the editor import the assets once (or run
+`godot --headless --path . --import`).
 
 - **Play:** open this folder with the Godot project manager and press **F5**.
 - **From the command line:**
@@ -52,7 +53,7 @@ no external dependencies.
 ```bash
 godot --path .                                   # play
 godot --path . -- --seed 7 --difficulty hard     # options go after the bare --
-godot --headless --path . res://tests/test_main.tscn        # 83 tests, ~75s, exit code 0/1
+godot --headless --path . res://tests/test_main.tscn        # 110 tests, ~75s, exit code 0/1
 godot --headless --path . res://tools/headless_match.tscn -- --verbose   # simulate a whole match
 godot --path . res://tools/screenshot.tscn -- --out shot.png --autostart # capture a frame
 ```
@@ -62,14 +63,15 @@ godot --path . res://tools/screenshot.tscn -- --out shot.png --autostart # captu
 | Option | Example | Effect |
 |---|---|---|
 | `--seed` | `--seed 7` | deterministic match seed |
-| `--map` | `--map dust_proto` | map id from `Config.get_map()` |
+| `--map` | `--map jurassic_basin` | map id from `Config.get_map()` |
 | `--difficulty` | `--difficulty hard` | bot difficulty (`easy`/`normal`/`hard`) |
 | `--class` | `--class TANK` | your starting class |
 | `--debug` | `--debug` | on-screen readout: fps, phase, position, bot goals |
 
 **Controls:** WASD move, Space jump, Ctrl crouch, Shift sprint, LMB fire, RMB aim,
 R reload, **E hold** to plant/defuse/pick up the bomb, 1/2/3 weapon slots, V grenade,
-Q/F abilities, B buy menu, Tab scoreboard, P overhead debug camera, Esc release the mouse.
+Q/F abilities, B buy menu, Tab scoreboard, P overhead debug camera, Esc pause. All of these
+can be changed in Settings -> Controls.
 
 ---
 
@@ -77,21 +79,29 @@ Q/F abilities, B buy menu, Tab scoreboard, P overhead debug camera, Esc release 
 
 ```
 project.godot                 autoloads, input map, physics (64 Hz), layers
-icon.svg
 
 autoload/                     singletons, loaded before everything else
   events.gd                   Events   - the global signal hub
   config.gd                   Config   - loads every data resource once
+  settings.gd                 Settings - player preferences and key bindings (§21)
   game.gd                     Game     - points at the current MatchSession
   audio_manager.gd            AudioManager - event-driven cues
 
 data/                         *** ALL TUNING LIVES HERE *** (.tres, inspector-editable)
   config/game_config.tres     match, round, bomb, economy, combat, movement
   config/bot_config.tres      bot difficulty and behaviour
-  weapons/*.tres              13 weapons
+  weapons/*.tres              25 guns and the claws
   equipment/*.tres            5 pieces of gear
   classes/*.tres              5 dinosaur classes
   abilities/*.tres            10 abilities
+
+assets/
+  models/characters/          one rigged GLB per dinosaur, plus the first-person arms
+  models/weapons/             one GLB per gun
+  models/props|foliage|backdrop/   cover, plants, mountains and wildlife
+  textures/  shaders/         shared surfaces, used through MaterialLibrary
+  audio/                      one file per cue (§22)
+  ui/                         theme, fonts, icons, rendered item and class pictures
 
 scripts/
   config/                     the Resource *types* behind those .tres files
@@ -101,12 +111,12 @@ scripts/
   core/                       the simulation
     match_session.gd          composition root: builds the world, owns the systems, ticks
     character.gd              CharacterBody3D: transform + components, no input, no rules
-    character_models.gd       *** THE MODEL SWAP POINT ***
-    placeholder_capsule.gd    the stand-in dinosaur
+    character_models.gd       *** THE DINOSAUR SWAP POINT ***
+    placeholder_capsule.gd    what a class without a model looks like
     character_visual.gd       mirrors simulation state onto whatever model is loaded
     intent.gd                 the one input contract players and bots share
     player_controller.gd      keyboard/mouse -> Intent, plus the camera
-    view_model.gd             first-person weapon
+    view_model.gd             first-person arms and weapon
     world_query.gd            "who is near?", "can A see B?", "what does this ray hit?"
     ability_context.gd        the sandbox an ability runs inside
     status_effect.gd          one timed modifier
@@ -117,17 +127,24 @@ scripts/
     systems/                  combat, bomb, round, match, team, economy, shop, spawn
     ai/bot_brain.gd           perceive -> pick a goal -> path -> shoot
   abilities/                  one script per ability
-  ui/                         hud, shop, scoreboard, class select, screens, ui_root
-  maps/dust_proto_map.gd      the prototype map layout
+  render/                     presentation only, never read by the simulation
+    dinosaur_model.gd         poses the rig at runtime
+    weapon_model.gd           *** THE WEAPON SWAP POINT ***
+    material_library.gd       every shared material, by name
+    combat_effects.gd         tracers, flashes, casings, impacts, explosions
+    jurassic_dresser.gd       grows cliffs, ground and jungle around the map
+    jurassic_skyline.gd       mountains, volcano, sauropods, pterosaurs
+  ui/                         screens and HUD (§21)
+  maps/jurassic_basin_map.gd  the map layout
 
 scenes/
   main.tscn                   entry point: environment, sun, UI, spawns the MatchSession
   character.tscn              body, collider, visual holder, head, name tag
   ui/hud.tscn                 the HUD layout (edit this to restyle)
-  ui/ui_root.tscn             HUD + overlay screens
+  ui/ui_root.tscn             HUD + screens
 
-tests/                        83 tests, run headless (see §26)
-tools/                        headless_match, screenshot, generate_data
+tests/                        110 tests, run headless (see §26)
+tools/                        match simulator, screenshots, and the scripts that made the assets
 web-prototype/                the earlier three.js prototype, kept for reference
 ```
 
@@ -156,7 +173,8 @@ web-prototype/                the earlier three.js prototype, kept for reference
                                  |
              +-------------------+--------------------+
              v                   v                    v
-           HUD/UI          AudioManager        CharacterVisual
+      HUD / menus          AudioManager       CharacterVisual,
+                                              CombatEffects
 ```
 
 Rules the codebase follows - keep them and extensions stay cheap:
@@ -169,75 +187,73 @@ Rules the codebase follows - keep them and extensions stay cheap:
    player can do, and vice versa.
 4. **Data over code.** Weapons, classes, abilities, prices, round rules and the map are
    resources and data, not `if` statements inside systems.
-5. **The visual layer only reads.** `CharacterVisual`, the HUD and the audio never write
-   simulation state.
+5. **The visual layer only reads.** `CharacterVisual`, `scripts/render`, the HUD and the audio
+   never write simulation state. Headless runs skip the art completely and play the same match.
 6. **`data/*.tres` is the source of truth for tuning.** `tools/generate_data.gd` can
    regenerate the defaults, but it is a "restore defaults" button, not a build step.
 
 ---
 
-## 4. Replacing capsule characters with dinosaur models
+## 4. Changing the dinosaur models
 
-**File: `scripts/core/character_models.gd`. This is the only file you need to touch.**
+Each class names a `model_key` in its resource (`data/classes/*.tres`): `dino_ankylo`,
+`dino_ptera`, `dino_raptor`, `dino_para`, `dino_rex`. The game loads
+`assets/models/characters/<model_key>.glb` for it.
 
-Each class declares a `model_key` in its class resource (`data/classes/*.tres`):
-`dino_ankylo`, `dino_ptera`, `dino_raptor`, `dino_para`, `dino_rex`. The registry maps that
-key to a factory. With no factory registered you get the placeholder capsule.
+**Recolour a dinosaur** - no modelling needed. On the class resource, under *Visuals*:
+`hide_color`, `belly_color`, `accent_color` (crest, spikes, feathers) and `stripes` (0..1).
 
-A factory is `func(class_data: CharacterClassData, team_color: Color) -> Node3D`. The node
-it returns may implement any of these optional methods - `CharacterVisual` calls them only
-if they exist:
+**Replace a model** - overwrite its GLB. Keep these bones, facing -Z, and it will walk, aim,
+hold any gun and fall over without a single animation:
+
+```
+hips > chest > neck > head > jaw
+hips > tail1 > tail2 > tail3
+hips > thigh_L > shin_L > foot_L      (and _R)
+chest > arm_L > fore_L > hand_L       (and _R)
+```
+
+There are no baked clips. `scripts/render/dinosaur_model.gd` solves the legs from how far the
+body really moved, bends the spine towards the aim, and puts both hands on the weapon's grip
+markers. That is why a new gun works with every dinosaur straight away.
+
+**Use something completely different** (your own scene, `AnimationPlayer` clips, a store
+asset) - register a factory early, for example at the top of `scripts/main.gd`:
 
 ```gdscript
-set_pose(pose: Dictionary)        # {yaw, pitch, speed, crouching, airborne, aiming}
+CharacterModels.register(&"dino_raptor", func(class_data, team_color):
+    return preload("res://my_raptor.tscn").instantiate())
+```
+
+The node may implement any of these, and `CharacterVisual` calls only what exists:
+
+```gdscript
+set_pose(pose: Dictionary)        # yaw, pitch, speed, crouching, airborne, aiming ...
 play_animation(name: StringName)  # &"idle" | &"run" | &"jump" | &"fire" | &"death"
 set_team_color(color: Color)
 set_opacity(value: float)         # used by camouflage
 ```
 
-Register your factories once at startup - anywhere that runs early, for example a new
-autoload or the top of `scripts/main.gd`:
+`CharacterVisual.sync()` lists every key in `pose`. A class with neither a GLB nor a factory
+is drawn as a labelled capsule, so gameplay never waits for art.
 
-```gdscript
-# scripts/render/dino_models.gd  (call register_all() from main.gd _ready)
-const RAPTOR := preload("res://assets/models/raptor.glb")
+**Rebuild the shipped models** - they come from `tools/blender/build_characters.py`:
 
-static func register_all() -> void:
-    CharacterModels.register(&"dino_raptor", func(class_data, team_color):
-        var model: Node3D = RAPTOR.instantiate()
-        model.scale = Vector3.ONE * class_data.model_scale
-        model.set_script(preload("res://scripts/render/raptor_model.gd"))
-        model.setup(team_color)
-        return model)
+```bash
+blender-python tools/blender/build_characters.py assets/models/characters dino_raptor
+godot --headless --path . --import
+godot --path . res://tools/pose_gallery.tscn -- --out poses.png    # every pose on one sheet
+godot --path . res://tools/render_icons.tscn                       # refresh the portraits
 ```
 
-```gdscript
-# scripts/render/raptor_model.gd
-extends Node3D
-@onready var animation: AnimationPlayer = $AnimationPlayer
-
-func setup(team_color: Color) -> void:
-    $Body.material_override = ... # tint however you like
-
-func set_pose(pose: Dictionary) -> void:
-    rotation.y = pose["yaw"]
-    var clip := &"run" if pose["speed"] > 0.5 else &"idle"
-    if animation.current_animation != clip:
-        animation.play(clip)
-
-func play_animation(name: StringName) -> void:
-    animation.play(name)
-```
+`blender-python` is any Python that can `import bpy` (`pip install bpy`).
 
 Notes:
 
 - **The hitbox does not come from the model.** It comes from `hitbox_radius` /
-  `hitbox_height` in the class resource. Match your model to those numbers (or change
-  them - see §6) or players will be shooting at air.
-- The capsule placeholder lives in `scripts/core/placeholder_capsule.gd`; read it as a
-  worked example of the model interface.
-- Weapons work the same way: `ViewModel.register_weapon_model(&"weapon_rifle", factory)`,
-  keyed by `WeaponData.model_key`.
+  `hitbox_height` in the class resource. `tests/test_art.gd` checks that each head sits in
+  the headshot zone.
+- The first-person arms are `arm_left.glb` and `arm_right.glb`, tinted with the class hide.
 - **No gameplay file changes.** `Character`, `MatchSession` and every system stay untouched.
 
 ---
@@ -329,13 +345,13 @@ next match.
 
 1. **Class data** - add `data/classes/<ID>.tres` with a unique `model_key` (§5).
 2. **Abilities** - reuse existing ability ids or add new ones (§8).
-3. **Model** - register a factory for the `model_key` (§4). Skip this and it gets a coloured
-   capsule, which is fine while you prototype.
+3. **Model** - add `assets/models/characters/<model_key>.glb` (§4). Skip this and it gets a
+   coloured capsule, which is fine while you prototype.
 4. **Weapons** - set `allowed_categories`, and add class-specific guns if you want (§9).
 5. **Bots** - set `bot_buy_priority` so bots buy sensibly. Nothing else: bots handle any
    class automatically.
-6. **Audio/VFX (optional)** - add cues in `autoload/audio_manager.gd` and play them from an
-   event.
+6. **Portrait** - run `tools/render_icons.tscn`, or save a picture as
+   `assets/ui/classes/<ID>.webp`.
 
 No system file changes at any step.
 
@@ -408,12 +424,40 @@ _weapon({
     "armor_penetration": 0.8, "move_speed_multiplier": 0.94,
     "spread_base": 0.5, "spread_moving": 3.8,
     "recoil_vertical": 0.6, "recoil_max_vertical": 10.0,
-    "model_key": &"weapon_rifle", "color": Color("5a6b52"),
+    "inspired_by": "AK-12", "description": "Heavy hitter that kicks like a tail.",
+    "model_key": &"rifle_thagomizer",
 })
 ```
 
 It appears in the shop automatically for every class whose `allowed_categories` include
 `RIFLE` - the buy menu is generated from the data, not from a list (§11).
+
+**Its looks and sound are files named after it.** All are optional; the game falls back to a
+simple shape, a glyph and the Ranger AR's shot:
+
+| File | What it is |
+|---|---|
+| `assets/models/weapons/<model_key>.glb` | the gun |
+| `assets/audio/weapon.fire.<id>.wav` | its shot |
+| `assets/ui/weapons/<id>.webp` | its picture; `tools/render_icons.tscn` makes it from the model |
+
+A weapon GLB has its origin at the top of the pistol grip and points down -Z. These child
+nodes are used when they exist: `mag` (drops out on reload), `action` (slide, bolt or pump),
+and the empty markers `muzzle`, `eject`, `sight` and `foregrip`. `action_style` on the
+resource says how `action` moves. To build a gun in code instead, call
+`WeaponModel.register(&"rifle_thagomizer", func(data): return my_node)`. The shipped guns
+come from `tools/blender/build_weapons.py`.
+
+### The arsenal
+
+| Category | Weapons (and the real gun each one borrows from) |
+|---|---|
+| Sidearms | Scavenger P9 (Glock 17), Hush SD (USP Tactical), Warden .45 (M1911A1), Dart Repeater (Beretta 93R), Crest .357 (Colt Python), Talon .50 (Desert Eagle) |
+| SMGs | Gecko MP (MAC-10), Swarm SMG (MP5), Needler PDW (UMP), Hornet P50 (P90) |
+| Rifles | Bulwark BR (FAMAS), Apex Carbine (G36C), Ridgeback 47 (AKM), Ranger AR (M4A1), Tricera BR (FN FAL), Aviary Scout-AR (Steyr AUG) |
+| Snipers | Skimmer Bolt (Steyr Scout), Horizon DMR (SVD), Longneck Bolt (AWM), Quetzal .50 (Barrett M82) |
+| Shotguns | Twin Fang (sawn-off), Maw Breaker (Remington 870), Stampede 12 (Benelli M4) |
+| Heavy | Thunderfoot LMG (M249), Brachio GPMG (M60) |
 
 **Equipment** (`data/equipment/*.tres`, typed by `scripts/config/equipment_data.gd`) has an
 `effect` enum instead of stats: `ARMOR`, `ARMOR_HELMET`, `DEFUSE_KIT`, `GRENADE`, `HEAL`.
@@ -434,7 +478,7 @@ All in `data/weapons/<weapon>.tres` (inspector), grouped exactly as listed here.
 | Fire rate | `fire_rate` | **rounds per minute** |
 | Burst behaviour | `burst_count`, `burst_delay` | with `fire_mode = BURST` |
 | Magazine / reserve | `mag_size`, `reserve_ammo` | `-1` = never reloads (melee) |
-| Reload time | `reload_time` | seconds |
+| Reload time | `reload_time` | seconds; per shell when `reload_per_round` is on, and firing interrupts it |
 | Draw time | `equip_time` | cannot fire while drawing |
 | Max range | `range` | rays stop here |
 | Damage falloff | `falloff_start`, `falloff_end`, `falloff_min_multiplier` | linear between start and end |
@@ -443,7 +487,8 @@ All in `data/weapons/<weapon>.tres` (inspector), grouped exactly as listed here.
 | Recoil climb | `recoil_vertical`, `recoil_horizontal`, `recoil_max_vertical` | degrees per shot |
 | Recoil recovery | `recoil_recovery`, `recoil_recovery_delay` | recovery starts this long after the last shot, never mid-burst |
 | Shotgun pellets | `pellets` | each pellet is its own ray |
-| Scope | `ads_zoom`, `ads_time` | FOV divisor; `>= 2` also hides the crosshair |
+| Scope | `ads_zoom`, `ads_time`, `scoped` | FOV divisor; `scoped` draws the scope overlay |
+| Suppressor | `suppressed` | carries less far and does not show on the enemy radar |
 | Carry speed | `move_speed_multiplier` | multiplies the class `move_speed` |
 | Kill money | `kill_reward` | paid by `EconomySystem` |
 
@@ -475,11 +520,10 @@ in `data/config/game_config.tres`.
 
 Rejections are reported as `GameEnums.PurchaseResult` values (`WRONG_PHASE`,
 `NOT_IN_BUY_ZONE`, `NOT_ENOUGH_MONEY`, `CLASS_RESTRICTED`, `SIDE_RESTRICTED`,
-`ALREADY_OWNED`, `UNKNOWN_ITEM`, `DEAD`). The buy menu greys out what you cannot afford and
-shows the reason as a tooltip; items your class can *never* use are hidden entirely.
+`ALREADY_OWNED`, `UNKNOWN_ITEM`, `DEAD`). The buy menu greys out what you cannot afford
+and says why a purchase failed; items your class can *never* use are hidden entirely.
 
-To restyle the menu, edit `scripts/ui/shop_ui.gd` (and `scripts/ui/overlay_panel.gd` for
-the shared frame).
+The menu itself is `scripts/ui/shop_ui.gd`, built from `item_card.gd` and `weapon_detail.gd`.
 
 ---
 
@@ -602,12 +646,14 @@ The plant/defuse prompt and progress bar come from `can_plant` / `can_defuse` /
 
 ## 16. Editing the map
 
-**File: `scripts/maps/dust_proto_map.gd`.**
+**File: `scripts/maps/jurassic_basin_map.gd`.**
 
 The map is authored as **walkable rectangles** ("areas") plus **props**.
 `CompiledMap.compile()` rasterises the areas onto a grid, turns every cell that is *not*
 walkable into merged wall boxes, and builds the navigation mesh from the same grid.
 **You never place a wall by hand, and the layout cannot develop a hole between two rooms.**
+The cliffs, ground and jungle are grown around the same grid when the map loads, so they
+follow your edit too.
 
 Orientation: `+Z` north (defenders), `-Z` south (attackers), `+X` east (A side), `-X` west
 (B side), `Y` up, floor at 0.
@@ -619,20 +665,25 @@ MapArea.make(&"A_BALCONY", 58, 24, 70, 40, "A Balcony"),
 ```
 
 Areas connect wherever their rectangles touch or overlap: `A_BALCONY` starts at x=58, which
-is where `A_SITE` ends, so they are joined and the walls regenerate around it.
+is where `A_SITE` ends, so they are joined and the walls regenerate around it. The last
+argument is the callout shown under the radar.
 
 ### Add cover
 
 ```gdscript
-MapProp.box(&"a_balcony_crate", Vector2(64, 32), Vector3(3, 2.2, 3), 0.0, CRATE),
-MapProp.cylinder(&"a_balcony_pillar", Vector2(60, 36), 1.1, 5.0, 0.0, PILLAR),
-MapProp.ramp(&"a_balcony_ramp", Vector2(58, 22), 5.0, 3.0, 1.2, "+z", RAMPC),
+MapProp.box(&"a_balcony_crate", Vector2(64, 32), Vector3(2.5, 2.2, 2.5), 0.0, WOOD).with_model(&"crate_big"),
+MapProp.cylinder(&"a_balcony_stump", Vector2(60, 36), 1.0, 1.8, 0.0, WOOD).with_model(&"petrified_stump", 70.0),
+MapProp.ramp(&"a_balcony_ramp", Vector2(62, 22), 6.0, 3.0, 1.2, "+z", ROCK).with_model(&"stone_ramp"),
+MapProp.decor(&"a_balcony_bones", Vector3(66, 0, 38), &"bones_scatter", 40.0),   # no collision
 ```
+
+- `.with_model(name, yaw)` picks the art from `assets/models/props/`. Leave it off and you get
+  a plain block of the right size, which is the quickest way to try out cover.
 
 - `Vector2(x, z)` is the **footprint centre**; `Vector3(w, h, d)` is the size; the next
   argument is the base height.
 - Props taller than **1.4** block bot navigation by default. Pass `0` as the last argument
-  to keep a low crate navigable, or `1` to force blocking.
+  to let bots walk over a low prop, or `1` to send them around it (the shipped low cover does).
 - `MapProp.ramp(id, at, width, length, height, direction, color)` builds a walkable slope -
   that is how characters reach the raised platforms.
 
@@ -657,32 +708,45 @@ every spawn is walkable and inside its buy zone, and proves both sites are patha
 both spawns. Then look at it: press **P** in game for the overhead camera.
 
 Map-level knobs on the `MapDefinition`: `cell_size` (grid resolution, default 2 - lower it
-for finer walls at the cost of more boxes), `wall_height`, `padding`, and the colours.
+for finer walls at the cost of more boxes), `wall_height`, `padding`, the colours, `theme`
+(§17), and `showcase_eye` / `showcase_target`, the view behind the main menu.
 
 ---
 
-## 17. Replacing primitive map objects with art
+## 17. Map art: props, cliffs, jungle and materials
 
-**File: `scripts/core/world/map_builder.gd`.** Two options:
+**Collision never comes from art.** Physics always uses the authored box or cylinder, so a
+nicer model can never become a different obstacle. `tests/test_art.gd` does the reverse
+check: every prop model has to be as wide and as tall as its collider, so players are not
+shot through something that looks solid.
 
-**A. Change how all primitives look** - edit `_create_solid_mesh()`.
+| Want to change | Where |
+|---|---|
+| The model of one prop | `.with_model(&"name")` in the map file, plus `assets/models/props/name.glb` |
+| How a prop looks everywhere | overwrite its GLB, or edit `tools/blender/build_props.py` and rebuild |
+| A prop built in code | `map_builder.prop_models[&"prop_id"] = func(prop: MapProp) -> Node3D: ...`, set in `MatchSession.configure()` before `map_builder.build()`; a `GameEnums.PropKind` works as the key too |
+| Rock, bark, mud, metal ... | `DEFINITIONS` in `scripts/render/material_library.gd` |
+| Cliff shape, ground, plants and where they grow | `scripts/render/jurassic_dresser.gd` |
+| Mountains, volcano, sauropods, pterosaurs | `scripts/render/jurassic_skyline.gd` |
+| Sun, sky, fog, colour grading | `scenes/main.tscn` |
 
-**B. Give one prop (or one kind) a real model** - register a factory before the map is
-built. `MapBuilder.prop_models` is keyed by prop id (exact match wins) or by
-`GameEnums.PropKind` (`WALL`, `COVER`, `PLATFORM`, `RAMP`, `PILLAR`, `DECOR`):
+**Materials are matched by name.** A model says "this face is `bark`" and `MaterialLibrary`
+supplies the real material, so textures are shared, models stay small, and restyling every
+wooden thing in the game is one edit. A name the library does not know keeps the material it
+was imported with, so store assets work as they are.
 
-```gdscript
-# in MatchSession.configure(), before map_builder.build(...)
-map_builder.prop_models[&"a_platform"] = func(prop: MapProp) -> Node3D:
-    var model: Node3D = preload("res://assets/props/platform.glb").instantiate()
-    model.scale = prop.size / Vector3(10, 1.2, 7)   # the size the art was made at
-    return model
-map_builder.prop_models[GameEnums.PropKind.PILLAR] = func(prop): return pillar_scene.instantiate()
+**Rebuild the shipped art:**
+
+```bash
+python tools/blender/make_textures.py assets/textures             # needs numpy and Pillow
+blender-python tools/blender/build_props.py assets/models crate_big
+godot --headless --path . --import
+godot --path . res://tools/gallery.tscn -- --dir props --out props.png    # contact sheet
 ```
 
-**Collision never changes.** Physics always uses the authored box/cylinder bounds, so nicer
-art can never become a different obstacle. For purely decorative art, set
-`collidable = false` on the prop.
+**A different setting** is a new dresser: give the map another `theme`, write a class like
+`JurassicDresser` with a `dress(compiled)` method, and choose it in `MapBuilder.build()`. An
+empty `theme` draws a plain greybox.
 
 ---
 
@@ -702,29 +766,29 @@ map.bomb_sites = [
 - The plant point is where bots head to plant - keep it clear of props
   (`tests/test_map.gd` checks this).
 - Everything adapts: `BombSystem.site_at()` scans all sites, the HUD prints whichever
-  `site_id` was planted, `MapBuilder` draws a marker and a floor letter, and bots spread
-  across sites (`BotBrain._plan_round()` picks uniformly for three or more; with exactly
-  two it uses `site_b_preference`).
+  `site_id` was planted, the site is marked on the ground and on the radar, defending bots
+  split evenly across the sites, and attacking bots pick one (`BotBrain._plan_round()`; with
+  exactly two sites it uses `site_b_preference`).
 - Removing a site is just deleting its entry - a one-site map works.
 
 ---
 
 ## 19. Adding a new map
 
-1. Copy `scripts/maps/dust_proto_map.gd` to `scripts/maps/my_map.gd`, rename the class, and
+1. Copy `scripts/maps/jurassic_basin_map.gd` to `scripts/maps/my_map.gd`, rename the class, and
    change `id` / `display_name`.
 2. Edit its areas, props, spawns and sites (§16).
 3. Register it in `autoload/config.gd`:
 
 ```gdscript
-func get_map(map_id: StringName = &"dust_proto") -> MapDefinition:
+func get_map(map_id: StringName = &"jurassic_basin") -> MapDefinition:
     match map_id:
-        &"dust_proto": return DustProtoMap.build()
+        &"jurassic_basin": return JurassicBasinMap.build()
         &"my_map": return MyMap.build()
     ...
 
 func map_ids() -> Array[StringName]:
-    return [&"dust_proto", &"my_map"]
+    return [&"jurassic_basin", &"my_map"]
 ```
 
 4. Play it: `godot --path . -- --map my_map`, or `MatchSession.configure({"map_id": &"my_map"})`.
@@ -758,24 +822,70 @@ compares two scores. Everything else is keyed by id already, so it is contained.
 
 | Element | File |
 |---|---|
-| HUD layout (score bar, clock, vitals, weapon, abilities, killfeed, crosshair, banner) | `scenes/ui/hud.tscn` - **edit this in the editor** |
+| Fonts, panels, buttons, tabs, sliders | `assets/ui/theme.tres` - **edit this in the editor** |
+| Colours of things drawn by hand, picture lookup, small builders | `scripts/ui/ui_kit.gd` |
+| HUD layout | `scenes/ui/hud.tscn` - **edit this in the editor** |
 | HUD behaviour (what text goes where) | `scripts/ui/hud.gd` |
-| Buy menu | `scripts/ui/shop_ui.gd` |
-| Scoreboard (Tab) | `scripts/ui/scoreboard.gd` |
-| Class picker | `scripts/ui/class_select.gd` |
-| Title card / match end | `scripts/ui/start_screen.gd`, `scripts/ui/match_end_screen.gd` |
-| Shared menu frame (dim, panel, title, buttons) | `scripts/ui/overlay_panel.gd` |
-| Screen ownership and mouse capture | `scripts/ui/ui_root.gd` |
+| Radar | `scripts/ui/radar.gd` |
+| Hit markers, damage numbers and direction, scope, objective tags | `scripts/ui/combat_overlay.gd` |
+| Crosshair | `scripts/ui/crosshair.gd` |
+| Main menu, pause menu, match end | `main_menu.gd`, `pause_menu.gd`, `match_end_screen.gd` in `scripts/ui/` |
+| Settings | generated from `Settings.SCHEMA` in `autoload/settings.gd` |
+| Buy menu, armory | `shop_ui.gd`, `armory.gd`; both use `item_card.gd`, `weapon_detail.gd` and `model_stage.gd` |
+| Class picker, scoreboard | `class_select.gd`, `scoreboard.gd` |
+| Shared menu frame, tab bar | `overlay_panel.gd`, `tab_strip.gd` |
+| Which screen is open, mouse capture, pausing | `scripts/ui/ui_root.gd` |
+| Icons | `assets/ui/icons/*.svg`, looked up by file name |
 
-The HUD is a normal Godot scene: move nodes, change fonts and colours in the inspector, and
-`hud.gd` keeps filling them in - it only ever sets `text`, `value`, `visible` and `modulate`.
-To add a widget: add the node in `hud.tscn`, add an `@onready` reference, and set it in
-`_process()`.
+`tools/generate_theme.gd` wrote the theme. Running it again overwrites your edits, so either
+edit the script or edit the resource, not both.
+
+### Add a setting
+
+The menu is generated, so one line in `Settings.SCHEMA` gives you the row, the right
+control, its default, validation, saving and "Reset this tab":
+
+```gdscript
+&"screen_shake": {"tab": &"gameplay", "group": "View", "label": "Screen shake",
+    "type": "slider", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.1,
+    "format": "%d%%", "scale": 100.0, "hint": "Explosions move the camera."},
+```
+
+Types are `toggle`, `slider`, `choice` (with `options`) and `color`. Read it anywhere with
+`Settings.get_value(&"screen_shake")`, or react to `Settings.changed(key, value)`. Options
+that touch the engine are applied in `Settings._apply()`. A `preset` list of four values makes
+an option follow the quality preset. A new tab is one entry in `Settings.TABS` and one in
+`SettingsMenu.TAB_NAMES`.
+
+Preferences are stored in `user://settings.cfg`. They never affect the rules of the match:
+those live in `data/config/`.
+
+### Add a screen
+
+Extend `OverlayPanel`, fill `content` in `build()` and update it in `refresh()`. Add an
+instance to `ui_root.gd` and open it with `push(screen)`. Screens form a stack: closing one
+returns to the one below, the mouse is free while any screen is open, and the match is paused
+while the pause menu is in the stack.
+
+### Add something to the HUD
+
+Add the node in `hud.tscn`, mark it *Access as Unique Name*, reference it with
+`@onready var x = %MyNode` in `hud.gd`, and set it in `_process()`.
 
 The UI is a **read-only consumer**: it reads `Game.session`, `Game.local_player()` and the
 systems, and listens to `Events`. Never mutate simulation state from the UI - route it
 through an intent or a system call (`Game.session.shop.buy(...)` is the model).
 `MatchSession.snapshot()` gives a plain-data view if you want to build a different UI.
+
+### Look at your change without playing
+
+```bash
+godot --path . res://tools/screenshot.tscn -- --default-settings --out shots/ --screens menus
+godot --path . res://tools/screenshot.tscn -- --default-settings --out shots/ --screens match
+```
+
+writes a picture of every screen. `--fp` does the same for first-person views with the HUD;
+the header of `tools/screenshot.gd` lists every option.
 
 ---
 
@@ -783,46 +893,38 @@ through an intent or a system call (`Game.session.shop.buy(...)` is the model).
 
 ### Sound
 
-**File: `autoload/audio_manager.gd`.** No audio files ship with the prototype: every cue in
-the `CUES` dictionary is synthesised as a short tone at runtime. To use a real file, give
-the cue a `path`:
+**A cue is a file.** `AudioManager.play(&"bomb.beep")` plays `assets/audio/bomb.beep.wav`. To
+replace a sound, overwrite the file; `.ogg` works too. Weapon shots are
+`weapon.fire.<weapon id>`, and a gun without its own file borrows the Ranger AR's.
 
-```gdscript
-&"weapon.fire.RIFLE": {"path": "res://assets/audio/rifle_fire.ogg", "volume": 0.4},
-```
+A missing cue logs one warning and stays silent - it never throws. Volume trims and how far a
+cue carries are the `VOLUME` and `RANGE` tables in `autoload/audio_manager.gd`.
 
-Cue ids are looked up by name; weapon fire uses `weapon.fire.<CATEGORY>`, so a new weapon
-category needs a new cue. A missing cue logs one warning and stays silent - it never throws.
-
-Adding a *new* cue means adding an entry to `CUES` and one line in `_bind_events()`:
+Adding a *new* cue means adding the file and one line in `_bind_events()`:
 
 ```gdscript
 Events.ability_used.connect(func(character, ability_id):
     play(StringName("ability.%s" % ability_id), character.global_position))
 ```
 
-Positional audio is currently a simple distance attenuation (`_attenuation`). For true 3D
-sound, swap the `AudioStreamPlayer` pool for `AudioStreamPlayer3D` nodes - the call sites
-already pass a position.
+With a position the sound comes from that point in the world, without one it is an interface
+sound. There are three buses under Master: `Effects`, `Ambience` and `Interface`, each with a
+slider in Settings -> Audio.
 
-Music: add an `AudioStreamPlayer` with your track in `scenes/main.tscn` and set it looping,
-or extend `AudioManager` with a music bus.
+The shipped sounds are synthesised by `tools/audio/make_sounds.py`. Recorded gunshots would
+be the single biggest upgrade here.
+
+**Music:** none ships. Add a looping `AudioStreamPlayer` in `scenes/main.tscn`.
 
 ### VFX
 
-The prototype's effects are deliberately minimal (muzzle-free hitscan, a bomb marker,
-grenade meshes). Because everything is event-driven, adding effects touches nothing else:
+**File: `scripts/render/combat_effects.gd`** - tracers, muzzle flashes, casings, impact dust,
+blood, bullet holes and explosions. It listens to `Events`, reuses a fixed pool of nodes per
+effect, and never touches gameplay. Adding an effect is a new connection in `_ready()`:
 
 ```gdscript
-# a new autoload or a Node in main.tscn
-func _ready() -> void:
-    Events.weapon_fired.connect(_spawn_tracer)
-    Events.grenade_exploded.connect(_spawn_explosion)
-    Events.character_damaged.connect(_spawn_blood)
+Events.bomb_planted.connect(func(_character, _site, position): _start_smoke(position))
 ```
-
-Use `GPUParticles3D` for impacts, `MeshInstance3D` with an emissive material for tracers,
-and `OmniLight3D` with a tween for muzzle flashes.
 
 ---
 
@@ -850,23 +952,45 @@ session.add_bot("Spike", &"TANK", GameEnums.Team.TEAM_TWO, &"HARD")   # one spec
 A new difficulty tier is a branch in `BotConfig.with_difficulty()`. Bot names come from
 `MatchSession.BOT_NAMES`; classes cycle through `Config.class_ids`.
 
+### What they already do
+
+- **Attackers** go to one site together, plant, then guard the charge.
+- **Defenders** split across the sites, watch the way the enemy will come
+  (`_find_watch_direction()`), and rotate once per round when a team-mate meets the carrier or
+  two enemies (`_consider_rotating()`).
+- **Retakes**: the best-placed defender defuses and the others cover; they wait for company
+  while the fuse allows it (`_is_best_defuser()`, `_should_regroup()`).
+- **Frags** go where an enemy was last seen (`_update_grenade()`).
+
+They do not use abilities.
+
+Walking is `_follow_path()`. Bots pass each other on the right (`_keep_right()`), and the
+navigation mesh stays `CompiledMap.NAV_CLEARANCE` (0.75 m) away from walls. Raise that if you
+add a class with a hitbox radius above it: a mesh that hugs the walls sends bodies into
+corners they cannot get around.
+
 ### Add a behaviour
 
 Goals are `BotBrain.Goal`; the decision is `_choose_goal()`, movement is
-`_update_movement()`, shooting is `_update_combat()`. Example - defenders rotating to a
-teammate under fire:
+`_update_movement()`, shooting is `_update_combat()`. A bot acts only by filling in its
+`Intent`, the same one a player fills in. Example - tap the first ability when hurt:
 
 ```gdscript
-# inside _choose_goal(), the defender branch
-for mate in session.teams.members_on_side(GameEnums.Side.DEFENDERS, true):
-    if mate != character and session.elapsed - mate.last_damage_time < 2.0:
-        chosen = Goal.HOLD_SITE
-        destination = _position_near(mate.global_position, 6.0)
-        break
+# inside _update_combat()
+if target != null and character.health.health < character.class_data.max_health * 0.5:
+    character.intent.use_ability = 0
 ```
 
-Bots use abilities by setting `intent.use_ability = 0` or `1` - the same path a player uses.
-They currently do not; wiring it up is a couple of lines in `_update_combat()`.
+### Measure whether the game is fair
+
+```bash
+godot --headless --path . res://tools/headless_match.tscn -- --seed 21 --rounds 12 --money 4500
+```
+
+`--money` gives every bot the same budget each round, so the rounds are independent and the
+result says something about the map and the bots. Without it an early lead snowballs through
+the economy, and a single match can be completely one-sided. Use several seeds: on the shipped map,
+attackers won 38 of 80 equal-money rounds.
 
 **Bots need no navigation authoring.** They use `NavigationAgent3D` against the navigation
 mesh `CompiledMap` generates, so they path correctly on any map you draw.
@@ -880,13 +1004,12 @@ mesh `CompiledMap` generates, so they path correctly on any map you draw.
 `use`, `drop_bomb`, `ability_primary`, `ability_secondary`, `throw_grenade`, `toggle_shop`,
 `scoreboard`, `slot_primary/secondary/melee`, `toggle_freecam`.
 
-Rebinding in the editor is enough - `PlayerController` and the HUD read the action names,
-not key codes.
+Those are the defaults. Players rebind them in Settings -> Controls, together with mouse
+sensitivity, inversion and toggles for aim and crouch. `PlayerController` and the HUD read
+action names, not key codes, so labels on screen follow the player's keys.
 
-Mouse sensitivity and inversion are exported properties on `PlayerController`
-(`mouse_sensitivity`, `ads_sensitivity_multiplier`, `invert_y`, `pitch_limit`).
-
-To add an action: add it to the Input Map, handle it in `PlayerController._poll_actions()`,
+To add an action: add it to the Input Map, add it to `BINDABLE` in
+`autoload/settings.gd` so it can be rebound, handle it in `PlayerController._poll_actions()`,
 and add the field to `Intent` so bots can express it too. **Adding a gamepad or a network
 client means writing another producer of `Intent` - nothing in the simulation changes.**
 
@@ -906,15 +1029,18 @@ Groups: match/round lifecycle, characters, weapons/combat, abilities, economy/sh
 and presentation hooks (`notification_posted`, `kill_feed`).
 
 This is the seam for anything additive - stats tracking, a demo recorder, achievements, a
-spectator overlay - with no changes to gameplay code. `Events.reset()` disconnects
-everything; the test runner calls it between files.
+spectator overlay - with no changes to gameplay code.
+
+`Events.reset()` disconnects *every* listener, including the interface and the audio. Only the
+test runner uses it, between files. Restarting a match must not.
 
 ---
 
 ## 26. Testing
 
 ```bash
-godot --headless --path . res://tests/test_main.tscn      # 83 tests, ~75s, exit code 0 or 1
+godot --headless --path . res://tests/test_main.tscn      # 110 tests, ~75s, exit code 0 or 1
+godot --headless --path . res://tests/test_main.tscn -- --only ui,settings   # some of them
 godot --headless --path . res://tools/headless_match.tscn -- --seed 3 --verbose
 ```
 
@@ -931,14 +1057,19 @@ godot --headless --path . res://tools/headless_match.tscn -- --seed 3 --verbose
 | `tests/test_match.gd` | scoring, side switch at 12, match win at 13, halftime reset |
 | `tests/test_classes.gd` | class data, stats, abilities, effects, class switching |
 | `tests/test_bots.gd` | buying, navigation, fighting, a full match, determinism |
+| `tests/test_arsenal.gd` | the roster, shell-by-shell reload, repeat purchases, corpses, bot grenades |
+| `tests/test_art.gd` | every weapon, class and icon has art; models fit their hitboxes and colliders |
+| `tests/test_settings.gd` | validation, presets, key bindings, saving, damaged settings files |
+| `tests/test_ui.gd` | the real game driven through its menus: start, buy, rebind, pause, restart |
 
 Writing a test: create `tests/test_<thing>.gd` extending `TestCase` with `test_*` methods.
 The runner discovers it automatically. Helpers in `tests/test_case.gd`: `make_session`,
 `advance`, `advance_until`, `start_live_round`, `pause_rounds`, `place`, `aim_at`, `record`,
 `sync_navigation`, and the `check_*` assertions.
 
-Two things worth knowing before you write one:
+Three things worth knowing before you write one:
 
+- **A script error fails the suite**, even when every check passed.
 - **The runner speeds time up** by raising `Engine.physics_ticks_per_second` and
   `Engine.time_scale` together, so each tick still advances 1/64 s. `advance(session, 2.0)`
   means two *game* seconds.
@@ -966,15 +1097,28 @@ GDScript refuses `:=` when the right-hand side is untyped. Either annotate
 (`var weapon: Weapon = ...`) or use `=`. Fields like `Character.damage_sink` are untyped on
 purpose to avoid cyclic class references.
 
-**Nothing happens when I press Play / the mouse is not captured**
-Click "Click to play" on the title card first - the match starts and the mouse is captured
-there. Esc releases it; opening the shop or class picker releases it too.
+**The mouse is not captured**
+It is only captured while no menu is open. Press Play in the main menu; Esc, the buy menu and
+the class picker release it again.
 
-**The camera is inside a capsule**
+**Everything is grey boxes, or sounds are missing**
+The assets were never imported. Open the project in the editor once, or run
+`godot --headless --path . --import`.
+
+**The first few seconds stutter**
+Godot compiles shaders the first time it draws them. If it stays slow, lower the quality
+preset in Settings -> Video; foliage density and shadows matter most.
+
+**A broken setting stops me from playing**
+Delete `settings.cfg` from the user data folder (editor: Project -> Open User Data Folder).
+
+**I see my own dinosaur from the inside**
 The local player's own visual is hidden by `PlayerController`. If you replaced the model,
 make sure your factory's root is a `Node3D` under `Character/Visual` so hiding still works.
 
 **Bots stand still**
+`tests/test_bots.gd` walks every class to its post, and `tests/test_map.gd` checks that paths
+leave room for the widest one, so run those first.
 Their goal is unreachable, or navigation is not synced yet. `--debug` prints each bot's
 goal. Navigation needs two server sync iterations after the map is built; in game the
 warmup covers it, and in tests use `sync_navigation()`. If a bot's goal is on a
@@ -1015,8 +1159,8 @@ round; match and round settings apply to the next match. `Config.reload()` re-re
 everything at runtime.
 
 **Audio is silent**
-Expected in `--headless` (the manager disables itself). In a normal run, the cues are
-synthesised tones - quiet by design. Check the Master bus volume.
+Expected in `--headless` (the manager disables itself). In a normal run check Settings ->
+Audio, including "Mute when the window is not focused".
 
 **"map_get_path returned empty" in your own code**
 Query the navigation map only after it has synced twice. Copy the readiness probe in

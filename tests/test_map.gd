@@ -70,3 +70,29 @@ func test_bomb_site_plant_points_are_clear_of_props() -> void:
 		check(session.compiled_map.is_navigable(site.plant_point),
 			"site %s plant point is not blocked by a prop" % site.id)
 	session.queue_free()
+
+func test_paths_leave_room_for_the_widest_dinosaur() -> void:
+	for id in Config.class_ids:
+		check_less(Config.character_class(id).hitbox_radius, CompiledMap.NAV_CLEARANCE, "%s fits the navigation mesh" % id)
+	var session := make_session()
+	var map_rid: RID = await sync_navigation(session)
+	var map := session.map_definition
+	var stops: Array[Vector3] = [map.attacker_spawns[0].position, map.defender_spawns[0].position]
+	for site in map.bomb_sites:
+		stops.append(site.plant_point)
+	for from in stops:
+		for to in stops:
+			var path := NavigationServer3D.map_get_path(map_rid, from, to, true)
+			check(from == to or path.size() > 1, "there is a path from %s to %s" % [from, to])
+			for point in path:
+				var tight := ""
+				for solid in session.compiled_map.solids:
+					if solid.size.y < 1.4 or solid.kind == GameEnums.PropKind.RAMP:
+						continue
+					var gap := Vector2(
+						maxf(0.0, absf(point.x - solid.position.x) - solid.size.x * 0.5),
+						maxf(0.0, absf(point.z - solid.position.z) - solid.size.z * 0.5))
+					if gap.length() < 0.7:
+						tight = String(solid.id)
+				check(tight == "", "the path from %s to %s squeezes past %s at %s" % [from, to, tight, point])
+	session.queue_free()

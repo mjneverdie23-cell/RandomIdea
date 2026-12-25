@@ -8,6 +8,10 @@
 class_name CompiledMap
 extends RefCounted
 
+## How far paths stay from walls. Must exceed the widest class hitbox radius, or that
+## dinosaur grinds against every corner it is sent around.
+const NAV_CLEARANCE := 0.75
+
 var definition: MapDefinition
 var cell_size: float = 2.0
 var cols: int = 0
@@ -162,37 +166,69 @@ func navigable_cell_count() -> int:
 		total += value
 	return total
 
-## Builds a flat NavigationMesh from the walkable cells - one quad per cell, with
-## shared vertices so neighbouring polygons always connect.
-func build_navigation_mesh(agent_radius: float = 0.55) -> NavigationMesh:
+## Builds a flat NavigationMesh from the walkable cells, pulled back from every wall by
+## `clearance` so that a path never asks a body to be where only its centre would fit.
+##
+## A cell surrounded by open cells is one polygon. A cell that touches a wall is cut into a
+## 3 x 3 grid, and the strips along the wall are left out. Neighbours always share their
+## vertices, which is what connects polygons to each other.
+func build_navigation_mesh(clearance: float = NAV_CLEARANCE) -> NavigationMesh:
 	var nav := NavigationMesh.new()
-	nav.agent_radius = agent_radius
+	nav.agent_radius = clearance
 	nav.agent_height = 2.0
 	# cell_size stays at the engine default so it matches the navigation map's.
+	var margin := minf(clearance, cell_size * 0.45)
+	var offsets: Array[float] = [0.0, margin, cell_size - margin]
 	var vertices := PackedVector3Array()
 	var lookup := {}
+
+	# Grid lines are numbered three to a cell: its edge, then the two cuts inside it.
+	var vertex := func(line_x: int, line_z: int) -> int:
+		var key := Vector2i(line_x, line_z)
+		if not lookup.has(key):
+			lookup[key] = vertices.size()
+			vertices.append(Vector3(
+				origin.x + (line_x / 3) * cell_size + offsets[line_x % 3], 0.02,
+				origin.y + (line_z / 3) * cell_size + offsets[line_z % 3]))
+		return lookup[key]
+
 	var polygons: Array[PackedInt32Array] = []
-
-	var vertex_index := func(cx: int, cz: int) -> int:
-		var key := cz * (cols + 1) + cx
-		if lookup.has(key):
-			return lookup[key]
-		var id := vertices.size()
-		vertices.append(Vector3(origin.x + cx * cell_size, 0.02, origin.y + cz * cell_size))
-		lookup[key] = id
-		return id
-
 	for cz in rows:
 		for cx in cols:
-			if nav_cells[cz * cols + cx] == 0:
+			if not is_nav_open(cx, cz):
 				continue
-			polygons.append(PackedInt32Array([
-				vertex_index.call(cx, cz),
-				vertex_index.call(cx + 1, cz),
-				vertex_index.call(cx + 1, cz + 1),
-				vertex_index.call(cx, cz + 1),
-			]))
+			var x := cx * 3
+			var z := cz * 3
+			if _is_nav_interior(cx, cz):
+				# Walk the outline, stopping at the cuts wherever the neighbour has them.
+				var outline := PackedInt32Array()
+				for side in [
+						[Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, -1)], [Vector2i(3, 0), Vector2i(0, 1), Vector2i(1, 0)],
+						[Vector2i(3, 3), Vector2i(-1, 0), Vector2i(0, 1)], [Vector2i(0, 3), Vector2i(0, -1), Vector2i(-1, 0)]]:
+					var start: Vector2i = side[0]
+					var step: Vector2i = side[1]
+					var beyond: Vector2i = side[2]
+					var stops := 1 if _is_nav_interior(cx + beyond.x, cz + beyond.y) else 3
+					for i in stops:
+						outline.append(vertex.call(x + start.x + step.x * i, z + start.y + step.y * i))
+				polygons.append(outline)
+				continue
+			for tz in 3:
+				for tx in 3:
+					var dx := tx - 1
+					var dz := tz - 1
+					if is_nav_open(cx + dx, cz) and is_nav_open(cx, cz + dz) and is_nav_open(cx + dx, cz + dz):
+						polygons.append(PackedInt32Array([
+							vertex.call(x + tx, z + tz), vertex.call(x + tx + 1, z + tz),
+							vertex.call(x + tx + 1, z + tz + 1), vertex.call(x + tx, z + tz + 1)]))
 	nav.vertices = vertices
 	for polygon in polygons:
 		nav.add_polygon(polygon)
 	return nav
+
+func _is_nav_interior(cx: int, cz: int) -> bool:
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			if not is_nav_open(cx + dx, cz + dz):
+				return false
+	return true
