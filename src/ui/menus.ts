@@ -8,8 +8,8 @@ import { getLang, setLang, tr, type Lang } from './i18n.ts';
 
 const CREDITS = import.meta.glob('/docs/credits/*.md', { query: '?raw', eager: true, import: 'default' }) as Record<string, string>;
 export interface MenuActions { resume(): void; newGame(): void; load(slot: string): void; save(slot: string): boolean; map(): void; phone(): void; photo(): void; quit(): void; click(): void }
-type Page = 'home' | 'saves' | 'settings' | 'controls' | 'credits' | 'new';
-const HOUSES: [label: string, wall: string, trim: string, height: number, roof: number][] = [['Continue', '#d9962f', '#f4e8cf', 100, 30], ['New game', '#a63d2a', '#f1dfc8', 92, 34], ['Load', '#e9e4d6', '#5a4632', 104, 27], ['Settings', '#c06a2b', '#f3e6cc', 95, 32], ['Controls', '#8c2f24', '#eeddc6', 101, 29], ['Credits', '#dfa94a', '#f7ecd6', 90, 34]];
+type Page = 'friends' | 'home' | 'saves' | 'settings' | 'controls' | 'credits' | 'new';
+const HOUSES: [label: string, wall: string, trim: string, height: number, roof: number][] = [['Continue', '#d9962f', '#f4e8cf', 100, 30], ['New game', '#a63d2a', '#f1dfc8', 92, 34], ['Play together', '#e9e4d6', '#5a4632', 104, 27], ['Load', '#b9553a', '#f3e2cf', 88, 30], ['Settings', '#c06a2b', '#f3e6cc', 95, 32], ['Controls', '#8c2f24', '#eeddc6', 101, 29], ['Credits', '#dfa94a', '#f7ecd6', 90, 34]];
 
 /** One gabled timber house as SVG: vertical boards, white-framed windows that light up on hover. */
 function house(wall: string, trim: string, top: number, roof: number, i: number): string {
@@ -23,7 +23,7 @@ export class Menus {
   title: HTMLElement; sheet: HTMLElement; private nav: HTMLElement; private body: HTMLElement; private ctx: Ctx; private act: MenuActions; private from: 'title' | 'pause' = 'title'; private attribution: string[] = []; private cont: HTMLButtonElement; page: Page = 'home';
   constructor(ui: HTMLElement, ctx: Ctx, act: MenuActions) {
     this.ctx = ctx; this.act = act; const t = this.title = h('div', 'title screen', ui); const w = h('div', 'word', t); h('h1', '', w, 'Bergen'); h('p', '', w, 'An open world between seven mountains. Bring a jacket.');
-    const row = h('div', 'houses', t), run = [() => { const l = latest(); l ? act.load(l.slot) : act.newGame(); }, () => latest() ? this.show('new', 'title') : act.newGame(), () => this.show('saves', 'title'), () => this.show('settings', 'title'), () => this.show('controls', 'title'), () => this.show('credits', 'title')]; this.cont = null!;
+    const row = h('div', 'houses', t), run = [() => { const l = latest(); l ? act.load(l.slot) : act.newGame(); }, () => latest() ? this.show('new', 'title') : act.newGame(), () => this.show('friends', 'title'), () => this.show('saves', 'title'), () => this.show('settings', 'title'), () => this.show('controls', 'title'), () => this.show('credits', 'title')]; this.cont = null!;
     HOUSES.forEach(([label, wall, trim, top, roof], i) => { const b = h('button', 'house', row); b.type = 'button'; b.innerHTML = house(wall, trim, top, roof, i); const s = h('span', '', b, label); s.style.bottom = `${(top - roof * .45 - 27) / 1.5}%`; if (i === 2) s.classList.add('dark'); b.addEventListener('click', () => { act.click(); run[i](); }); if (!i) this.cont = b; });
     h('div', 'quay', t); h('p', 'fine', t, 'Map © OpenStreetMap contributors, © Kartverket. Fictional companies and characters.');
     const s = this.sheet = h('div', 'sheet screen', ui); this.nav = h('nav', 'nav', s); this.body = h('div', 'body', s);
@@ -37,10 +37,10 @@ export class Menus {
   back(): boolean { if (!this.open) return false; if (this.from === 'title') this.close(); else if (this.page !== 'home') this.show('home', 'pause'); else return false; return true; }
   show(page: Page, from: 'title' | 'pause') {
     this.page = page; this.from = from; this.sheet.classList.add('on'); this.sheet.classList.toggle('deep', page !== 'home'); const n = this.nav, a = this.act; n.replaceChildren(); this.body.replaceChildren(); this.body.scrollTop = 0; const go = (p: Page) => () => { a.click(); this.show(p, from); }, it = (l: string, run: () => void, p?: Page) => button(l, n, () => { a.click(); run(); }, 'ni' + (p === page ? ' cur' : ''));
-    if (from === 'pause') { h('h2', '', n, 'Paused'); it('Resume', a.resume); it('Map', a.map); it('Photo mode', a.photo); it('Save', go('saves'), 'saves'); it('Settings', go('settings'), 'settings'); it('Controls', go('controls'), 'controls'); it('Credits', go('credits'), 'credits'); it('Quit to title', a.quit); }
-    else { h('h2', '', n, 'Bergen'); it('Back', () => this.close()); it('Load', go('saves'), 'saves'); it('Settings', go('settings'), 'settings'); it('Controls', go('controls'), 'controls'); it('Credits', go('credits'), 'credits'); }
-    const names: Record<Page, string> = { home: 'Your day so far', saves: from === 'pause' ? 'Save and load' : 'Load a game', settings: 'Settings', controls: 'Controls', credits: 'Credits', new: 'New game' }, hd = h('header', '', this.body); button('Back', hd, () => { a.click(); if (!this.back()) a.resume(); }, 'btn bk', 'back'); h('h2', '', hd, names[page]);
-    ({ home: () => this.home(), saves: () => this.saves(), settings: () => this.settings(), controls: () => this.controls(), credits: () => this.credits(), new: () => this.fresh() })[page]();
+    if (from === 'pause') { h('h2', '', n, 'Paused'); it('Resume', a.resume); it('Map', a.map); it('Photo mode', a.photo); it('Play together', go('friends'), 'friends'); it('Save', go('saves'), 'saves'); it('Settings', go('settings'), 'settings'); it('Controls', go('controls'), 'controls'); it('Credits', go('credits'), 'credits'); it('Quit to title', a.quit); }
+    else { h('h2', '', n, 'Bergen'); it('Back', () => this.close()); it('Play together', go('friends'), 'friends'); it('Load', go('saves'), 'saves'); it('Settings', go('settings'), 'settings'); it('Controls', go('controls'), 'controls'); it('Credits', go('credits'), 'credits'); }
+    const names: Record<Page, string> = { home: 'Your day so far', friends: 'Play together', saves: from === 'pause' ? 'Save and load' : 'Load a game', settings: 'Settings', controls: 'Controls', credits: 'Credits', new: 'New game' }, hd = h('header', '', this.body); button('Back', hd, () => { a.click(); if (!this.back()) a.resume(); }, 'btn bk', 'back'); h('h2', '', hd, names[page]);
+    ({ home: () => this.home(), friends: () => this.ctx.net?.page(this.body), saves: () => this.saves(), settings: () => this.settings(), controls: () => this.controls(), credits: () => this.credits(), new: () => this.fresh() })[page]();
   }
   private fresh() { const b = this.body; h('p', 'lead', b, 'Start a new day at Torgallmenningen? Your saved slots stay. The autosave is replaced the next time the game saves.'); const r = h('div', 'cb', b); button('Start new game', r, () => { this.act.click(); this.act.newGame(); }, 'btn main'); button('Cancel', r, () => { this.act.click(); this.close(); }); }
   private home() {

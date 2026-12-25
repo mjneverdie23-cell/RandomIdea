@@ -17,6 +17,7 @@ const SYSTEMS: Record<string, () => Promise<{ create(): System }>> = {
   city: () => import('./city/index.ts'),
   vehicles: () => import('./vehicles/index.ts'),
   traffic: () => import('./traffic/index.ts'),
+  net: () => import('./net/index.ts'),
   people: () => import('./people/index.ts'),
   ui: () => import('./ui/index.ts'),
   ...(savedKey() ? { google: () => import('./google/index.ts') } : {}),
@@ -39,7 +40,7 @@ async function boot() {
   const want = params.get('sys')?.split(','), list: System[] = [];
   for (const [k, imp] of Object.entries(SYSTEMS)) {
     if (want && !want.includes(k)) { if (k === 'env') ctx.env = stubEnv(scene); continue; }
-    text(`Building ${{ env: 'the weather', ground: 'streets', city: 'houses', vehicles: 'cars', traffic: 'Bybanen', people: 'people', ui: 'interface', google: 'Google 3D view' }[k]}…`); await new Promise(r => setTimeout(r));
+    text(`Building ${{ env: 'the weather', ground: 'streets', city: 'houses', vehicles: 'cars', traffic: 'Bybanen', net: 'the line to your friends', people: 'people', ui: 'interface', google: 'Google 3D view' }[k]}…`); await new Promise(r => setTimeout(r));
     const t = performance.now();
     try { const s = (await imp()).create(); await s.init(ctx); list.push(s); console.info(`[boot] ${k} ${(performance.now() - t).toFixed(0)} ms`); } catch (e) { console.error(`system ${k} failed to start`, e); }
     if (!ctx.env) ctx.env = stubEnv(scene);

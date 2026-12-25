@@ -201,6 +201,8 @@ export class RoadSim {
   /** Boxes of all driven cars, as of the last refresh. */
   boxes(): Obstacle[] { return this.pool.slice(0, this.agents.length); }
   frighten(x: number, z: number, r: number, secs: number) { for (const a of this.agents) if (Math.hypot(a.body.pos.x - x, a.body.pos.z - z) < r) a.panic = Math.max(a.panic, secs * (.6 + this.rand() * .6)); }
+  /** Take every car away; the next update starts afresh. */
+  clear() { for (const a of [...this.agents]) { this.remove(a); this.host.remove(a.body); } this.lastX = 1e9; }
   update(dt: number, view: View) {
     if (dt <= 0) return; const jump = Math.hypot(view.x - this.lastX, view.z - this.lastZ) > 150; this.lastX = view.x; this.lastZ = view.z; if (jump) this.lastX = view.x;
     this.tick++; if (this.tick % 3 === 0 || jump) this.rebuild();

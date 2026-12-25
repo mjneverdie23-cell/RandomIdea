@@ -18,7 +18,7 @@ export function create(): System {
       if (ctx.time - v.lastHit < .12) return; v.lastHit = ctx.time; if (other) v.hitBy = other.driver === 'player' ? 'player' : 'ai';
       const strong = Math.max(0, impulse - 2.6); if (strong > 0 && v.spec.kind !== 'boat') out.hurt(v, strong * strong * .1 + strong * .6, v.driver === 'player' || other?.driver === 'player' ? 'player' : 'ai'); else if (strong > 0) out.hurt(v, strong * 1.5);
       if (impulse > 3) for (let i = 0; i < Math.min(14, impulse * 1.5); i++) fx.emit('spark', x, v.pos.y + .5, z, (Math.random() - .5) * 6 - v.vel.x * .1, Math.random() * 3.5, (Math.random() - .5) * 6 - v.vel.z * .1);
-      ctx.bus.emit('vehicle:crash', { vehicle: v, impulse, x, z }); if (v.driver === 'player' && other && other.driver === 'ai' && impulse > 3) ctx.bus.emit('crime', { type: other.spec.tags?.includes('police') ? 'police' : 'crash', severity: other.spec.tags?.includes('police') ? 2 : 1, x, z });
+      ctx.bus.emit('vehicle:crash', { vehicle: v, impulse, x, z }); if (v.driver === 'player' && other && other.driver === 'ai' && !other.userData.friend && impulse > 3) ctx.bus.emit('crime', { type: other.spec.tags?.includes('police') ? 'police' : 'crash', severity: other.spec.tags?.includes('police') ? 2 : 1, x, z });
     },
     hurt(v, amount, by) { if (v.wreck || FIXED.has(v.spec.kind) || v.userData.invincible) return; if (by) v.hitBy = by; v.health = Math.max(0, v.health - amount * (v.spec.mass > 5000 ? .45 : v.spec.kind === 'escooter' || v.spec.kind === 'bicycle' ? 0 : 1)); v.userData.damage = Math.min(.9, Math.max(v.userData.damage ?? 0, (100 - v.health) / 105)); if (v.health <= 0 && v.burn < 0) v.burn = v.two || v.spec.kind === 'boat' ? 4 : 6.5; },
   };
@@ -29,6 +29,8 @@ export function create(): System {
     for (const q of ctx.people.within(p.x, p.z, 8)) { const d = q.pos.distanceTo(p); ctx.people.hit(q, v3.copy(q.pos).sub(p).setY(1).normalize().multiplyScalar(9 * (1 - d / 10)).clone(), 90 * (1 - d / 9), v.hitBy === 'player' ? 'player' : 'ai'); }
     const P = ctx.player, d = P.pos.distanceTo(p); if (P.state === 'foot' && d < 8) P.damage(80 * (1 - d / 8), 'explosion');
   };
+  /** Passengers: beside the driver, then in rows behind; on a motorcycle on the back. */
+  const beside = (v: Vehicle, p: THREE.Vector3, n: number) => { const k = v.spec.kind, [w, , l] = v.spec.size; if ((v as Veh).two) { p.z += .42 * n; p.y += .06; return; } if (k === 'boat') { p.x = n % 2 ? Math.max(.35, -p.x) : -.35; p.z += n > 1 ? .9 * (n >> 1) : 0; return; } if (k === 'bus') { p.x = w * (n % 2 ? .28 : -.28); p.z = Math.min(l * .38, -l * .22 + .9 * (n >> 1)); return; } if (k === 'tram' || k === 'train' || k === 'ferry' || k === 'funicular' || k === 'gondola') { p.z += (n % 2 ? .85 : -.85) * ((n + 1) >> 1); return; } p.x = n > 3 ? 0 : n % 2 ? -p.x : p.x; if (n > 1 && k === 'car') p.z += .86; else if (n > 1) p.x *= .1; };
   const service: VehicleService = {
     specs, all,
     spawn(id, x, z, heading, o: SpawnOpts = {}) {
@@ -46,7 +48,7 @@ export function create(): System {
       const hw = s.size[0] / 2 + (V.two ? .35 : .55), tries: [number, number][] = [[-hw, seat[2]], [hw, seat[2]], [-hw, seat[2] + 1.4], [hw, seat[2] + 1.4], [0, s.size[2] / 2 + .7], [0, -s.size[2] / 2 - .7]]; let first: THREE.Vector3 | null = null;
       for (const [a, b] of tries) { const q = at(a, b), h = W.collide(q.x, q.z, .3, v.pos.y + .3, 1.4); q.y = W.groundAt(q.x, q.z, v.pos.y + .8).y; first ??= q; if (!h.hit && Math.abs(q.y - v.pos.y) < 1.4 && !W.isWater(q.x, q.z)) return q; } return first!;
     },
-    seat(v) { const d = (v as Veh).def; if (!d) return { pos: v.pos.clone(), pose: 'sit' }; const p = new THREE.Vector3(...d.seat); (v as Veh).sync(); p.applyMatrix4((v as Veh).matrix); return { pos: p, pose: d.pose }; },
+    seat(v, place = 0) { const d = (v as Veh).def; if (!d) return { pos: v.pos.clone(), pose: 'sit' }; const p = new THREE.Vector3(...d.seat); if (place) beside(v, p, place); (v as Veh).sync(); p.applyMatrix4((v as Veh).matrix); return { pos: p, pose: d.pose }; },
     damage(v, a, by) { out.hurt(v as Veh, a, by); },
   };
 
@@ -76,6 +78,7 @@ export function create(): System {
     fixed(dt) {
       for (const v of list) {
         if (v.burn > 0 && !v.wreck) { v.burn -= dt; if (v.sink > .5) v.burn = -1; else if (v.burn <= 0) explode(v); }
+        if (v.userData.friend && v.mode === 'kinematic' && !v.float) peds(v, dt);
         if (v.mode !== 'dynamic') { if (v.mode === 'parked' && v.driver === 'player') v.mode = 'dynamic'; else continue; }
         if (FIXED.has(v.spec.kind) && v.driver !== 'player') continue;
         if (v.float) stepBoat(v, dt, ctx, out); else stepRoad(v, dt, ctx, out); peds(v, dt);

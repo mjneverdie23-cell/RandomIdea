@@ -1,0 +1,22 @@
+/* Other players: name tags, who is here, and the menu page. Colours come from #ui. */
+.net{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.net.off .ntag,.net.off .nbox{display:none}
+.ntag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:.25em;width:16em;margin-left:-8em;text-shadow:0 1px 2px rgba(8,16,20,.9),0 0 8px rgba(8,16,20,.6);will-change:transform}
+.ntag b{order:2;font-weight:680;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ntag b::before,.nros span::before,.nrow i{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--c,var(--ochre));margin-right:.45em}
+.ntag small{order:3;color:var(--rain);font-size:.86em;line-height:1}
+.ntag.away b{color:var(--rain)}
+.nbox{position:absolute;left:calc(1.6em + var(--sl));bottom:calc(18em + var(--sb));width:min(24em,44vw);display:flex;flex-direction:column;align-items:flex-start;gap:.5em}
+.nros{display:flex;flex-wrap:wrap;gap:.3em .9em;text-shadow:0 1px 2px rgba(8,16,20,.9)}
+.nros span{white-space:nowrap;font-weight:600}
+#ui .nin{width:100%;min-height:2.6em;padding:.4em .8em;background:var(--ink);border:1px solid var(--line);border-radius:3px;font-size:max(1em,16px);-webkit-user-select:text;user-select:text}
+#ui .nin::placeholder{color:var(--rain);opacity:1}
+.tch .nbox{left:50%;transform:translateX(-50%);bottom:auto;top:calc(.8em + var(--st));width:min(20em,34vw);align-items:center}
+.nfr{display:flex;flex-direction:column;gap:1px;margin:.4em 0 1.2em}
+.nrow{display:flex;align-items:center;gap:.9em;background:var(--ink3);padding:.7em .9em}
+.nrow>div{flex:1;min-width:0}.nrow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nrow span{color:var(--rain)}.nrow .btn span{color:inherit}
+.nrow i{margin:0;width:.8em;height:.8em;flex:none}
+.nme{display:flex;gap:1.4em;align-items:flex-start;flex-wrap:wrap;margin:.4em 0 1em}
+.nme canvas{width:9.5em;height:15em;background:radial-gradient(closest-side at 50% 85%,#2a4049,#142229);border-radius:3px;display:block}
+.nme .nf{flex:1;min-width:15em;display:flex;flex-direction:column;gap:.9em}.nme label{display:flex;flex-direction:column;gap:.35em;color:var(--rain)}
+.nme .nl{display:flex;gap:.5em;margin-top:.5em}.nme .nl .btn{flex:1;padding:.4em}

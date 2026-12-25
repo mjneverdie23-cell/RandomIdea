@@ -45,6 +45,16 @@ export interface Ctx {
   env: EnvService; vehicles: VehicleService; player: PlayerService; traffic: TrafficService; people: PeopleService; ui: UiService; audio: AudioService;
   /** Dev/test URL params (see docs/ARCHITECTURE.md). */
   params: URLSearchParams;
+  /** Other players in the same city (src/net). */
+  net?: NetService;
+}
+
+// ---- other players (src/net)
+export interface NetService {
+  /** Another player sets the clock and the weather. */ following: boolean;
+  /** Other players on foot, for drivers to see. */ people: { pos: THREE.Vector3; vel: THREE.Vector3 }[];
+  /** Fill a menu page: who is here, name and look. */ page(body: HTMLElement): void;
+  /** Short text for the title screen, empty when alone. */ readonly summary: string;
 }
 
 // ---- environment (src/env)
@@ -96,7 +106,7 @@ export interface VehicleService {
   /** Bare visual model (garage previews, cutscenes, long consists built by the transit system). */
   createModel(specId: string, color?: number): THREE.Object3D;
   /** World position/heading for the driver to stand at after leaving, and where to sit while driving. */
-  exitPoint(v: Vehicle): THREE.Vector3; seat(v: Vehicle): { pos: THREE.Vector3; pose: 'sit' | 'stand' | 'ride' | 'hidden' };
+  exitPoint(v: Vehicle): THREE.Vector3; /** place 0 is the driver, 1 beside, 2 and up behind */ seat(v: Vehicle, place?: number): { pos: THREE.Vector3; pose: 'sit' | 'stand' | 'ride' | 'hidden' };
   damage(v: Vehicle, amount: number, by?: string): void;
   /** Rental e-scooters (also iterable, one spot per scooter). */
   scooters?: ScooterService;
@@ -104,7 +114,7 @@ export interface VehicleService {
   rental?: { seconds?: number; cost?: number; /** locked speed in km/h, 0 = off */ lock?: number; setLock?(kmh: number): void; unlock(v: Vehicle): void };
 }
 export interface ScooterSpot { id: number; x: number; y: number; z: number; operator: string; /** percent */ battery: number; busy: boolean }
-export interface ScooterService extends Iterable<ScooterSpot> { list: ScooterSpot[]; rent(id: number): boolean }
+export interface ScooterService extends Iterable<ScooterSpot> { list: ScooterSpot[]; rent(id: number): boolean; /** the spot this vehicle belongs to */ of?(v: Vehicle): ScooterSpot | null; /** another player rides this scooter */ away?(id: number): void; /** ... and has parked it here */ put?(id: number, p: { x: number; y: number; z: number; heading: number }): void }
 
 // ---- player, NPCs, police (src/people)
 export interface PlayerService {
@@ -127,6 +137,8 @@ export interface PeopleService {
   hit(p: Ped, dir: THREE.Vector3, damage: number, by: 'player' | 'ai'): void;
   /** Bare animated person for menus, drivers, passengers. */
   createFigure(variant?: number): THREE.Object3D;
+  /** How many looks players can choose from, and changing one's own. Look n is createFigure(n). */
+  looks?: number[]; setLook?(n: number): void;
 }
 
 // ---- traffic + transit (src/traffic)
@@ -139,6 +151,8 @@ export interface TrafficService {
   signal(nodeId: number, edgeId: number): 'green' | 'amber' | 'red' | null;
   /** May pedestrians cross at this spot now? null = no traffic lights nearby. */
   walk?(x: number, z: number): boolean | null;
+  /** Sharing with other players (src/net). quiet = somebody else's cars are shown instead of our own. */
+  share?: { quiet: boolean; cars(): Vehicle[]; rides(): { id: string; cars: () => Vehicle[] }[]; table(): number[]; follow(table: number[], age: number): void; /** get aboard scheduled transport beside a friend */ join?(ride: string, car: Vehicle): boolean };
 }
 
 // ---- UI + audio + missions (src/ui)

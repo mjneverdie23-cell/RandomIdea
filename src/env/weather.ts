@@ -44,7 +44,7 @@ export class WeatherSim {
     if (ctx.state.weather !== this.to) { this.set(ctx.state.weather, 15); ctx.bus.emit('weather', { weather: this.to }); }
     if (!dt) return;
     if (this.t < 1) this.blend(Math.min(1, this.t + dt / this.dur));
-    if (ctx.state.autoWeather && (this.left -= dt) < 0) { const L = NEXT[this.to]; let r = Math.random() * L.reduce((s, l) => s + l[1], 0), w = L[0][0]; for (const l of L) { r -= l[1]; if (r <= 0) { w = l[0]; break; } } this.set(w, 35); setState(ctx, { weather: w }); ctx.bus.emit('weather', { weather: w }); this.left = STAY[w] * (.7 + Math.random() * .7); }
+    if (ctx.state.autoWeather && !ctx.net?.following && (this.left -= dt) < 0) { const L = NEXT[this.to]; let r = Math.random() * L.reduce((s, l) => s + l[1], 0), w = L[0][0]; for (const l of L) { r -= l[1]; if (r <= 0) { w = l[0]; break; } } this.set(w, 35); setState(ctx, { weather: w }); ctx.bus.emit('weather', { weather: w }); this.left = STAY[w] * (.7 + Math.random() * .7); }
     const n = this.now, dry = (.0045 + n.sun * .009) * (1 + n.wind * .04);
     this.wet = n.rain > .05 ? Math.min(1, this.wet + dt * n.rain * .05) : Math.max(n.snow > .3 ? .3 : 0, this.wet - dt * dry);
     this.snow = n.snow > .05 ? Math.min(1, this.snow + dt * n.snow * .012) : Math.max(0, this.snow - dt * (.006 + n.rain * .02 + n.sun * .006));

@@ -11,7 +11,7 @@ const UNLOCK = 10, PER_MIN = 2.9, LOST = 250, NEAR = 170, SEE = 330;
 /** km/h: top speed, and the steps of the speed lock (0 = off). */
 const TOP = 50, LOCKS = [0, 10, 20, 35, 50];
 
-interface Spot extends ScooterSpot { heading: number; op: number; fallen: number; v: Veh | null; m: THREE.Matrix4 | null; paint: THREE.Color }
+interface Spot extends ScooterSpot { /** ridden by another player */ away?: boolean; heading: number; op: number; fallen: number; v: Veh | null; m: THREE.Matrix4 | null; paint: THREE.Color }
 const TILT = .2;
 export class Scooters {
   list: Spot[] = []; hubs = 0; private ctx: Ctx; private spawn: (s: Spot) => Veh; private drop: (v: Veh) => void; private ride: { s: Spot; t0: number; end: boolean } | null = null; private tick = 0; private q = new THREE.Object3D();
@@ -19,7 +19,7 @@ export class Scooters {
   service: ScooterService; rental: { seconds?: number; cost?: number; lock?: number; setLock(kmh: number): void; unlock(v: Vehicle): void };
   constructor(ctx: Ctx, spawn: (s: Spot) => Veh, drop: (v: Veh) => void) {
     this.ctx = ctx; this.spawn = spawn; this.drop = drop; this.place(); const list = this.list;
-    this.service = { list, rent: id => { const s = list.find(q => q.id === id); return !!s && this.rent(s); }, [Symbol.iterator]: () => list[Symbol.iterator]() };
+    this.service = { list, of: v => list.find(q => q.v === v) ?? null, away: id => { const s = list.find(q => q.id === id); if (!s || s.busy) return; if (s.v) { this.drop(s.v); s.v = null; } s.away = s.busy = true; }, put: (id, p) => { const s = list.find(q => q.id === id); if (!s || s.busy && !s.away) return; if (s.v) { this.drop(s.v); s.v = null; } s.away = s.busy = false; s.x = p.x; s.y = p.y; s.z = p.z; s.heading = p.heading; s.fallen = 0; s.m = null; }, rent: id => { const s = list.find(q => q.id === id); return !!s && this.rent(s); }, [Symbol.iterator]: () => list[Symbol.iterator]() };
     this.rental = { setLock: k => this.setLock(k), unlock: v => { const s = list.find(q => q.v === v); if (s) this.rent(s); } };
     ctx.bus.on('player:exit', e => { if (this.ride?.s.v === e.vehicle) this.ride.end = true; }); ctx.bus.on('player:respawn', () => { if (this.ride) this.ride.end = true; });
   }
@@ -70,12 +70,12 @@ export class Scooters {
         this.rental.seconds = sec; this.rental.cost = UNLOCK + sec / 60 * PER_MIN; if (Math.abs(v.speed) < 2.2) p.offer({ id: 'scooter-park', key: 'E', dist: .1, label: `Park and pay ${Math.ceil(this.rental.cost)} kr`, run: () => p.exit() });
       }
     }
-    if (dt && this.tick++ % 12 === 0) for (const s of this.list) { const d = Math.max(Math.abs(s.x - p.pos.x), Math.abs(s.z - p.pos.z)); if (!s.v && d < NEAR) s.v = this.spawn(s); else if (s.v && !s.busy) { if (s.v.mode === 'dynamic') this.store(s); if (d > NEAR + 25) { this.store(s); this.drop(s.v); s.v = null; } } }
+    if (dt && this.tick++ % 12 === 0) for (const s of this.list) { if (s.away) continue; const d = Math.max(Math.abs(s.x - p.pos.x), Math.abs(s.z - p.pos.z)); if (!s.v && d < NEAR) s.v = this.spawn(s); else if (s.v && !s.busy) { if (s.v.mode === 'dynamic') this.store(s); if (d > NEAR + 25) { this.store(s); this.drop(s.v); s.v = null; } } }
     if (!this.ride && p.state === 'foot' && c.state.mode === 'playing') { let b: Spot | null = null, bd = 1.9; for (const s of this.list) { const v = s.v; if (!v || s.busy) continue; const d = Math.hypot(v.pos.x - p.pos.x, v.pos.z - p.pos.z); if (d < bd && Math.abs(v.pos.y - p.pos.y) < 1.6) { bd = d; b = s; } } if (b) { const s = b; p.offer({ id: 'scooter', key: 'E', dist: bd * .5, label: `Rent ${s.operator} scooter, ${UNLOCK} kr (battery ${Math.round(s.battery)} %)`, run: () => this.rent(s) }); } }
     for (const s of this.list) if (s.v && s.v.shine) s.v.shine = Math.max(0, s.v.shine - dt * .6);
   }
   /** Scooters too far away to be real vehicles. */
   draw(R: VehicleRenderer) {
-    const p = this.ctx.camera.position; for (const s of this.list) { if (s.v || Math.abs(s.x - p.x) > SEE || Math.abs(s.z - p.z) > SEE) continue; if (!s.m) { const o = this.q; o.position.set(s.x, s.y + (s.fallen ? .1 : 0), s.z); o.rotation.set(0, -s.heading, -(s.fallen ? 1.42 * s.fallen : -.13), 'YXZ'); o.updateMatrix(); s.m = o.matrix.clone(); } this.d.matrix = s.m; this.d.color = s.paint; R.draw('escooter', this.d, .85); }
+    const p = this.ctx.camera.position; for (const s of this.list) { if (s.v || s.away || Math.abs(s.x - p.x) > SEE || Math.abs(s.z - p.z) > SEE) continue; if (!s.m) { const o = this.q; o.position.set(s.x, s.y + (s.fallen ? .1 : 0), s.z); o.rotation.set(0, -s.heading, -(s.fallen ? 1.42 * s.fallen : -.13), 'YXZ'); o.updateMatrix(); s.m = o.matrix.clone(); } this.d.matrix = s.m; this.d.color = s.paint; R.draw('escooter', this.d, .85); }
   }
 }

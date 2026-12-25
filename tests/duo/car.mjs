@@ -1,0 +1,16 @@
+/** A drives, B rides along, A leaves, B takes the car over. */
+const F = "const f=[...N.friends.values()][0];";
+export default async ({ check, run, wait, shot }) => {
+  await run(0, "c.player.teleport(-20,50,2);window.car=c.vehicles.spawn('estate',-24,46,Math.PI,{color:0xb3161b});c.player.enter(car);return 1"); await run(1, "c.player.teleport(-20.5,46,0);return 1"); await wait(2);
+  const s = await run(1, F + "const v=f.vehicle;return {drive:f.driving,spec:v?.spec.id,color:v?.color,d:v?Math.hypot(v.pos.x+24,v.pos.z-46):-1,offer:c.player.interaction?.label}"); check('B sees A in the red estate', s.drive && s.spec === 'estate' && s.color === 0xb3161b && s.d < 1, s); check('B is offered a seat', /Ride with/.test(s.offer ?? ''), s.offer ?? 'none');
+  await run(1, "c.player.interaction?.run(c);return 1"); await wait(1.2); const r = await run(1, "({st:c.player.state,net:!!c.player.vehicle?.userData.net,place:c.player.vehicle?.userData.place})"); check('B rides along in seat 1', r.st === 'passenger' && r.net && r.place === 1, r);
+  const seen = await run(0, F + "return {same:f.vehicle===car,driving:f.driving,x:+(f.pos.x-car.pos.x).toFixed(2)}"); check('A sees B in the car', seen.same && !seen.driving, seen);
+  if (process.env.SHOT) await shot(0, process.env.SHOT + '-in.png', 16);
+  await run(0, "c.input.virtual.y=1;return 1"); await wait(1.2);
+  const o = await run(1, "const v=c.player.vehicle,o=[];for(let i=0;i<110;i++){o.push([performance.now(),v.pos.x,v.pos.z,c.player.pos.x-v.pos.x,v.speed]);await new Promise(r=>setTimeout(r,16))}return o"); await run(0, "c.input.virtual.y=0;c.input.virtual.down.add('handbrake');return 1");
+  const sp = []; for (let i = 8; i < o.length; i += 8) sp.push(Math.hypot(o[i][1] - o[i - 8][1], o[i][2] - o[i - 8][2]) / (o[i][0] - o[i - 8][0]) * 1000); const jerk = Math.max(...sp.slice(1).map((v, i) => Math.abs(v - sp[i]))); check('the drive is smooth for B', sp.at(-1) > 5 && jerk < 3, 'm/s', sp.map(v => +v.toFixed(1))); check('B stays in the car', o.every(q => Math.abs(q[3]) < .01));
+  await wait(3); await run(0, "c.input.virtual.down.clear();c.player.exit();return 1"); await wait(1.2); await run(1, "c.player.exit();return 1"); await wait(.8);
+  const p = await run(1, "const v=c.vehicles.nearest(c.player.pos.x,c.player.pos.z,8,v=>!!v.userData.net&&v.spec.id==='estate');window.took=v;const ok=v&&!v.userData.noEnter&&c.player.enter(v);return {ok,mode:v?.mode,health:v?.health}"); check('B takes the car over', p.ok, p); await wait(1.2);
+  const q = await run(0, F + "const L=[...c.vehicles.all].filter(v=>v.spec.id==='estate'&&v.color===0xb3161b&&v.pos.distanceTo(f.pos)<6);return {gone:!c.vehicles.all.has(car),cars:L.length,driving:f.driving,net:!!f.vehicle?.userData.net}"); check('A gave the car up and sees one car with B at the wheel', q.gone && q.cars === 1 && q.driving && q.net, q);
+  await run(0, "c.player.pos;const f=[...N.friends.values()][0];N.join(f.peer);return 1"); await wait(1); const j = await run(0, "({st:c.player.state,net:!!c.player.vehicle?.userData.friend})"); check('A joins B in the car from anywhere', j.st === 'passenger' && j.net, j); if (process.env.SHOT) await shot(1, process.env.SHOT + '-over.png', 16);
+};

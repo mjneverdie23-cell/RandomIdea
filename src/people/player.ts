@@ -87,7 +87,7 @@ export class Player implements PlayerService {
     } return bv ? { v: bv, d: Math.max(0, bd) + .5 } : null;
   }
   private approach(v: Vehicle) { if (v.driver === 'player' || this.state === 'ragdoll') return; if (v.driver === 'ai') { v.controls.throttle = 0; v.controls.brake = 1; } const p = this.ctx.vehicles.exitPoint(v); this.seq = { v, t: 0, phase: 'walk', x: p.x, z: p.z }; this.aiming = this.armed = false; }
-  private tryExit() { const v = this.vehicle!; if (this.state === 'passenger' && Math.abs(v.speed) > 1.5) { this.ctx.ui.toast('Wait for the next stop'); return; } this.exit(); }
+  private tryExit() { const v = this.vehicle!; if (this.state === 'passenger' && Math.abs(v.speed) > 1.5) { this.ctx.ui.toast(v.userData.friend ? 'Wait until it stops' : 'Wait for the next stop'); return; } this.exit(); }
 
   private ride(dt: number, playing: boolean) {
     const v = this.vehicle!, i = this.ctx.input, c = v.controls, k = v.spec.kind; if (this.state !== 'passenger' && !this.ctx.vehicles.all.has(v)) { this.vehicle = null; this.state = 'foot'; this.object.visible = true; this.teleport(this.pos.x, this.pos.z, this.heading, this.pos.y + 1); return; }
@@ -162,7 +162,7 @@ export class Player implements PlayerService {
   private pose(dt: number) {
     const f = this.figure, o = this.object, v = this.vehicle; o.rotation.set(0, -this.heading, 0);
     if (v) {
-      const s = this.ctx.vehicles.seat(v); o.visible = s.pose !== 'hidden' && this.view !== 'first'; o.position.copy(s.pos); const fit = s.pose === 'sit' ? seatFit(v.spec.kind, v.spec.size[1], s.pos.y - v.pos.y) : 1; o.scale.setScalar(fit); if (s.pose === 'sit') o.position.y -= this.state === 'passenger' ? .47 : .07; o.rotation.set(v.pitch, -v.heading, -v.roll, 'YXZ'); if (this.state !== 'dead') f.play(s.pose === 'stand' ? (v.spec.kind === 'escooter' ? 'scooter' : 'idle') : s.pose === 'ride' ? 'ride' : this.state === 'passenger' ? 'sit' : 'drive', { fade: .15 }); f.update(dt); return;
+      const s = this.ctx.vehicles.seat(v, this.state === 'passenger' ? v.userData.place ?? 0 : 0); o.visible = s.pose !== 'hidden' && this.view !== 'first'; o.position.copy(s.pos); const fit = s.pose === 'sit' ? seatFit(v.spec.kind, v.spec.size[1], s.pos.y - v.pos.y) : 1; o.scale.setScalar(fit); if (s.pose === 'sit') o.position.y -= this.state === 'passenger' ? .47 : .07; o.rotation.set(v.pitch, -v.heading, -v.roll, 'YXZ'); if (this.state !== 'dead') f.play(s.pose === 'stand' ? (v.spec.kind === 'escooter' ? 'scooter' : 'idle') : s.pose === 'ride' ? 'ride' : this.state === 'passenger' ? 'sit' : 'drive', { fade: .15 }); f.update(dt); return;
     }
     o.scale.setScalar(1); o.position.copy(this.pos); o.visible = this.view !== 'first' || this.state === 'dead'; const sp = Math.hypot(this.vel.x, this.vel.z); f.aimPitch = this.aiming ? this.pitch : 0;
     if (this.state === 'foot' && this.ctx.state.mode !== 'busted') {

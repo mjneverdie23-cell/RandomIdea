@@ -14,7 +14,7 @@ export class Bybanen {
   constructor(ctx: Ctx, bodies: Bodies, fleet: CarFleet | null, routes: RouteData[], view: RailView, plats: Platforms, rides: Rides) {
     this.b = bodies; this.fleet = fleet; const R = routes.filter(r => r.kind === 'tram').map((r, i) => makeRoute(r, i ^ 1, (_x, z) => z < 700 ? 9.5 : z < 1500 ? 12.5 : 16.5, (_n, x, z) => plats.near(x, z)));
     const X = findCrossings(ctx.roads, R.map(r => r.path)); R.forEach((r, i) => { r.crossings = X.byPath[i]; }); if (fleet) fleet.sim.crossings = X.byEdge;
-    this.sim = new TramSim(R, [Math.max(3, Math.round(7 * Math.min(1, ctx.settings.density + .2))), 6]); view.masts_(R.map(r => ({ path: r.path, tun: r.data.tun, h: 5.6, every: 34 })));
+    this.sim = new TramSim(R, [7, 6]); view.masts_(R.map(r => ({ path: r.path, tun: r.data.tun, h: 5.6, every: 34 })));
     const serve = new Map<string, Set<string>>(); for (const r of R) for (const s of r.stops) { let q = serve.get(s.name); if (!q) serve.set(s.name, q = new Set()); q.add(r.data.line); }
     for (const [i, r] of R.entries()) {
       for (const s of r.stops) { const tag = [...serve.get(s.name)!].sort().join(','), a = Math.max(1, s.s - LENGTH + 1), e = plats.add(s.name, tag, r.path, a, s.s + .5, .3); this.stand.set(`${i}:${s.name}`, e); if (!this.stopOf.has(s.name)) { const p = r.path.at(s.mid), q: TransitStop = { id: `tram-${this.stopOf.size}`, name: s.name, kind: 'tram', x: p.x, y: p.y, z: p.z }; this.stopOf.set(s.name, q); ctx.traffic.stops.push(q); } }

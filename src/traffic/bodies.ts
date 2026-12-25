@@ -26,9 +26,9 @@ export class Bodies {
   gather(ctx: Ctx) {
     if (this.tick++ % 3) return; const P = ctx.player, L = this.obstacles; L.length = 0; let n = 0;
     const person = (x: number, y: number, z: number, vx: number, vz: number) => { const o = this.slot(n++); o.x = x; o.y = y; o.z = z; o.hw = o.hl = .35; o.sin = 0; o.cos = 1; o.vx = vx; o.vz = vz; o.person = true; o.agent = null; o.body = null; L.push(o); };
-    const car = (v: Vehicle) => { if (v.userData.agent || v.userData.rail || v.spec.kind === 'ferry' || v === P.vehicle && P.state === 'passenger') return; const o = this.slot(n++); o.x = v.pos.x; o.y = v.pos.y; o.z = v.pos.z; o.hw = v.spec.size[0] / 2; o.hl = v.spec.size[2] / 2; o.sin = Math.sin(v.heading); o.cos = Math.cos(v.heading); o.vx = v.vel.x; o.vz = v.vel.z; o.person = false; o.agent = null; o.body = v; L.push(o); };
+    const car = (v: Vehicle) => { if (v.userData.agent || v.userData.rail || v.spec.kind === 'ferry' || v === P.vehicle && P.state === 'passenger' && !v.userData.net) return; const o = this.slot(n++); o.x = v.pos.x; o.y = v.pos.y; o.z = v.pos.z; o.hw = v.spec.size[0] / 2; o.hl = v.spec.size[2] / 2; o.sin = Math.sin(v.heading); o.cos = Math.cos(v.heading); o.vx = v.vel.x; o.vz = v.vel.z; o.person = false; o.agent = null; o.body = v; L.push(o); };
     this.near.length = 0; if (this.real) for (const v of ctx.vehicles.within(P.pos.x, P.pos.z, 380, this.near)) car(v); for (const v of this.boxes) car(v);
-    if (P.state === 'foot' && ctx.params.get('fly') !== '1') person(P.pos.x, P.pos.y, P.pos.z, P.vel.x, P.vel.z); for (const p of ctx.people.all) if (Math.abs(p.pos.x - P.pos.x) < 160 && Math.abs(p.pos.z - P.pos.z) < 160) person(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.z);
+    if (P.state === 'foot' && ctx.params.get('fly') !== '1') person(P.pos.x, P.pos.y, P.pos.z, P.vel.x, P.vel.z); for (const p of ctx.net?.people ?? []) person(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.z); for (const p of ctx.people.all) if (Math.abs(p.pos.x - P.pos.x) < 160 && Math.abs(p.pos.z - P.pos.z) < 160) person(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.z);
     this.others = L.slice(); for (const f of this.extra) for (const o of f()) L.push(o);
   }
   /** Boxes have no vehicle system that moves them. */

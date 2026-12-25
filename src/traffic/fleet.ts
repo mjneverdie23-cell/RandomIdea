@@ -11,7 +11,7 @@ const MIX: [id: string, weight: number, parked: number][] = [['ev', 30, 26], ['e
 /** Share of full traffic for each hour. */
 const HOURS = [.22, .15, .12, .1, .14, .3, .65, 1, 1, .85, .8, .85, .9, .9, .95, 1.05, 1.1, 1, .85, .75, .65, .55, .45, .32];
 export class CarFleet {
-  name = 'cars'; sim: RoadSim; private b: Bodies; private field: ParkedField; private left: Vehicle[] = []; private standing = new Map<number, { v: Vehicle; slot: Slot }>(); private gone = new Set<number>(); private streamT = 0; private wish: Slot[] = [];
+  name = 'cars'; sim: RoadSim; /** another player's traffic is on screen */ quiet = false; private b: Bodies; private field: ParkedField; private left: Vehicle[] = []; private standing = new Map<number, { v: Vehicle; slot: Slot }>(); private gone = new Set<number>(); private streamT = 0; private wish: Slot[] = [];
   constructor(ctx: Ctx, bodies: Bodies, net: LaneNet, field: ParkedField) {
     this.b = bodies; this.field = field;
     const host: Host = { spawn: (k, x, y, z, h) => bodies.spawn(k.id, x, y, z, h) as any, remove: b => bodies.remove(b as any), taken: b => { const v = b as unknown as Vehicle; return v.mode !== 'kinematic' || v.driver === 'player' || !bodies.exists(v); } };
@@ -20,10 +20,12 @@ export class CarFleet {
     ctx.bus.on('vehicle:crash', e => { const a: Agent | undefined = e.vehicle.userData.agent; if (a) { if (e.impulse > 7) { e.vehicle.mode = 'dynamic'; } else { a.held = Math.max(a.held, 3); a.horn = .7; } } this.sim.frighten(e.x, e.z, 18, 2); });
     ctx.bus.on('crime', e => { if (e.type === 'assault' || e.type === 'explosion' || e.type === 'hit-ped') this.sim.frighten(e.x, e.z, 45, 9); });
   }
+  /** Everything on the road except standing parked cars. */
+  moving(): Vehicle[] { return [...this.sim.agents.map(a => a.body as unknown as Vehicle), ...this.left.filter(v => this.b.exists(v))]; }
   /** Stolen or wrecked: hazard lights on, and it stays until nobody is near. */
   private abandon(v: Vehicle) { if (!this.b.exists(v)) return; delete v.userData.agent; if (v.driver === 'ai') { v.driver = 'none'; v.blinker = 2; v.controls.throttle = 0; v.controls.brake = 1; v.controls.handbrake = true; } v.controls.horn = false; this.left.push(v); }
   update(dt: number, ctx: Ctx) {
-    const s = this.sim, P = ctx.player.pos, d = ctx.settings.density * +(ctx.params.get('cars') ?? 1); s.others = this.b.obstacles; s.target = Math.round(45 * d * HOURS[Math.floor(ctx.state.hour) % 24]); s.buses = Math.round(s.target / 9); s.update(dt, { x: P.x, z: P.z, sees: this.b.sees });
+    const s = this.sim, P = ctx.player.pos, d = ctx.settings.density * +(ctx.params.get('cars') ?? 1); s.others = this.b.obstacles; s.target = Math.round(45 * d * HOURS[Math.floor(ctx.state.hour) % 24]); s.buses = Math.round(s.target / 9); if (this.quiet) s.clear(); else s.update(dt, { x: P.x, z: P.z, sees: this.b.sees });
     for (const a of s.agents) if ((a.body as unknown as Vehicle).controls.brake > .5) { a.held = .6; (a.body as unknown as Vehicle).controls.brake = 0; }
     const night = ctx.env.uniforms.uNight.value > .25 || ctx.state.weather !== 'clear'; for (const a of s.agents) (a.body as unknown as Vehicle).lights = night;
     if ((this.streamT -= dt) <= 0) { this.streamT = .25; this.stream(ctx); this.sweep(ctx); }
