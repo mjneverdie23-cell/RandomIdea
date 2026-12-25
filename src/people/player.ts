@@ -66,6 +66,7 @@ export class Player implements PlayerService {
     const dead = this.state === 'dead', q = dead ? HOSPITAL : STATION, s = this.ctx.state; if (this.vehicle) this.leave(); this.state = 'foot'; this.rag = this.up = 0; addMoney(this.ctx, -Math.min(1500, Math.round(s.money * .1))); if (!dead) s.flags.ammo = 0;
     this.stam = 100; this.view = 'third'; this.pitch = -.12; setState(this.ctx, { health: 100, stamina: 100, wanted: 0, mode: 'playing' }); this.teleport(q.x, q.z, q.h); this.figure.play('idle', { restart: true }); this.hooks.respawn?.(); this.ctx.bus.emit('player:respawn', {});
   }
+  shove(x: number, z: number) { if (this.state === 'foot') { this.vel.x += x; this.vel.z += z; } }
   tumble(t = 1.4) { if (this.state === 'dead') return; this.state = 'ragdoll'; this.seq = this.mantle = null; this.rag = t; this.up = 0; this.act = null; this.figure.play('knock', { fade: .1, restart: true }); }
 
   // ---- frame
