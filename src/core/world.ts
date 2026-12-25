@@ -52,6 +52,8 @@ export class World {
   heights!: Float32Array; sdf!: Uint8Array; surface!: Uint8Array;
   buildings: Building[] = []; areas: Area[] = []; props: Prop[] = []; lines: { k: string; p: number[] }[] = []; pois: { c: string; x: number; z: number; n?: string }[] = [];
   sea: number[][][] = []; lakes: Lake[] = [];
+  /** Spots where no plants may grow (tunnel mouths). Filled by ground, read by env. */
+  keepClear: { x: number; z: number; r: number }[] = [];
   private walls: (number[] | undefined)[] = new Array(GN * GN);       // flat [x0,z0,x1,z1,building] per wall
   private inside: (number[] | undefined)[] = new Array(GN * GN);      // building ids overlapping the cell
   private decks: (number[] | undefined)[] = new Array(GN * GN);       // [x0,y0,z0,x1,y1,z1,halfW,kind(1 bridge,2 tunnel),edge]
