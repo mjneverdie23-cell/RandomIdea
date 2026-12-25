@@ -99,7 +99,7 @@ export class World {
   }
   isWater(x: number, z: number) { return this.shore(x, z) < 0; }
   /** Calm water level at a point known to be water: 0 for the sea, else the lake's own level. */
-  waterLevel(x: number, z: number): number { for (const l of this.lakes) if (pointInRing(l.r[0], x, z)) return l.y; return 0; }
+  waterLevel(x: number, z: number): number { for (const l of this.lakes) if (pointInRing(l.r[0], x, z)) return l.y; const h = this.heightAt(x, z); return h > 6.5 ? h - .3 : 0; }      // just outside a simplified lake outline
   /** SURF.* code of the ground raster (2 m cells). */
   surfaceAt(x: number, z: number): number { const ix = Math.max(0, Math.min(4095, (x + HALF) / 2 | 0)), iz = Math.max(0, Math.min(4095, (z + HALF) / 2 | 0)); return this.surface[iz * 4096 + ix]; }
 
@@ -109,12 +109,12 @@ export class World {
    */
   groundAt(x: number, z: number, yHint = Infinity, out: Ground = { y: 0, nx: 0, ny: 1, nz: 0, surface: 1, water: false, deck: null }): Ground {
     const reach = yHint + 1.2, water = this.isWater(x, z), ty = water ? this.waterLevel(x, z) : this.heightAt(x, z);
-    let best = ty, kind = 0, slope = 0, dx = 0, dz = 0, tube = Infinity; if (ty > reach) best = -Infinity; const D = this.decks[cellOf(z) * GN + cellOf(x)];
+    let best = ty, kind = 0, slope = 0, dx = 0, dz = 0, near = Infinity; if (ty > reach) best = -Infinity; const D = this.decks[cellOf(z) * GN + cellOf(x)];
     if (D) for (let i = 0; i < D.length; i += 9) {
       const x0 = D[i], z0 = D[i + 2], ex = D[i + 3] - x0, ez = D[i + 5] - z0, L2 = ex * ex + ez * ez || 1e-6, t = ((x - x0) * ex + (z - z0) * ez) / L2; if (t < -.02 || t > 1.02) continue;
       const d = Math.abs((x - x0) * ez - (z - z0) * ex) / Math.sqrt(L2); if (d > D[i + 6]) continue; const y = D[i + 1] + (D[i + 4] - D[i + 1]) * Math.max(0, Math.min(1, t)); if (y > reach) continue;
-      const off = Math.abs(y - yHint);
-      if (D[i + 7] === 2 ? off < tube && off <= Math.abs(ty - yHint) + .02 && ty > y - .3 : y > best && tube === Infinity) { best = y; kind = D[i + 7]; const L = Math.sqrt(L2); slope = (D[i + 4] - D[i + 1]) / L; dx = ex / L; dz = ez / L; if (kind === 2) tube = off; }
+      const off = Math.abs(y - yHint), fit = Math.abs(y - yHint + .4);      // callers ask from ~0.3-0.5 m above the floor they stand on
+      if (D[i + 7] === 2 ? fit < near && ty > y - .3 && (ty - y < 1.4 || off <= Math.abs(ty - yHint) + .02) : kind === 2 ? fit < near : y > best) { best = y; kind = D[i + 7]; const L = Math.sqrt(L2); slope = (D[i + 4] - D[i + 1]) / L; dx = ex / L; dz = ez / L; near = fit; }
     }
     if (best === -Infinity) best = ty;
     out.y = best; out.water = water && !kind; out.deck = kind === 1 ? 'bridge' : kind === 2 ? 'tunnel' : null;
