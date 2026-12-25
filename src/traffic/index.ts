@@ -8,6 +8,7 @@ import { RoadSim, type Body, type CarKind, type Obstacle } from './cars.ts';
 import { ParkedField } from './parked.ts';
 import { CarFleet } from './fleet.ts';
 import { Bodies } from './bodies.ts';
+import { tramOnly } from './crossings.ts';
 import { Bybanen } from './bybanen.ts';
 import { Platforms } from './platforms.ts';
 import { RailView } from './railview.ts';
@@ -26,9 +27,9 @@ export function create(): System {
     name: 'traffic',
     async init(ctx) {
       const service: TrafficService = { stops: [], lines: [], signal: () => null }; ctx.traffic = service;
-      const net = new LaneNet(ctx.roads); bodies = new Bodies(ctx);
+      const routes = await loadJson<RouteData[]>('routes'), net = new LaneNet(ctx.roads, n => off(ctx, 'tram') ? new Set() : tramOnly(ctx.roads, w => n.side(w), routes.filter(r => r.kind === 'tram').map(r => new Poly(r.p)))); bodies = new Bodies(ctx);
       if (!off(ctx, 'cars')) { fleet = new CarFleet(ctx, bodies, net, new ParkedField(ctx.world, ctx.roads, net)); parts.push(fleet); }
-      const routes = await loadJson<RouteData[]>('routes'), rails = new RailView(ctx), plats = new Platforms(ctx), rides = new Rides(); parts.push({ name: 'rails', update() {}, late() { rails.update(); plats.update(); } });
+      const rails = new RailView(ctx), plats = new Platforms(ctx), rides = new Rides(); parts.push({ name: 'rails', update() {}, late() { rails.update(); plats.update(); } });
       let tram: Bybanen | null = null, harbour: Harbour | null = null; if (!off(ctx, 'tram')) { tram = new Bybanen(ctx, bodies, fleet ?? null, routes, rails, plats, rides); parts.push(tram); }
       if (!off(ctx, 'ships')) { harbour = new Harbour(ctx, bodies, routes, rides); parts.push(harbour); }
       plats.pillars('Bygarasjen');

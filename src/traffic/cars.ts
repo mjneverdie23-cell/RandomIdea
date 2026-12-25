@@ -10,6 +10,8 @@ export type Light = 'green' | 'amber' | 'red' | null;
 export interface Lights { /** light for a way entering a signalled junction */ light(way: number): Light; controlled(way: number): boolean }
 /** A place where a street crosses the tram line. */
 export interface Crossing { x: number; z: number; closed: boolean }
+/** The same seen from the road: where along the edge it is and the stretch to keep free. */
+export interface RoadCrossing { t: number; lo: number; hi: number; c: Crossing }
 export interface View { x: number; z: number; /** can the player see this spot? */ sees(x: number, y: number, z: number): boolean }
 
 /** Anything a driver must not hit. Boxes: half width, half length, heading. */
@@ -27,7 +29,7 @@ const follow = (v: number, vt: number, gap: number, vl: number, s0: number, a: n
 export class RoadSim {
   net: LaneNet; world: World | null; host: Host; kinds: CarKind[] = []; lights: Lights = { light: () => null, controlled: () => false };
   agents: Agent[] = []; /** filled by the owner before every think: trams, parked cars, people, the player */
-  others: Obstacle[] = []; crossings = new Map<number, { t: number; c: Crossing }[]>(); busStops = new Map<number, number[]>();
+  others: Obstacle[] = []; crossings = new Map<number, RoadCrossing[]>(); busStops = new Map<number, number[]>();
   /** wanted number of moving vehicles, and how many of them are buses */
   target = 45; buses = 5; rand: () => number; near = 100; far = 350; stats = { stuck: 0, spawned: 0, removed: 0, released: 0 };
   onTaken: (a: Agent) => void = () => {}; onHorn: (a: Agent) => void = () => {};
@@ -53,7 +55,7 @@ export class RoadSim {
     const p = L.p; if (!a.X.length) this.push(a, p[0], p[1], p[2], lim); const base = a.S[a.S.length - 1];
     for (let i = last || a.X.length ? 3 : 0; i < p.length; i += 3) this.push(a, p[i], p[i + 1], p[i + 2], lim);
     const total = a.S[a.S.length - 1] - base, sOf = (t: number) => base + clamp((w & 1 ? e.len - t : t) - L.trimA, 0, total);
-    for (const c of this.crossings.get(w >> 1) ?? []) a.gates.push({ a, kind: 'rail', s: sOf(c.t) - 4.6, e: sOf(c.t) + 4, move: null, node: -1, way: -1, go: false, cross: c.c, dwell: 0 });
+    for (const c of this.crossings.get(w >> 1) ?? []) { const from = (w & 1 ? e.len - c.hi : c.lo) - L.trimA, j = a.gates[a.gates.length - 1], back = from < -.5 && last && j?.kind === 'junction' && j.move?.to === w; a.gates.push({ a, kind: 'rail', s: back ? j.s - .05 : base + Math.min(from, total), e: base + Math.max(from + 1, (w & 1 ? e.len - c.lo : c.hi) - L.trimA), move: null, node: -1, way: -1, go: false, cross: c.c, dwell: 0 }); }
     if (a.kind.bus) for (const t of this.busStops.get(w) ?? []) a.gates.push({ a, kind: 'stop', s: sOf(t), e: sOf(t) + 1, move: null, node: -1, way: -1, go: false, cross: null, dwell: 9 + this.rand() * 7 });
     if (a.gates.length > 1) a.gates.sort((x, y) => x.s - y.s);
     a.ways.push({ w, inner, end: a.S[a.S.length - 1] }); void fromT;
@@ -114,9 +116,15 @@ export class RoadSim {
       const o = q.a; if (o === a || !q.move || !g.move || !this.net.conflict(q.move, g.move)) continue; const of = o.s + o.kind.l / 2;
       if (q.go || of > q.s + .3) { if (o.s - o.kind.l / 2 > q.e) continue; if (o.v < .2 && o.wait > 6 && a.wait > 8 && o.block?.agent === a) continue; return true; }
       if (q.way >= 0 && this.lights.light(q.way) !== 'green') continue; if (!this.prior(q.move, g.move)) continue;
-      const d = q.s - of, t = o.v < .6 ? (d < 4 ? 1.2 : 99) : d / o.v; if (t > clear) continue; if (o.v < .3 && a.wait > 2 + (a.id % 5) * .5 && (a.wait > o.wait || a.wait > 9)) continue; return true;
+      const d = q.s - of, t = o.v < .6 ? (d < 4 ? 1.2 : 99) : d / o.v; if (t > (a.wait > 15 ? Math.min(clear, 2) : clear)) continue; if (o.v < .3 && a.wait > 2 + (a.id % 5) * .5 && (a.wait > o.wait || a.wait > 9)) continue; return true;
     }
     return false;
+  }
+  /** Never stop on the tracks: is there space behind the crossing? */
+  private roomBeyond(a: Agent, g: Gate, D: number): boolean {
+    const need = g.e - g.s + a.kind.l + 1; if (a.block && a.gap < D + need && Math.hypot(a.block.vx, a.block.vz) < 1.5) return false;
+    for (const q of a.gates) { if (q === g || q.s < g.s) continue; if (q.s > g.s + need) break; if (q.kind === 'rail') { if (q.cross!.closed) return false; continue; } if (q.kind === 'stop' && q.dwell > 0) return false; if (q.way >= 0 && this.lights.light(q.way) !== 'green') return false; }
+    return true;
   }
   // ---- decisions
   private think(a: Agent) {
@@ -128,12 +136,13 @@ export class RoadSim {
     acc = v > vt + .3 ? Math.max(-4.5, (vt - v) * 1.6) : Math.min(acc, k.accel * (1 - (v / Math.max(.3, vt)) ** 4));
     // whatever stands or drives in front
     if (this.scan(a, reach)) { const o = a.block!, f = Math.max(0, o.vx * Math.sin(a.body.heading) - o.vz * Math.cos(a.body.heading)), t = follow(v, Math.max(vt, .5), a.gap, f, o.agent ? 1.9 : o.person ? 2.6 : 3.4, k.accel); if (t < acc) { acc = t; why = 'block'; } }
+    let trapped = false, rails = -1e9;   // standing on the rails with a tram coming: get off, whatever the lights say
     for (const g of a.gates) {
-      const D = g.s - front; if (D > reach) break; if (g.go || D < -.6) { if (g.kind !== 'stop') { g.go = true; continue; } } let stop = false;
-      if (g.kind === 'rail') { if (g.cross!.closed && D > v * v / 14 - 1) stop = true; if (stop) why = 'rail'; }
+      const D = g.s - front; if (g.kind === 'rail' && g.go) { rails = Math.max(rails, g.e); if (g.cross!.closed) trapped = true; } if (D > reach) break; if (g.go || D < -.6) { if (g.kind !== 'stop') { g.go = true; continue; } } let stop = false;
+      if (g.kind === 'rail') { if (D > v * v / 14 - 1 && g.s > rails + k.l + 1 && (g.cross!.closed || D < brake + 9 && !this.roomBeyond(a, g, D))) stop = true; if (stop) why = 'rail'; }
       else if (g.kind === 'stop') { if (g.dwell <= 0 || D < -3) continue; stop = true; why = 'stop'; }
       else {
-        const col = g.way >= 0 ? this.lights.light(g.way) : null; if (a.panic <= 0 && (col === 'red' || col === 'amber' && D > v * v / 9)) { stop = true; why = 'signal'; }
+        const col = g.way >= 0 ? this.lights.light(g.way) : null; if (a.panic <= 0 && !trapped && (col === 'red' || col === 'amber' && D > v * v / 9)) { stop = true; why = 'signal'; }
         else if (this.net.deg[g.node] >= 3) {
           const minor = g.way < 0 && this.net.g.nodes[g.node].edges.some(id => (this.net.ok[id * 2] || this.net.ok[id * 2 + 1]) && this.net.rank(id * 2) < this.net.rank(g.move!.from) - .9); if (minor && a.panic <= 0) { const lim = Math.sqrt(20 + 2 * 2.2 * Math.max(0, D)); if (v > lim) acc = Math.min(acc, (lim - v) * 2); }
           if (D < brake + 7 + v * .5) { if (this.mustWait(a, g, Math.max(0, D))) { stop = true; why = 'yield'; } else if (a.block && a.gap < D + g.e - g.s + k.l + .8 && Math.hypot(a.block.vx, a.block.vz) < 1.2 && a.wait < 25 && a.gap > D - 1) { stop = true; why = 'exit'; } else if (D < Math.max(1.2, v * v / 8 + .8)) { g.go = true; continue; } }
@@ -147,7 +156,7 @@ export class RoadSim {
   }
   /** Something stationary blocks the lane: look for room to pass it. */
   private goRound(a: Agent) {
-    const o = a.block!; if (Math.hypot(o.vx, o.vz) > .3 || o.agent && (o.agent.queue || o.agent.wait < 14 && !o.agent.held) || a.kind.big && a.wait < 8) return; const end = a.s + a.kind.l / 2 + a.gap + 2 * Math.max(o.hl, o.hw) + 3, reach = end - a.s + 3, gap = a.gap;
+    const o = a.block!; if (Math.hypot(o.vx, o.vz) > .3 || o.agent && (o.agent.queue || o.agent.wait < 60 && !o.agent.held) || a.kind.big && a.wait < 8) return; const end = a.s + a.kind.l / 2 + a.gap + 2 * Math.max(o.hl, o.hw) + 3, reach = end - a.s + 3, gap = a.gap;
     for (const lat of [-1.7, -2.3, -2.9, 1.5, -3.5, 2.2]) {
       if (this.scan(a, reach, lat)) { continue; } let bad = false;
       if (this.world) for (let s = a.s + 2; s < end && !bad; s += 2.5) { this.point(a, s, this.idx(a, s), this.P, lat); bad = this.world.buildingAt(this.P.x, this.P.z, this.P.y + .4, 1) >= 0 || this.world.isWater(this.P.x, this.P.z); }
@@ -182,7 +191,7 @@ export class RoadSim {
   private trySpawn(view: View, min: number, wantBus: boolean): boolean {
     const r = Math.sqrt(min * min + this.rand() * (this.far * this.far - min * min)), th = this.rand() * 2 * Math.PI, x = view.x + Math.cos(th) * r, z = view.z + Math.sin(th) * r, L = this.cells.get(Math.floor(x / 100) * 4096 + Math.floor(z / 100)); if (!L) return false;
     const kind = pick(this.kinds.filter(k => k.bus === wantBus), k => k.weight, this.rand()); if (!kind) return false;
-    const w = pick(L, q => { const e = this.net.edge(q); return kind.big && (e.cls > (kind.bus ? 4 : 5) || e.len < kind.l + 6) ? 0 : SPAWN[e.cls] * Math.min(120, e.len); }, this.rand()), e = this.net.edge(w); if (kind.big && e.cls > (kind.bus ? 4 : 5)) return false;
+    const w = pick(L, q => { const e = this.net.edge(q); return kind.big && (e.cls > 4 || e.len < kind.l + 6) ? 0 : SPAWN[e.cls] * Math.min(120, e.len); }, this.rand()), e = this.net.edge(w); if (kind.big && e.cls > 4) return false;
     const t = this.rand() * e.len, p = this.net.g.at(e, t), d = Math.hypot(p.x - view.x, p.z - view.z); if (d < min || d > this.far + 60 || Math.abs(p.x) > 4060 || Math.abs(p.z) > 4060) return false; if (d < 320 && view.sees(p.x, p.y + 1.2, p.z)) return false; return !!this.add(w, t, kind);
   }
   /** Boxes of all driven cars, as of the last refresh. */

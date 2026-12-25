@@ -12,9 +12,10 @@ export const SPAWN = [2.4, 2.4, 2.2, 1.8, 1.3, .6, .45, .15, .04];
 export class LaneNet {
   g: RoadGraph; ok: Uint8Array; /** number of drivable edges meeting at a node */ deg: Uint8Array; ring: Uint8Array;
   exits = new Set<number>(); private lanes = new Map<number, Lane>(); private moves = new Map<number, Move>(); private clash = new Map<number, boolean>(); private nMoves = 0;
-  constructor(g: RoadGraph) {
+  constructor(g: RoadGraph, closed?: (net: LaneNet) => Set<number>) {
     this.g = g; const E = g.edges, N = g.nodes; this.ok = new Uint8Array(E.length * 2); this.deg = new Uint8Array(N.length); this.ring = new Uint8Array(E.length);
     for (const e of E) { if (e.cls > 8 || e.a === e.b || e.flags & FLAG.driveway) continue; if (e.oneway >= 0) this.ok[e.id * 2] = 1; if (e.oneway <= 0) this.ok[e.id * 2 + 1] = 1; }
+    if (closed) for (const w of closed(this)) this.ok[w] = 0;
     // drop ways that lead into a dead end (nobody wants to watch forty three-point turns); roads leaving the map stay
     let work = E.map(e => e.id * 2).concat(E.map(e => e.id * 2 + 1)).filter(w => this.ok[w]);
     while (work.length) { const again: number[] = []; for (const w of work) { if (!this.ok[w]) continue; const n = this.end(w), q = N[n]; if (Math.max(Math.abs(q.x), Math.abs(q.z)) > HALF - 60) { this.exits.add(n); continue; } if (!this.next(w).length) { this.ok[w] = 0; for (const id of N[this.start(w)].edges) for (const v of [id * 2, id * 2 + 1]) if (this.ok[v] && this.end(v) === this.start(w)) again.push(v); } } work = again; }
@@ -79,5 +80,5 @@ export class LaneNet {
   }
   /** Lower is more important. */
   rank(w: number): number { const e = this.edge(w); return this.ring[e.id] ? -1 : e.cls <= 1 ? 1 : e.cls + (e.flags & FLAG.link ? .5 : 0); }
-  weight(from: number, to: number, big: boolean): number { const a = this.edge(from), b = this.edge(to), t = Math.abs(wrap(this.dir(to, 0) - this.dir(from, 1))); return CHOOSE[b.cls] * Math.exp(-t * .75) * (a.name && a.name === b.name ? 2.2 : 1) * (t > 2.4 ? .02 : 1) * (big && b.cls > 4 ? b.cls > 5 ? .002 : .05 : 1) * (b.flags & FLAG.link ? .6 : 1); }
+  weight(from: number, to: number, big: boolean): number { const a = this.edge(from), b = this.edge(to), t = Math.abs(wrap(this.dir(to, 0) - this.dir(from, 1))); return CHOOSE[b.cls] * Math.exp(-t * .75) * (a.name && a.name === b.name ? 2.2 : 1) * (t > 2.4 ? .02 : 1) * (big && b.cls > 4 ? b.cls > 5 ? .001 : .01 : 1) * (b.flags & FLAG.link ? .6 : 1); }
 }
