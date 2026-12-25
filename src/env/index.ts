@@ -33,14 +33,14 @@ export function create(): System {
       const noise = cloudNoise(); sky = new Sky(renderer, noise); scene.add(sky.mesh); weather = new WeatherSim(ctx); sun = new SunShadow(ctx); lamps = new Lamps(ctx); ambient = new THREE.AmbientLight(0xffffff, .05); fill = new THREE.HemisphereLight(0xffffff, 0x888888, 1); scene.add(ambient, fill);
       ctx.env = {
         uniforms, sun: sun.light, render: c => {
-          const q = c.settings.quality; if (!c.settings.postfx || q === 'low' || q === 'medium') { c.renderer.render(c.scene, c.camera); return; }
+          const q = c.settings.quality; if (!c.settings.postfx || q === 'low' || q === 'medium') { if (post) post.prev.uPrevNF.value.z = 0; c.renderer.render(c.scene, c.camera); return; }
           if (!post) { post = new Post(); water.setSSR(SSR_PARS, SSR_BODY, post.prev); }
-          post.render(c, { sun: sky.sunDir, sunCol: sky.sunCol, shaft: weather.now.sun * smoothstep(-2, 3, sky.elev) * (.16 + .3 * smoothstep(25, 4, sky.elev)), night: sky.night, wet: weather.now.rain });
+          post.render(c, { sun: sky.sunDir, sunCol: sky.sunCol, shaft: weather.now.sun * smoothstep(-2, 3, sky.elev) * (.16 + .3 * smoothstep(25, 4, sky.elev)), night: sky.night, wet: weather.now.rain, streets: smoothstep(.25, .8, weather.wet) * (1 - weather.snow) });
         }, resize() {}, waveHeight: (x, z) => water.height(x, z),
         setWeather(w, seconds = 15) { weather.set(w, seconds); setState(ctx, { weather: w }); ctx.bus.emit('weather', { weather: w }); }, addLamp: (x, y, z, c, r) => lamps.add(x, y, z, c, r),
       };
       (ctx.env as any).rainNow = rainNow;
-      water = new Water(ctx, noise); precip = new Precip(ctx); forest = new Forest(ctx); const leaf = await loadFoliage(settings.quality === 'low'); await forest.load(ctx, leaf); grass = new Grass(ctx, leaf, forest.group); await buildFar(ctx); refresh(ctx, 0); sky.bake(scene, renderer, settings.quality === 'low' ? 64 : 128, true);
+      water = new Water(ctx, noise); if (settings.postfx && (settings.quality === 'high' || settings.quality === 'ultra')) { post = new Post(); water.setSSR(SSR_PARS, SSR_BODY, post.prev); } precip = new Precip(ctx); forest = new Forest(ctx); const leaf = await loadFoliage(settings.quality === 'low'); await forest.load(ctx, leaf); grass = new Grass(ctx, leaf, forest.group); await buildFar(ctx); refresh(ctx, 0); sky.bake(scene, renderer, settings.quality === 'low' ? 64 : 128, true);
       /** Tests: jump to a weather as if it had lasted for a while, and rebake the ambient light. */
       (window as any).__env = { settle(w: Weather) { weather.settle(w); water.settle(weather.now.wind); refresh(ctx, 0); sky.bake(scene, renderer, 128, true); }, sky, weather, forest, water };
     },
