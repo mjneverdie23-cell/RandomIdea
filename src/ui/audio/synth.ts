@@ -29,7 +29,15 @@ const horn = (fs: number[], dur: number, dark: number, att = 25) => { const lp =
 const gull = (n: number, f: number) => { let ph = 0; const T = .34; return norm(buf(n * T + .1, t => { const k = floor(t / T), u = (t % T) / T; if (k >= n || u > .8) return 0; const v = u / .8, p = f * (1 - k * .03) * (1 + .5 * sin(v * PI) - .25 * v) + 60 * sin(TAU * 38 * t); ph += p / SR; const e = sin(v * PI); return (sin(TAU * ph) + .6 * sin(TAU * 2 * ph) + .4 * sin(TAU * 3 * ph) + rnd() * .12) * e * (1 - k / n * .5); }), .6); };
 const bell = (f: number, dur: number) => modes(dur, [[f * .5, .5, .35], [f, .8, .5], [f * 1.19, .55, .8], [f * 1.5, .35, 1.1], [f * 2, .7, 1.2], [f * 2.52, .3, 2.2], [f * 3.01, .22, 3], [f * 4.1, .15, 4.5], [f * .503, .3, .4]], .35);
 
+/** A short wordless exclamation: glottal pulses through gliding vowel formants. */
+const VOW: Record<string, number[]> = { a: [730, 1150, 2440], o: [540, 860, 2400], e: [500, 1850, 2500], i: [310, 2150, 2900], u: [320, 850, 2250], h: [600, 1300, 2500] };
+const voice = (f0: number, size: number, word: string, dur: number, bend: number) => {
+  let ph = 0, n = 0; const at = (k: number) => { const u = min(.999, n / SR / dur) * (word.length - 1), i = floor(u), t = u - i, A = VOW[word[i]][k], B = VOW[word[min(word.length - 1, i + 1)]][k]; return (A + (B - A) * t * t * (3 - 2 * t)) * size; };
+  const F = [0, 1, 2].map(k => filt('b', () => at(k), [7, 9, 10][k])), jit = brown(), air = filt('h', 1800, .7);
+  return norm(fade(buf(dur, t => { n++; const u = t / dur, f = f0 * (1 + bend * sin(min(1, u * 1.3) * PI) - .18 * u + jit() * .03 + .012 * sin(TAU * 5.5 * t)); ph = (ph + f / SR) % 1; const g = (ph < .6 ? sin(ph / .6 * PI) ** 2 : 0) - .32 + rnd() * .07 + (word[0] === 'h' && u < .22 ? rnd() * .5 : 0), e = min(1, t * (word[0] === 'h' ? 14 : 30)) * pow(max(0, 1 - u), .55); return (F[0](g) + F[1](g) * .6 + F[2](g) * .28 + air(rnd()) * .015) * e; }), .012), .75);
+};
 const G: Record<string, () => Float32Array> = {
+  'voice-m-1': () => voice(128, 1, 'hea', .38, .34), 'voice-m-2': () => voice(112, .97, 'ou', .42, .16), 'voice-m-3': () => voice(140, 1.02, 'hao', .5, .42), 'voice-f-1': () => voice(215, 1.17, 'hea', .36, .36), 'voice-f-2': () => voice(196, 1.15, 'ou', .4, .2), 'voice-f-3': () => voice(232, 1.18, 'ai', .44, .3),
   click: () => fade(mix([burst(.03, 'b', 1900, 190, 3), 1], [beep(420, .03, 120), .4]), .001), open: () => mix([beep(392, .16), .5], [beep(587, .2), .5, .06]), close: () => mix([beep(587, .14), .5], [beep(392, .2), .5, .06]),
   unlock: () => mix([beep(1047, .1, 22), .6], [beep(1397, .1, 22), .6, .1], [beep(2093, .28, 12), .6, .2]), lock: () => mix([beep(1397, .1, 22), .6], [beep(784, .25, 14), .6, .11]), error: () => mix([beep(196, .16, 9), .8], [beep(185, .26, 9), .8, .17]),
   cash: () => mix([modes(.5, [[2637, .5, 9], [3951, .4, 11], [5274, .2, 14]], .4), .8, .07], [burst(.08, 'b', 3200, 60, 2), .8]), pickup: () => mix([beep(659, .1), .5], [beep(988, .26), .5, .08]),
@@ -60,6 +68,9 @@ const G: Record<string, () => Float32Array> = {
   'loop-city': () => { const b = brown(), p = pink(), f = filt('b', 380, .6), a = buf(7.3, t => b() * .9 + f(p()) * .6 * (.8 + .2 * sin(t * TAU / 3.5))); return norm(loop(a), .8); }, 'loop-crowd': () => { const fs = [320, 540, 900, 1400].map(f => filt('b', f, 3)), en = [0, 0, 0, 0, 0, 0, 0, 0].map(() => [abs(rnd()) * 9, 2 + abs(rnd()) * 3]); return norm(loop(buf(6.4, t => { let s = 0; const n = rnd(); fs.forEach((f, i) => { s += f(n * (.4 + abs(sin(t * en[i][1] + en[i][0]) * sin(t * en[i + 4][1] + en[i + 4][0])))); }); return s; })), .6); }, 'loop-air': () => { const p = pink(), f = filt('b', 700, .5); return norm(loop(buf(3, () => f(p()))), .7); },
 };
 export const NAMES = Object.keys(G);
+const ALIAS: Record<string, string> = { bell: 'bell-high', crash: 'crash-m', shoot: 'gun', gunshot: 'gun', pistol: 'gun', hit: 'punch', horn: 'loop-horn', beep: 'unlock', coin: 'cash', footstep: 'step', chime: 'door-chime', whoosh: 'swing' }, VARY: Record<string, number> = { gull: 3, 'voice-m': 3, 'voice-f': 3 };
+/** Turn a name used by the game into one in the bank ('' if unknown). Dashes and underscores are the same; some names have variants. */
+export function resolve(name: string, loop = false, r = Math.random()): string { let n = name.replace(/_/g, '-'); if (loop && G['loop-' + n]) return 'loop-' + n; n = ALIAS[n] ?? n; if (VARY[n]) n += '-' + (1 + floor(r * VARY[n])); return n === 'step' || G[n] ? n : ''; }
 const cache = new Map<string, AudioBuffer>();
 export function sound(ac: BaseAudioContext, name: string): AudioBuffer | null {
   let b = cache.get(name); if (b) return b; const f = G[name]; if (!f) return null; seed = 1 + name.length * 7919 + name.charCodeAt(name.length - 1) * 131; const a = norm(f(), .9); b = ac.createBuffer(1, a.length, SR); b.copyToChannel(a as any, 0); cache.set(name, b); return b;

@@ -1,24 +1,23 @@
 /**
  * Sound. One-shot names (dashes and underscores are the same): click open close unlock lock error cash pickup message ring camera pass fail door door-chime hurt punch swing thud land jump
- * gun taser empty reload crash-s crash-m crash-l glass explosion thunder splash swim step (picks the surface) tram-bell bell-low bell-high ferry-horn ship-horn train-horn gull crow bird.
+ * gun taser empty reload crash-s crash-m crash-l glass explosion thunder splash swim step (picks the surface) tram-bell bell-low bell-high ferry-horn ship-horn train-horn gull crow bird voice-m voice-f.
  * Loop names: horn siren siren2 petrol sport diesel moto boat ship electric scooter rail tyre wettyre skid rain roof wind waves city crowd air.
  * Automatic, so nobody else needs to play them: engines, tyres, horns, sirens, trams, ferries, crashes, rain, wind, waves, gulls, church bells, city hum.
  */
 import * as THREE from 'three';
 import type { AudioService, Ctx, Vehicle } from '../../core/types.ts';
 import { SURF } from '../../core/world.ts';
-import { sound } from './synth.ts';
+import { resolve, sound } from './synth.ts';
 import { Radio } from './radio.ts';
 
 interface Loop { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode; pan: PannerNode | null; name: string; vol: number; used: number; owner: string }
 interface Shot { name: string; vol: number; rate: number; pos: THREE.Vector3 | null; at: number }
-const ALIAS: Record<string, string> = { bell: 'bell-high', crash: 'crash-m', shoot: 'gun', gunshot: 'gun', pistol: 'gun', hit: 'punch', horn: 'loop-horn', beep: 'unlock', coin: 'cash', footstep: 'step', chime: 'door-chime', whoosh: 'swing' };
 const REACH: Record<string, number> = { gun: 14, explosion: 40, thunder: 200, 'ferry-horn': 45, 'ship-horn': 80, 'train-horn': 30, 'bell-low': 40, 'bell-high': 36, 'crash-l': 14, 'crash-m': 10 };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * Math.min(1, k), f = new THREE.Vector3(), u = new THREE.Vector3();
 const STEP: Record<number, string> = { [SURF.grass]: 'grass', [SURF.garden]: 'grass', [SURF.forest]: 'grass', [SURF.scrub]: 'grass', [SURF.pitch]: 'grass', [SURF.wetland]: 'wet', [SURF.dirt]: 'gravel', [SURF.gravel]: 'gravel', [SURF.ballast]: 'gravel', [SURF.sand]: 'gravel', [SURF.rock]: 'cobble', [SURF.cobble]: 'cobble', [SURF.paved]: 'cobble', [SURF.deck]: 'wood' };
 
 export class AudioEngine implements AudioService {
-  ac: AudioContext | null = null; sfx!: GainNode; amb!: GainNode; out!: GainNode; radio: Radio; private loops = new Map<string, Loop>(); private queue: Shot[] = []; private frame = 0; private ctx: Ctx; private scanT = 0; private cars: Vehicle[] = []; private list: Vehicle[] = []; private env = { rain: 0, wind: 0, wave: 0, city: 0, in: 0 }; private birdT = 5; private bells: { n: number; t: number; pos: THREE.Vector3 }[] = []; private hour = -1; private moving = new Map<number, { on: boolean; t: number }>(); private last = new Map<string, number>(); private rpm = 900; private noise = 0; private outerLp!: BiquadFilterNode; private duck = 1;
+  ac: AudioContext | null = null; sfx!: GainNode; amb!: GainNode; out!: GainNode; radio: Radio; private loops = new Map<string, Loop>(); private queue: Shot[] = []; private frame = 0; private ctx: Ctx; private scanT = 0; private cars: Vehicle[] = []; private list: Vehicle[] = []; private env = { rain: 0, wind: 0, wave: 0, city: 0, in: 0 }; private birdT = 5; private bells: { n: number; t: number; pos: THREE.Vector3 }[] = []; private hour = -1; private moving = new Map<number, { on: boolean; t: number }>(); private last = new Map<string, number>(); private rpm = 900; private noise = 0; private outerLp!: BiquadFilterNode; private duck = 1; private unknown = new Set<string>();
   constructor(ctx: Ctx) {
     this.ctx = ctx; this.radio = new Radio(this); const go = () => this.start(); for (const e of ['pointerdown', 'keydown', 'touchend'] as const) addEventListener(e, go, { passive: true });
     ctx.bus.on('vehicle:crash', e => { const q = e.impulse; if (q < 1.2) return; this.play(q > 13 ? 'crash-l' : q > 5 ? 'crash-m' : 'crash-s', { pos: e.vehicle.pos, vol: Math.min(1, .25 + q / 16), rate: .9 + Math.random() * .2 }); });
@@ -31,9 +30,8 @@ export class AudioEngine implements AudioService {
     try { this.ac = new AC({ latencyHint: 'interactive' }) as AudioContext; } catch { return; } const a = this.ac, c = a.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; c.attack.value = .004; c.release.value = .22; c.connect(a.destination); this.out = a.createGain(); this.out.connect(c); this.outerLp = a.createBiquadFilter(); this.outerLp.type = 'lowpass'; this.outerLp.frequency.value = 18000; this.outerLp.connect(this.out);
     this.sfx = a.createGain(); this.sfx.connect(this.out); this.amb = a.createGain(); this.amb.connect(this.outerLp); this.radio.init(a, this.out);
   }
-  private key(n: string) { n = n.replace(/_/g, '-'); return ALIAS[n] ?? n; }
   play(name: string, o: { pos?: THREE.Vector3; vol?: number; rate?: number } = {}) {
-    if (!this.ac || this.ac.state !== 'running') return; let n = this.key(name); const p = o.pos; if (n === 'step') n = 'step-' + this.surface(p ?? this.ctx.player.pos); if (n === 'gull') n = 'gull-' + (1 + (Math.random() * 3 | 0));
+    if (!this.ac || this.ac.state !== 'running') return; let n = resolve(name); if (!n) { if (!this.unknown.has(name)) { this.unknown.add(name); console.warn('[audio] no sound named', name); } return; } const p = o.pos; if (n === 'step') n = 'step-' + this.surface(p ?? this.ctx.player.pos);
     if (p) { const d = p.distanceTo(this.ctx.camera.position); if (d > (REACH[n] ?? 7) * 22) return; } const now = this.ac.currentTime, l = this.last.get(n) ?? -1; if (now - l < .03) return; this.last.set(n, now); if (this.queue.length < 24) this.queue.push({ name: n, vol: o.vol ?? 1, rate: o.rate ?? 1, pos: p ? p.clone() : null, at: now });
   }
   private surface(p: THREE.Vector3) { const w = this.ctx.world, e = this.ctx.env.uniforms, g = w.groundAt(p.x, p.z, p.y + .5); if (g.deck) return 'asphalt'; const s = STEP[g.surface] ?? 'asphalt'; if (e.uSnow.value > .35 && s !== 'wood') return 'snow'; return e.uWet.value > .55 && (s === 'asphalt' || s === 'cobble') && Math.random() < .5 ? 'wet' : s; }
@@ -43,8 +41,8 @@ export class AudioEngine implements AudioService {
   }
   loop(name: string, id: string, o: { pos?: THREE.Vector3; vol: number; rate?: number }) { this.hold(name, id, o.pos ?? null, o.vol, o.rate ?? 1, 20000, 8, 'ext'); }
   private hold(name: string, id: string, pos: THREE.Vector3 | null, vol: number, rate: number, cut = 20000, ref = 8, owner = 'auto', bus = this.sfx) {
-    if (!this.ac) return; let l = this.loops.get(id); const n = this.key(name), t = this.ac.currentTime; if (l && l.name !== n) { this.stop(id); l = undefined; }
-    if (!l) { if (vol < .004) return; const b = sound(this.ac, 'loop-' + n) ?? sound(this.ac, n); if (!b) return; const src = this.ac.createBufferSource(), gain = this.ac.createGain(), lp = this.ac.createBiquadFilter(); src.buffer = b; src.loop = true; gain.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = cut; src.connect(lp).connect(gain); const pan = pos ? this.panner(ref) : null; if (pan) gain.connect(pan).connect(bus); else gain.connect(bus); src.start(0, Math.random() * b.duration); l = { src, gain, lp, pan, name: n, vol: -1, used: this.frame, owner }; this.loops.set(id, l); }
+    if (!this.ac) return; let l = this.loops.get(id); const n = resolve(name, true), t = this.ac.currentTime; if (!n) return; if (l && l.name !== n) { this.stop(id); l = undefined; }
+    if (!l) { if (vol < .004) return; const b = sound(this.ac, n); if (!b) return; const src = this.ac.createBufferSource(), gain = this.ac.createGain(), lp = this.ac.createBiquadFilter(); src.buffer = b; src.loop = true; gain.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = cut; src.connect(lp).connect(gain); const pan = pos ? this.panner(ref) : null; if (pan) gain.connect(pan).connect(bus); else gain.connect(bus); src.start(0, Math.random() * b.duration); l = { src, gain, lp, pan, name: n, vol: -1, used: this.frame, owner }; this.loops.set(id, l); }
     l.used = this.frame; if (Math.abs(l.vol - vol) > .003) { l.vol = vol; l.gain.gain.setTargetAtTime(vol, t, .05); } l.src.playbackRate.setTargetAtTime(Math.max(.05, Math.min(6, rate)), t, .04); l.lp.frequency.setTargetAtTime(cut, t, .06); if (l.pan && pos) { l.pan.positionX.value = pos.x; l.pan.positionY.value = pos.y; l.pan.positionZ.value = pos.z; }
   }
   stop(id: string) { const l = this.loops.get(id); if (!l || !this.ac) return; this.loops.delete(id); l.gain.gain.setTargetAtTime(0, this.ac.currentTime, .06); setTimeout(() => { try { l.src.stop(); } catch { /* ended */ } l.src.disconnect(); l.gain.disconnect(); l.lp.disconnect(); l.pan?.disconnect(); }, 400); }
@@ -55,7 +53,7 @@ export class AudioEngine implements AudioService {
     const L = this.engineLoop(v), id = 'v' + v.id, sp = Math.abs(v.speed), thr = Math.abs(v.controls.throttle), pos = mine ? null : v.pos, frac = Math.min(1.1, sp / v.spec.topSpeed); if (v.driver === 'none' && sp < .4 && v.mode !== 'kinematic') return;
     const big = v.spec.mass > 5000 ? 1.4 : 1; let vol = 0, rate = 1, cut = 9000;
     if (L === 'electric' || L === 'scooter') { vol = (L === 'scooter' ? .13 : .16) * Math.min(1, sp / 3) * (.55 + .45 * (mine ? thr : .5)); rate = .35 + (L === 'scooter' ? sp / 5.5 : frac * 1.9); }
-    else if (L === 'rail') { vol = .5 * Math.min(1, sp / 6); rate = .55 + sp / 26; cut = 1500 + sp * 260; } else if (L === 'boat') { vol = .16 + .3 * Math.max(thr, frac * .7); rate = .75 + frac * 1.5 + thr * .15; cut = 700 + thr * 2500 + frac * 1500; } else if (L === 'ship') { vol = .5; rate = .8 + frac * .5; cut = 500; }
+    else if (L === 'rail') { vol = .5 * Math.min(1, sp / 6); rate = .55 + sp / 26; cut = 1500 + sp * 260; } else if (L === 'boat') { vol = .16 + .3 * Math.max(thr, frac * .7); rate = .75 + frac * 1.5 + thr * .15; cut = 700 + thr * 2500 + frac * 1500; } else if (L === 'ship') { vol = .16 + Math.min(.3, sp * .06); rate = .8 + frac * .5; cut = 500; }
     else if (L) {
       let want: number; if (mine) { const G = [0, .13, .26, .42, .6, .8, 1.2]; let g = 1; while (g < 6 && frac > G[g]) g++; const lo = G[g - 1], span = (frac - lo * .55) / (G[g] - lo * .55); want = 850 + span * (v.spec.topSpeed > 60 ? 6200 : L === 'diesel' ? 3300 : 4700) + thr * 380; if (!v.controls.handbrake && sp < 1) want = 850 + thr * 1500; } else want = 950 + ((frac * 5.2) % 1) * 1900 * Math.min(1, sp / 3) + frac * 900;
       if (mine) { this.rpm = lerp(this.rpm, want, dt * (want > this.rpm ? 7 : 5)); want = this.rpm; } rate = want / (L === 'diesel' ? 1200 : 1500); vol = (mine ? .16 + .3 * thr + .1 * frac : .3) * big; cut = mine ? 700 + thr * 3600 + want * .35 : 2600; if (L === 'sport' || L === 'moto') cut *= 1.4;
