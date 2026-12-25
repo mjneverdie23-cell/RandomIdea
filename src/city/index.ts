@@ -23,7 +23,9 @@ export function create(): System {
       for (const o of build(ctx, mat, group)) chunks.push({ mesh: o as THREE.Mesh, x: o.position.x, z: o.position.z, r: (o as THREE.Mesh).geometry.boundingSphere!.radius * o.scale.x });
       console.info(`[city] ${chunks.length} chunks, ${v} vertices, ${tr} triangles, ${bad} failed`);
     },
-    late(_dt, ctx) {
+    late(_dt, ctx) { const t = performance.now(); stream(ctx); const ms = performance.now() - t, u = group.userData; u.ms = ms; if (ms > (u.max ?? 0)) u.max = ms; },
+  };
+  function stream(ctx: Ctx) {
       const c = ctx.camera.position, D = ctx.settings.drawDistance * 1.15; if (tick++ % 8 === 0) for (const k of chunks) k.mesh.visible = Math.hypot(k.x - c.x, k.z - c.z) - k.r < D;
       const R = RADIUS[ctx.settings.quality], cx = Math.floor(c.x / CELL), cz = Math.floor(c.z / CELL), n = Math.ceil(R / CELL), t0 = performance.now();
       if (tick % 20 === 1) for (const [k, o] of live) { const x = (k % 256 - 64 + .5) * CELL, z = (Math.floor(k / 256) - 64 + .5) * CELL; if (Math.hypot(x - c.x, z - c.z) > R + CELL * 1.6) { if (o) { group.remove(o); o.geometry.dispose(); } live.delete(k); } }
@@ -32,6 +34,5 @@ export function create(): System {
         while (job.i < job.list.length && performance.now() - t0 < 3) { const b = job.list[job.i++]; try { detail(plan(b, ctx.world), work, ctx.world); } catch { /* reported by the base pass */ } }
         if (job.i >= job.list.length) { live.set(job.key, add(work, mat)); job = null; }
       } while (performance.now() - t0 < 3);
-    },
-  };
+  }
 }
