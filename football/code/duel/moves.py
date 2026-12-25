@@ -7,6 +7,7 @@ from duel.goal import *
 from jj.fig_pose import mirror, Skel
 from duel.players import haaland, mbappe, messi, ALL
 from duel.ronaldo import ronaldo, rival, keeper
+from duel import strike
 G = .0075                                                      # fall per frame squared, a little floaty
 _a = lambda L, R, el=(1, -.4, -.2), er=(1, -.4, -.2), g='relax': dict(hL=L, hR=R, eL=el, eR=er, gL=g, gR=g)
 B0 = P(lead='root')
@@ -53,7 +54,11 @@ class Move:
         if df < p0[0]: fw = p0[1] - s.run * (p0[0] - df); up = p0[2]
         if len(s.air()) and s.air()[0] < df < s.air()[1]: a, b = s.air()[:2]; u = (df - a) / (b - a); up = max(up, s.air()[2] * 4 * u * (1 - u))
         cyc = lambda q: (lambda S: mirror(S) if s.left else S)(sprint((p0[1] - s.run * (p0[0] - q)) / 3.1 + .15)); pose = (cyc(df) if s.run > .05 else s.keys[0][1]) if df <= d0 else seq(df, [(d0, cyc(d0) if s.run > .05 else s.keys[0][1], s.keys[0][2])] + s.keys[1:])
-        return pose, s.pos[0] - math.sin(s.h) * fw, s.pos[1] + math.cos(s.h) * fw, float(up), s.h
+        x, y = s.pos[0] - math.sin(s.h) * fw, s.pos[1] + math.cos(s.h) * fw
+        if s.side and pose and df > d0:                                                       # legs at most 80 degrees apart, toes up after the touch, eyes on the ball
+            g = np.array([-x, s.goal[0] - y]); a = math.atan2(-g[0], g[1]) - s.h; a = float(np.clip(math.atan2(math.sin(a), math.cos(a)), -.9, .9)); go = float(np.clip(df / 4., 0, 1)) * float(np.clip((22 - df) / 6., 0, 1)); up_ = (s.goal[1] - 1.6 + s.arc) / max(4., float(np.hypot(*g)))
+            pose = strike.tidy(pose, s.side, 0 if s.back else float(np.clip((df - 1) / 3., 0, 1)), None if s.back else (-math.sin(a), math.cos(a), up_), go, keep_kick=s.over)
+        return pose, x, y, float(up), s.h
 
     def air(s): return s.__dict__.get('jump', ())
     pos = property(lambda s: s.__dict__['at0'])

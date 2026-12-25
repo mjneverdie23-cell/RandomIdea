@@ -10,6 +10,7 @@ from jj.figure import Fig, P, POSES
 from jj.paint import rgb
 from jj.ink import Cel, spl
 from jj.cam import Camera3D
+from duel import strike
 PI = math.pi; NAME = 'ronaldo'
 WHO = {}            # name -> what makes a player: no, ink (number colour), line (hairline keys), fade, brow (thickness), beard, small faces of the figure
 
@@ -70,7 +71,7 @@ def _face_marks(cel, H_, char, s, li, lf, ink, skin, hi, pal, expr, sd):
             for q_ in mask: cv2.fillConvexPoly(m, np.round((q_ - lo_) * z_).astype(np.int32), 255)
             ps = [c / z_ + lo_ for c in kit.contours(cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)) / 255., min_len=12)]; head = [q_.astype(np.float32)[:, None] for q_ in (H_.face(), H_._sil([H_._mesh(-.50, .70, 0)]))]
             for c in ps:                                                                      # ink only the outside
-                o = np.array([max(cv2.pointPolygonTest(h, (float(x), float(y)), True) for h in head) for x, y in c]) < -.004 * s; r_ = int(np.argmin(o)); c_, o = np.roll(c, -r_, 0), np.roll(o, -r_)
+                o = np.array([max((cv2.pointPolygonTest(h, (float(x), float(y)), True) for h in head if len(h) > 2), default=-1e9) for x, y in c]) < -.004 * s; r_ = int(np.argmin(o)); c_, o = np.roll(c, -r_, 0), np.roll(o, -r_)
                 for a_, b_ in fh._runs(o, 6): cel.line(c_[a_:b_:max(1, (b_ - a_) // 60)], li * 2.5, ink, taper=(.06, .06), press=.1)
             for c in ps: cel.fill(c, lit)
             if H_.facing(0, -.6) > .02: cel.fill(H_.P(spl(np.array([(-.44, -.60), (-.30, -.515), (-.12, -.495), (0, -.520), (.12, -.495), (.30, -.515), (.44, -.60), (.36, -.82), (.20, -.79), (.225, -.645), (.10, -.615), (0, -.620), (-.10, -.615), (-.225, -.645), (-.20, -.79), (-.36, -.82)]), True, n=4), .010), lit)
@@ -128,9 +129,9 @@ class KitBody(Body):
         self.prim['pelv'] = c.loft(a, e, fwd, table([(0, .090 * hp, .126 * hp, .092 * hp, .126 * hp), (.6, .090 * hp, .134 * hp, .106 * hp, .134 * hp), (1, .076 * hp, .112 * hp, .095 * hp, .112 * hp)], 2.4) * m * 1.05, 'pelvis', 'pelvis', sh, cap=(1.3, 1.5), k=.05, side=-1, name='pelv')
         for s, sg in (('L', -1), ('R', 1)):
             hip, kn, an = sk.hip[s], sk.kn[s], sk.an[s]; e1 = sk.e1l[s]; G = 'leg' + s; c.group(G, hip, .26 * m, .09 * m); sa, ta = unit(an - kn), unit(kn - hip); kb = min(1., sk.kbend[s] / 1.8)
-            T1 = table([(0, .090, .086, .098, .078), (.35, .090, .084, .092, .078), (.62, .080, .074, .078, .068), (.82, .066, .064, .062, .058), (1, .056, .054, .055, .050)], 2.2) * lm
+            T1 = table([(0, .066, .064, .070, .058), (.35, .084, .080, .086, .074), (.62, .080, .074, .078, .068), (.82, .066, .064, .062, .058), (1, .056, .054, .055, .050)], 2.2) * lm
             T2 = table([(0, .054, .052, .056, .050), (.12, .054, .054, .060, .052), (.32, .050, .060, .074, .057), (.60, .043, .046, .054, .043), (.88, .036, .036, .041, .034), (1, .036, .035, .042, .034)], 2.2) * lm
-            self.prim['th' + s] = c.loft(hip, kn, e1, T1, G, 'thigh' + s, skin, cap=(1., 1.05), k=.03, side=sg, name='th' + s)
+            self.prim['th' + s] = c.loft(hip, kn, e1, T1, G, 'thigh' + s, skin, cap=(1., 1.05), k=.03, side=sg, name='th' + s, rule=[(lambda t, p, q: t < .56, sh)])        # whatever shows above the hem is shorts, never skin
             top = .17; self.prim['sn' + s] = c.loft(kn, an - sa * .020 * H_, e1, T2, G, 'shin' + s, skin, cap=(1., 0), k=.03, side=sg, name='sn' + s); u0 = np.linspace(top, 1, TT.shape[0]); T3 = np.stack([np.interp(u0, TT[:, 0], T2[:, j]) for j in range(T2.shape[1])], 1) * 1.05 + .003 * lm
             self.prim['sk' + s] = c.loft(kn + (an + sa * .010 * H_ - kn) * top, an - sa * .018 * H_, e1, T3, G, 'sock' + s, sp.get('sock', sp['cloth']), cap=(0, 0), k=.008, side=sg, name='sk' + s, rule=[(lambda t, p, q: (t > .05) & (t < .11), sp.get('trim', 'kitgold'))])
             c.ball(kn + e1 * .018 * lm + ta * .004, np.array([.043, .050, .043]) * lm, G, 'shin' + s, skin, ax=unit(ta + sa), e1=e1, k=.035, name='knee' + s)
@@ -210,7 +211,7 @@ def ball(r=.115, M=None):
     g = (1 + 5 ** .5) / 2; I = np.array([v for a in (-1, 1) for b in (-g, g) for v in ((0, a, b), (a, b, 0), (b, 0, a))], float); D = np.linalg.norm(I[:, None] - I[None], axis=2); out = []
     def face(pts, col, col2):
         n = unit(pts.mean(0)); u = unit(np.cross(n, [.3, .5, .8])); v = np.cross(n, u); o = np.argsort(np.arctan2(pts @ v, pts @ u)); q = pts[o]; q = q / np.linalg.norm(q, axis=1)[:, None] * r; out.append((q if M is None else q @ M.T, col, col2))
-    for i in range(12): face(np.array([I[i] * 2 / 3 + I[j] / 3 for j in np.nonzero(np.abs(D[i] - 2) < 1e-6)[0]]), '#cf2b32', '#cf2b32')
+    for i in range(12): face(np.array([I[i] * 2 / 3 + I[j] / 3 for j in np.nonzero(np.abs(D[i] - 2) < 1e-6)[0]]), '#24202c', '#24202c')
     for i in range(12):
         for j in range(i + 1, 12):
             for k in range(j + 1, 12):
@@ -222,7 +223,8 @@ def shot(F, pose, h, tz=.94, dist=5.4, foc=2350, w=640, hh=1080, expr=None, bg='
     cam = Camera3D((0, -dist, tz), (0, 0, tz), focal=foc); F.pose(pose, **k).place(0, 0, 0, heading=h); L = F.draw(cam, 0, light=(-.5, .7, .45), expr=expr or dict(mood='firm')); im = comp.over(np.zeros((H, W, 3), np.float32) + rgb(bg), L); return im[:hh, W // 2 - w // 2:W // 2 + w // 2]
 
 
-KICK = P(POSES['kick'], pel=(-6, 0, 0)); POWER = P(POSES['contra'], hL=(.42, .10, -.72), hR=(.42, .10, -.72), eL=(1, -.3, 0), eR=(1, -.3, 0), gL='fist', gR='fist', fL=(.17, .05, .043), fR=(.17, -.05, .043), cst=(-10, 0, 0), hed=(-6, 0, 0))
+KICK = strike.tidy(P(lead='root', root=(-.02, .03, -.012), pel=(-12, -8, 20), wst=(4, 0, -8), cst=(12, 4, -16), nck=(2, 0, 0), hed=(0, 0, 0), hL=(.42, .66, .02), hR=(.60, -.56, -.20), eL=(1, -.4, -.3), eR=(1, -.4, -.2), gL='open', gR='open', fL=(.05, -.01, .043), fR=(-.02, .60, .43), kL=(.15, 1, 0), kR=(.1, .8, .8), tL=(10, 0, 0), tR=(0, 40, 0)), toes=1., look=(0, 1, .10))      # the instep strike, just after the ball has gone
+POWER = P(POSES['contra'], hL=(.42, .10, -.72), hR=(.42, .10, -.72), eL=(1, -.3, 0), eR=(1, -.3, 0), gL='fist', gR='fist', fL=(.17, .05, .043), fR=(.17, -.05, .043), cst=(-10, 0, 0), hed=(-6, 0, 0))
 CELEB = P(POSES['leap'])
 
 

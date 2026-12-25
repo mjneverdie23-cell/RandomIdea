@@ -4,7 +4,7 @@ Anime-style football characters, goal celebrations and 12 ways to score.
 
 | Folder | What is inside |
 |---|---|
-| `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture |
+| `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; plus the original player Number 11 (sheet, expressions and a shot on the pitch) |
 | `celebrations/` | Haaland's meditation, Mbappé's folded arms and Messi's point to the sky as GIF and HD video; Ronaldo's Siuuu as GIF |
 | `scoring_moves/clips/` | 12 HD clips, one for each way to score (no sound) |
 | `scoring_moves/sprites/` | 12 sprite sheets with transparent backgrounds; `moves.json` gives picture size, speed and the picture where the ball is hit |
@@ -12,6 +12,10 @@ Anime-style football characters, goal celebrations and 12 ways to score.
 | `goal_scene/` | An 11.5-second scene with sound: Ronaldo beats a defender, scores and celebrates |
 | `sounds/` | Crowd, kick, net, running and other sounds, plus the full sound of the goal scene |
 | `code/` | The code that draws the characters and movement |
+
+**Number 11** is an original character: slim build, a rounded dark mop of hair and a custom red, black and cream kit. The code is in `code/duel/ace.py`. Number 11 can play every move in the library.
+
+**Shooting rules** (`code/duel/strike.py`): the legs open at most 80 degrees, the toes point up after the ball is hit, and the head follows the ball. The ball has black patches. The clips and sprite sheets below were made before these rules, so they still show the red ball and the older kicks.
 
 **The 12 moves:** long shot, ground shot, air shot (volley), header, diving header, bicycle kick, tap-in, narrow angle, corner kick, chip, free kick, backheel.
 
@@ -33,7 +37,7 @@ cd football/code/engine
 .mm/env/bin/python -m duel.moves sprites header
 ```
 
-Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
+Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`, `duel.ace sheet`, `duel.ace hero`. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
 
 ## Credits
 

@@ -6,7 +6,7 @@ here="$(cd "$(dirname "$0")" && pwd)"; engine="$here/engine"
 commit=edd3b89753d8f17353ec17f8738b39a781667c6b
 [ -d "$engine/.git" ] || git clone https://github.com/ChetasLua/noroi-iwai "$engine"
 git -C "$engine" checkout -q "$commit"
-mkdir -p "$engine/duel" "$engine/out" "$engine/qa/duel"
+mkdir -p "$engine/duel" "$engine/out" "$engine/qa/duel" "$engine/cache"
 cp "$here"/duel/* "$engine/duel/"
 if [ ! -x "$engine/.mm/env/bin/python" ]; then
   if command -v micromamba >/dev/null; then
