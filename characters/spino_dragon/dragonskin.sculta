@@ -1,0 +1,49 @@
+# Dragon hide: def hide(x, y, z, nx, ny, nz) gives how far every point of the smooth skin moves outwards (mm).
+# pick(w, a, b) = a + (b - a) * w and relief() and spl() come from tools/retopology/sculta.patch. FINE: steps steeper than this (mm) get finer faces.
+LEVEL = 3
+FINE = .19
+def frac(t) = t - floor(t)
+# ---- scales: a net of cells in space, so it runs over every joint without a seam. (p, q, r) is the direction towards the tail or the
+# ground: every scale rises that way and drops onto the next one, like slates on a roof.
+def dcell(u, v, w, i, j, k, K, p, q, r, n=i + 1009 * j + 1018081 * k, a=u - i - .5 * rand(n, 1) - .25, b=v - j - .5 * rand(n, 2) - .25, c=w - k - .5 * rand(n, 3) - .25) = (pow(2.718281828, -K * (a * a + b * b + c * c)), rand(n, 4), a * p + b * q + c * r)
+def dcells(u, v, w, K, p, q, r, i=floor(u - .5), j=floor(v - .5), k=floor(w - .5)) = [dcell(u, v, w, i + a, j + b, k + c, K, p, q, r) for (a, b, c) in C8]
+def dnet(L, S=sum([w for (w, h, t) in L]), q=sum([w * w for (w, h, t) in L]) / (S * S), m=sum([w * h for (w, h, t) in L]) / S, t=sum([w * t for (w, h, t) in L]) / S) = .75 * ss(.42, .92, q) + .35 * m + 1.15 * t - .5
+def tiles(x, y, z, s, p, q, r) = dnet(dcells((.80 * x + .36 * y + .48 * z) / s, (-.60 * x + .48 * y + .64 * z) / s, (-.80 * y + .60 * z) / s, 11, .80 * p + .36 * q + .48 * r, -.60 * p + .48 * q + .64 * r, -.80 * q + .60 * r))
+# ---- head: back into its own level place, the lower jaw shut
+HA = HY * pi / 180
+HB = HP * pi / 180
+GA = G * pi / 180
+def headx(x, y, z, a=cos(HA) * (x - JX) + sin(HA) * (y - JY)) = cos(HB) * a - sin(HB) * (z - JZ)
+def heady(x, y) = cos(HA) * (y - JY) - sin(HA) * (x - JX)
+def headz(x, y, z, a=cos(HA) * (x - JX) + sin(HA) * (y - JY)) = sin(HB) * a + cos(HB) * (z - JZ)
+def shutx(X, Z) = cos(GA) * (X - GX) + sin(GA) * (Z - GZ) + GX
+def shutz(X, Z) = cos(GA) * (Z - GZ) - sin(GA) * (X - GX) + GZ
+# 1 on the lining of the mouth, which stays smooth. nh = normal of the point, up in the head
+def lining(X, Z, nh, u=shutx(X, Z), v=shutz(X, Z)) = max(ss(0, -.4, nh) * ss(2.6, 1.4, Z - low(X)) * ss(-3, -1.8, Z - low(X)), ss(0, .4, nh) * ss(-2.8, -1.6, v - jtop(u)) * ss(2.6, 1.4, v - jtop(u))) * ss(5, 1, X)
+def face(X, Y, Z, x, y, z, E=eye(X, Z)) = lerp(.62 * tiles(x, y, z, 2.5, .85, 0, -.2), .30 * tiles(x, y, z, 1.5, .85, 0, -.2), max(ss(3.4, 2.4, E), ss(-24, -34, X))) * ss(.9, 2.2, E) + .35 * gs((E - 2.0) / .5) * ss(2, 3.4, Y) - .9 * ss(1.0, .5, nostril(X, Z)) * ss(.8, 1.6, Y) + 1.1 * bar(X, Y, Z, -15.5, 4.2, 7.6, -6.5, 6, 7.4, 1.25) * (.75 + .25 * sin(2.6 * X)) + .7 * ss(1.4, .4, Y) * ss(-30, -26, X) * ss(-12, -15, X) * ss(top(X) - 2.5, top(X) - 1, Z) * (.6 + .4 * sin(2.1 * X))
+# lips and jaw tips are thin: less relief there
+def thin(X, Z, d=min(abs(Z - low(X)), abs(shutz(X, Z) - jtop(shutx(X, Z))))) = lerp(.30, 1, ss(.2, 2.2, d)) * lerp(.45, 1, ss(-43, -34, X))
+# ---- broad plates across throat, belly and the underside of the tail: each one drops onto the next
+def step(t) = .95 * ss(-.05, .80, t) - .95 * ss(.84, 1, t) - .30
+def belly(x, y, z) = step(frac((x - .035 * y * y) / 5.2)) + .06 * sin(5 * y + 2 * sin(.7 * x))
+# ---- rows of keeled bony scutes along the flanks. a = angle from the top, u counts them along the row
+def scute(d, k) = max(0, 1 - d * d) * (.62 + .5 * max(0, 1 - 2.4 * k))
+def row(a, rad, a0, u, r, w, t=(frac(u) - .5) * 3.1 * r, s=(a - a0) * rad) = scute(sqrt(t * t * .8 + s * s) / max(.1, r), abs(s) / max(.1, r)) * r * .62 * w
+def body(x, y, z, a, rad) = row(a, rad, 1.18, spl(U1, 12, x), spl(R1, 12, x), spl(W1, 12, x)) + row(a, rad, 1.66, spl(U2, 12, x), spl(R2, 12, x), spl(W2, 12, x))
+# ---- the sail: long bones of the spine that fan out, thin skin between them
+def bones(x, z, v=clamp((z - spl(TOP, 12, x)) / 38, 0, 1), p=(x + 10 - .16 * (x + 10) * v) / 4.9) = (pow(abs(cos(pi * p)), 9) * 1.05 - .15) * ss(.03, .2, v) * (1 - .35 * v)
+# ---- the skin rises round the foot of every plate and tail spike
+def collar(x, y, z) = .85 * min(1, sum([gs(max(0, sqrt(pow(x - px, 2) + pow(y - py, 2) + pow(z - pz, 2)) - .36 * w) / (.9 + .05 * w)) for (px, py, pz, tx, ty, tz, ux, uy, uz, w, h, s) in PLATES])) + 1.5 * min(1, sum([gs(max(0, sqrt(pow(x - px, 2) + pow(y - py, 2) + pow(z - pz, 2)) - r) / 1.5) for (px, py, pz, dx, dy, dz, L, r, s) in THORNS]))
+def fold(p) = pow(abs(sin(p)), .55) - .75
+# ---- everything together. wing = 1 on the arms and fingers of the wings, up = 1 on the back, foot = 1 on hands and feet, sail = 1 on the sail
+def big(x, y, z, k, tip) = 1.25 * pick(tip, pick(k, tiles(x, y, z, 4.6, .95, 0, -.3), .78 * tiles(x, y, z, 3.4, .95, 0, -.3)), .45 * tiles(x, y, z, 2.1, 1, 0, -.1))
+# the roots of the wing fingers and the crease where a wing leaves the back stay calm
+def palm(x, ay, z) = 1 - .85 * gs(max(0, palmline(x, ay, z) - 4.5) / 2.5)
+def crease(x, ay, z) = 1 - .92 * gs(max(0, cap(x, ay, z, -40, 11.6, 79.2, -27, 15.6, 75, 0, 0) - 1.5) / 3.2)
+# tight corners between two fingers, two toes and behind the sail, with the radius that stays smooth
+CALM = [(-56.2, -20, 18.8, 3.5), (-15.4, -17.4, 1.8, 3), (35.5, 5.5, 79, 4.5), (35.5, -5.5, 79, 4.5), (-19.8, -10.2, 46.1, 3), (-19.8, 10.2, 46.1, 3)]
+def quiet(x, y, z) = 1 - min(1, sum([1.4 * gs(sqrt(pow(x - a, 2) + pow(y - b, 2) + pow(z - c, 2)) / r) for (a, b, c, r) in CALM]))
+def trunk(x, y, z, nz, c, T, B, ay, wing, up, foot, sail, tail, under) = pick(wing, pick(sail, pick(under, pick(foot, pick(ss(56, 34, z) * (1 - tail), big(x, y, z, max(tail, 1 - up), ss(85, 125, x)), .40 * tiles(x, y, z, 2.1, .3, 0, -.95)), .17 * tiles(x, y, z, 1.6, .4, 0, -.9)), 1.1 * belly(x, y - c, z) * (1 - .35 * ss(60, 120, x))), bones(x, z) + .06 * tiles(x, y, z, 2.2, 0, 0, 1)), pick(ss(62, 82, ay), .55 * tiles(x, y, z, 2.6, .3, .6, .7), .20 * tiles(x, y, z, 1.5, .5, .5, .5))) + pick(max(max(under, sail), max(wing, foot)), body(x, y, z, atan2(ay, z - .5 * (T + B)), sqrt(ay * ay + pow(z - .5 * (T + B), 2))) + .45 * ss(-40, -60, x) * fold(.36 * x + .30 * z + sin(.3 * y + .2 * z)), 0) + pick(max(max(sail, wing), clamp(400 * (B + .42 * (T - B) - z), 0, 1)), collar(x, y, z), 0) + lerp(lerp(.75, .15, max(sail, wing)), .02, foot)
+def all(x, y, z, nz, c=swing(x), T=spl(TOP, 12, x), B=spl(BOT, 12, x), ay=abs(y - swing(x))) = trunk(x, y, z, nz, c, T, B, ay, ss(17, 25, abs(y)) * ss(70, 79, z), ss(56, 68, z), max(ss(18, 9, z), ss(33, 26, z) * ss(-42, -48, x)), ss(T + 1.5, T + 6, z) * ss(6.5, 4.5, ay) * ss(-68, -60, x) * ss(54, 46, x), ss(42, 58, x), ss(-.30, -.62, nz) * ss(.80, .60, ay / max(1, spl(WID, 12, x))) * ss(B - 3.5, B - 1.5, z) * ss(B + 11, B + 8, z) * ss(-93, -86, x) * ss(150, 135, x)) * crease(x, ay, z) * palm(x, ay, z) * quiet(x, y, z) * lerp(1, .25, ss(146, 160, x))
+def blend(x, y, z, nx, ny, nz, X, Y, Z, h) = pick(h, all(x, y, z, nz), (1 - lining(X, Z, sin(HB) * (cos(HA) * nx + sin(HA) * ny) + cos(HB) * nz)) * thin(X, Z) * face(X, abs(Y), Z, x, y, z))
+def hide(x, y, z, nx, ny, nz, X=headx(x, y, z), Y=heady(x, y), Z=headz(x, y, z)) = blend(x, y, z, nx, ny, nz, X, Y, Z, ss(4, -1, X))

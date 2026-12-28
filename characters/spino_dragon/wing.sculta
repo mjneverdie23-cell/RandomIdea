@@ -1,0 +1,15 @@
+# ---- the skin between the fingers of a wing. S = -1 left, 1 right; the curves of the fingers are in places.sculta
+def bz(a, b, c, d, t, m=1 - t) = m * m * m * a + 3 * m * m * t * b + 3 * m * t * t * c + t * t * t * d
+def hat(t) = max(0, 1 - abs(t))
+def ARMX(v) = sum([x * hat(v * 14 - k) for (k, x, y, z) in ARMLINE])
+def ARMY(v) = sum([y * hat(v * 14 - k) for (k, x, y, z) in ARMLINE])
+def ARMZ(v) = sum([z * hat(v * 14 - k) for (k, x, y, z) in ARMLINE])
+def veins(u, v, k) = .16 * sin(k * v + 1.6 * sin(4.2 * u + 5 * v)) * ss(.12, .35, u) * pow(max(0, sin(pi * v)), .5) + .13 * sin(34 * u + 5 * sin(2.6 * pi * v) + 3 * v) * ss(.45, .9, u) * pow(max(0, sin(pi * v)), .5) + .5 * pow(abs(sin(1.5 * pi * v + .6 * sin(3 * u))), 24) * ss(.05, .3, u) * ss(1, .7, u) * sin(pi * v)
+def skinpt(u, v, k, B, x, y, z, n=B * pow(max(0, sin(pi * v)), .9) * u * (1.25 - .45 * u) + veins(u, v, k) + .10 * ss(.06, .30, u) * tiles(x, y, z, 2.2, 0, 0, 1)) = (x + n * NX, S * (y + n * NY), z + n * NZ)
+def scallop(u, v, c) = u * (1 - c * u * u * pow(max(0, sin(pi * v)), .85))
+def p1(u, v, w=scallop(u, v, .20)) = skinpt(u, v, 15, 8, lerp(F1X(w), F2X(w), v), lerp(F1Y(w), F2Y(w), v), lerp(F1Z(w), F2Z(w), v))
+def p2(u, v, w=scallop(u, v, .22)) = skinpt(u, v, 17, 9, lerp(F2X(w), F3X(w), v), lerp(F2Y(w), F3Y(w), v), lerp(F2Z(w), F3Z(w), v))
+def p3(u, v, w=scallop(u, v, .24)) = skinpt(u, v, 17, 9, lerp(F3X(w), F4X(w), v), lerp(F3Y(w), F4Y(w), v), lerp(F3Z(w), F4Z(w), v))
+def coons(u, v, a, b, c, d, a0, a1, b0, b1) = (1 - v) * a + v * b + (1 - u) * c + u * d - (1 - u) * (1 - v) * a0 - u * (1 - v) * a1 - (1 - u) * v * b0 - u * v * b1
+def p4(u, v) = skinpt(u, v, 19, 7, coons(u, v, F4X(u), FLANKX(u), ARMX(v), REARX(v), F4X(0), F4X(1), FLANKX(0), FLANKX(1)), coons(u, v, F4Y(u), FLANKY(u), ARMY(v), REARY(v), F4Y(0), F4Y(1), FLANKY(0), FLANKY(1)), coons(u, v, F4Z(u), FLANKZ(u), ARMZ(v), REARZ(v), F4Z(0), F4Z(1), FLANKZ(0), FLANKZ(1)))
+def p5(u, v) = skinpt(.6 * v, u, 8, 2, lerp(ARMX(u), FRONTX(u), v), lerp(ARMY(u), FRONTY(u), v), lerp(ARMZ(u), FRONTZ(u), v))

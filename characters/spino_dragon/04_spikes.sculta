@@ -1,0 +1,8 @@
+# with: plate places dragonskin
+# Two pairs of long spikes near the end of the tail. Written by make.py.
+spike_1 = thorn(127.5, -15.385, 65.635, 0.421, -0.742, 0.521, 31, 2.35, -1)
+spike_2 = thorn(127.5, -10.649, 65.633, 0.421, 0.742, 0.521, 31, 2.35, 1)
+spike_3 = thorn(142, -19.471, 65.165, 0.421, -0.742, 0.521, 27, 2.1, -1)
+spike_4 = thorn(142, -15.919, 65.157, 0.421, 0.742, 0.521, 27, 2.1, 1)
+wing_claw_left = thorn(-46.2, -72.8, 123.2, -0.905, 0.358, 0.231, 13, 1.7, -1) | mat("claw", color=(.05, .04, .035), roughness=.35)
+wing_claw_right = thorn(-46.2, 72.8, 123.2, -0.905, -0.358, 0.231, 13, 1.7, 1) | mat("claw", color=(.05, .04, .035), roughness=.35)

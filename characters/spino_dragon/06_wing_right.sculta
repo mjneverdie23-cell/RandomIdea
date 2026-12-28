@@ -1,0 +1,8 @@
+# with: places dragonskin wing
+# Wing skin, right.
+S = 1
+web_1 = sheet([[p1(.045 + .95 * i / (130 - 1), j / (90 - 1)) for j in range(90)] for i in range(130)], t=.55) | mat("web", color=(.42, .13, .08), roughness=.5)
+web_2 = sheet([[p2(.045 + .95 * i / (130 - 1), j / (84 - 1)) for j in range(84)] for i in range(130)], t=.55) | mat("web", color=(.42, .13, .08), roughness=.5)
+web_3 = sheet([[p3(.045 + .95 * i / (130 - 1), j / (80 - 1)) for j in range(80)] for i in range(130)], t=.55) | mat("web", color=(.42, .13, .08), roughness=.5)
+web_4 = sheet([[p4(.01 + .985 * i / 129, .99 * j / 119) for j in range(120)] for i in range(130)], t=.55) | mat("web", color=(.42, .13, .08), roughness=.5)
+web_5 = sheet([[p5(.05 + .93 * i / 99, j / 39) for j in range(40)] for i in range(100)], t=.55) | mat("web", color=(.42, .13, .08), roughness=.5)

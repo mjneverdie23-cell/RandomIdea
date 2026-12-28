@@ -47,9 +47,16 @@ Python finds where the points go; Sculta makes the meshes. `cage.py`, `fit.py` a
 
 ## Building it again
 
-A normal Sculta cannot build these files. `sculta.patch` contains the changes used for the detailed animals and adds one command,
-`cage(points, faces)`, which makes one closed skin from points and three- or four-sided faces. It fits commit `bdf8553` and is under
-GPL-3.0-or-later like Sculta itself. In this folder:
+A normal Sculta cannot build these files. `sculta.patch` contains the changes used for the detailed animals. It fits commit `bdf8553` and is
+under GPL-3.0-or-later like Sculta itself. It adds:
+
+- `cage(points, faces)`: one closed skin from points and three- or four-sided faces
+- `mesh | relief("f", fine)`: moves every point outwards by the height that `def f(x, y, z, nx, ny, nz)` returns; steps steeper than `fine` get
+  finer faces. Used with `subsurf` for the hide of the [Spinosaurus dragon](../../characters/spino_dragon/)
+- `pick(w, a, b)`: blends from a to b and skips the side that does not count
+- `spl(T, h, x)`: a smooth curve through a table
+
+In this folder:
 
 ```bash
 git clone https://github.com/wrong-nebula/sculta && git -C sculta checkout bdf8553 && git -C sculta apply ../sculta.patch
