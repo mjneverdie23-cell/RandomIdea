@@ -1,0 +1,223 @@
+# Dragon in a spiral: a long, thin double spiral of wire that gets narrower towards the bottom, and inside it a green Chinese dragon
+# that winds its way up. Millimetres, z up. Seen from above it turns COUNTERCLOCKWISE, head first.
+units("mm")
+Q = 1            # point density
+HW = 470         # the wire: height, turns, half its thickness, radius at the top
+TW = 7.5
+WIRE = 1.1
+RTOP = 52
+H = 205          # the dragon: height of its coils, how many, and where they begin
+TURNS = 2.25
+ZF = 178
+R0 = 9           # radius of the coils at the tail and how much wider they are at the head
+R1 = 11
+KA = 2 * pi * TURNS * 1.395                 # length of the path for a turning angle of 1 round a radius of 1
+L = KA * (R0 + R1 / 2)                      # length of the body, about 285
+TILT = .35       # how far the back leans from straight outwards to straight up, radians
+TILTH = 1.15      # the same for the head
+PH = .80         # how steeply the head looks up (sine)
+
+# ---- small tools; parameters with a default work as local variables
+def ss(a, b, x, t=clamp((x - a) / (b - a), 0, 1)) = t * t * (3 - 2 * t)
+def gs(t) = pow(2.718281828, -t * t)
+def lerp(a, b, t) = a + (b - a) * clamp(t, 0, 1)
+def step1(x) = clamp(400 * x, 0, 1)
+def b3(t, a=max(0, 2 - abs(t)), b=max(0, 1 - abs(t))) = (a * a * a - 4 * b * b * b) / 6
+def spl(T, h, x) = sum([v * b3((x - k) / h) for (k, v) in T])
+
+# ---- the spiral. t = 0 .. 1 from the bottom to the top; the last turn lies almost flat, as a ring
+def rise(t, e=max(0, t - .86)) = (t - e * e / .28) / .93
+def radat(w) = 2.5 + (RTOP - 2.5) * pow(max(0, w), .62)
+def wirept(t, k, c, s, r=radat(rise(t)), a=2 * pi * TW * t + pi * k, h=9, m=1 / sqrt(r * r + h * h)) = ((r + WIRE * c) * cos(a) - WIRE * s * h * m * sin(a), (r + WIRE * c) * sin(a) + WIRE * s * h * m * cos(a), HW * rise(t) - WIRE * s * r * m)
+NW = 560
+def wire(k) = sheet([[wirept(i / (NW - 1), k, cos(2 * pi * j / 12), sin(2 * pi * j / 12)) for j in range(12)] for i in range(NW)], t=0, closed=true)
+def silver(m) = m | mat("silver", color=(.80, .82, .85), roughness=.2, metallic=1)
+wire_1 = silver(wire(0))
+wire_2 = silver(wire(1))
+hoop = silver(torus(RTOP, 1.5, segs=128, rings=16) | move(0, 0, HW))
+bar = silver(cyl(1.5, 2 * RTOP, segs=24) | rot(0, 90, 0) | move(0, 0, HW))
+hub = silver(sphere(4, segs=40) | move(0, 0, HW))
+eye_top = silver(torus(5, 1.2, segs=48, rings=16) | rot(90, 0, 0) | move(0, 0, HW + 8))
+knot = silver(sphere(4, segs=40))
+eye_low = silver(torus(5, 1.2, segs=48, rings=16) | rot(90, 0, 0) | move(0, 0, -8))
+gem = icosphere(15, subdiv=2) | move(0, 0, 122) | mat("gem", color=(.95, .55, .08), roughness=.05)
+drop = loft([(z, [(r * cos(2 * pi * j / 8), r * sin(2 * pi * j / 8)) for j in range(8)]) for (z, r) in [(-62, .8), (-50, 7.5), (-44, 8), (-18, 2.4), (-13, 1.2)]]) | mat("gem", color=(.95, .55, .08), roughness=.05)
+
+# ---- the path of the body. l = length along the dragon, 0 at the tip of the tail, L at the neck
+def turnat(l) = (sqrt(R0 * R0 + 2 * R1 * max(0, l) / KA) - R0) / R1
+def fade(l) = .8 * (1 - pow(2.718281828, min(0, l) / (.8 * R0)))
+def ang(l) = 2 * pi * TURNS * turnat(l) - fade(l)
+def ringat(l) = R0 + R1 * turnat(l)
+def high(l) = ZF + H * (.15 * turnat(l) + .85 * l / L) + .28 * (min(0, l) + R0 * fade(l))
+# a point on the dragon: b = sideways, n = up from its back. k = 0: x is the length along the bent body; k = 1: x runs forwards from the neck, for the stiff head
+def at(x, b, n, k, l=x * (1 - k) + L * k, g=k * x, t=TILT + (TILTH - TILT) * k, a=ang(l), r=ringat(l), p=k * PH + (1 - k) * clamp(high(l + .5) - high(l - .5), -.98, .98), q=sqrt(1 - p * p), e=n * cos(t) - b * sin(t) - 3 * k, f=n * sin(t) + b * cos(t), h=f * p - g * q) = ((r + e) * cos(a) + h * sin(a), (r + e) * sin(a) - h * cos(a), high(l) + f * q + g * p)
+
+# ---- the body: scales above, broad plates on the belly
+def thick(l) = 9.6 * (.13 + .87 * pow(clamp(l / (L * .62), 0, 1), .75)) * (1 - .10 * ss(L * .78, L, l))
+def scale1(p, c, j, e=c + .5 * (j % 2), y=e - floor(e) - .5, x=j - p, d=sqrt(x * x / 2.1 + 3.4 * y * y)) = ss(1.0, .86, d) * (.25 + .75 * d) * ss(-.25, .1, x)
+def scales(p, c, j=floor(p)) = max(scale1(p, c, j), scale1(p, c, j + 1), scale1(p, c, j + 2))
+def plates(l, y=l / 5.2) = .75 * (y - floor(y)) * ss(1, .9, y - floor(y))
+def skinn(l, a) = ss(4, 40, l) * (.65 * scales(l / 4.6, 9 * a / pi) * ss(-.62, -.5, sin(a)) + plates(l) * ss(-.62, -.72, sin(a)))
+def bodypt(l, a, m=thick(l) + skinn(l, a)) = at(l, .94 * m * cos(a), m * sin(a), 0)
+def body(N, M) = sheet([[bodypt(L * i / (N - 1), 2 * pi * j / M) for j in range(M)] for i in range(N)], t=0, closed=true)
+
+# fins have a top and a bottom side: point j of a ring runs outwards over the top (u = 0 .. 1) and back below it
+def under(j, M) = step1(j - M + .5)
+def across(j, M) = lerp(j / (M - 1), 1 - (j - M) / (M - 1), under(j, M))
+# the faces of such a fin: N rings of 2 M points, closed at both sides with a strip of quads (cage comes from tools/retopology/sculta.patch)
+def pick(x, y, z, p, q) = x * (1 - p) + p * (y * (1 - q) + z * q)
+def face(n, W, a, M, p=step1(n - a + .5), t=max(0, n - a), q=floor(t / (M - 1)), j=t % (M - 1), r=min(n, a - 1), c=r % W, d=r - c) = (pick(d + c, W - 1 - j, a + j, p, q), pick(d + (c + 1) % W, W - 2 - j, a + j + 1, p, q), pick(d + W + (c + 1) % W, j + 1, a + W - 2 - j, p, q), pick(d + W + c, j, a + W - 1 - j, p, q))
+def finfaces(N, M) = [face(n, 2 * M, (N - 1) * 2 * M, M) for n in range((N - 1) * 2 * M + 2 * (M - 1))]
+# the crest: a row of flames along the whole back
+def crest(l) = (2.5 + 5.5 * ss(0, L * .5, l)) * ss(3, 25, l) * ss(L + 2, L - 14, l) * (.58 + .42 * sin(l / 2.6))
+def crestpt(l, u, low) = at(l - 1.3 * u * u, (.95 - .5 * u) * (1 - 2 * low), thick(l) - 1.2 + u * (1.2 + crest(l)), 0)
+def back(l0, l1, N, M=5) = cage([crestpt(l0 + (l1 - l0) * floor(n / (2 * M)) / (N - 1), across(n % (2 * M), M), under(n % (2 * M), M)) for n in range(N * 2 * M)], finfaces(N, M))
+
+# ---- a rope: a round or flat strand through the points P = (number, x, b, n, half its thickness), used for horns, hair, legs, claws ...
+# K = last number, k as in at(), (fa, fb) = flattening, (rx, rb, rn) = a direction the strand never runs in
+def wsum(P, u) = sum([b3(u - i) for (i, x, b, n, r) in P])
+def ropept(P, u, c, s, K, k, fa, fb, rx, rb, rn, w=wsum(P, u), v=clamp(u, .02, K - .02), w1=wsum(P, v + .02), w0=wsum(P, v - .02), X=sum([x * b3(u - i) for (i, x, b, n, r) in P]) / w, B=sum([b * b3(u - i) for (i, x, b, n, r) in P]) / w, N=sum([n * b3(u - i) for (i, x, b, n, r) in P]) / w, R=sum([r * b3(u - i) for (i, x, b, n, r) in P]) / w * sqrt(max(.003, 1 - pow(abs(2 * u / K - 1), 14))), tx=sum([x * b3(v + .02 - i) for (i, x, b, n, r) in P]) / w1 - sum([x * b3(v - .02 - i) for (i, x, b, n, r) in P]) / w0, tb=sum([b * b3(v + .02 - i) for (i, x, b, n, r) in P]) / w1 - sum([b * b3(v - .02 - i) for (i, x, b, n, r) in P]) / w0, tn=sum([n * b3(v + .02 - i) for (i, x, b, n, r) in P]) / w1 - sum([n * b3(v - .02 - i) for (i, x, b, n, r) in P]) / w0, ax=tb * rn - tn * rb, ab=tn * rx - tx * rn, an=tx * rb - tb * rx, al=sqrt(ax * ax + ab * ab + an * an), bx=ab * tn - an * tb, bb=an * tx - ax * tn, bn=ax * tb - ab * tx, bl=sqrt(bx * bx + bb * bb + bn * bn), p=R * c * fa / al, q=R * s * fb / bl) = at(X + p * ax + q * bx, B + p * ab + q * bb, N + p * an + q * bn, k)
+def rope(P, K, k, fa=1, fb=1, rx=.2, rb=.1, rn=1, NR=26, MR=12) = sheet([[ropept(P, K * i / (NR - 1), cos(2 * pi * j / MR), sin(2 * pi * j / MR), K, k, fa, fb, rx, rb, rn) for j in range(MR)] for i in range(NR)], t=0, closed=true)
+def ballpt(x, b, n, r, k, i, j, t=pi * (i + .3) / 14.6, f=2 * pi * j / 24) = at(x + r * sin(t) * cos(f), b - r * sin(t) * sin(f), n + r * cos(t), k)
+def ball(x, b, n, r, k) = sheet([[ballpt(x, b, n, r, k, i, j) for j in range(24)] for i in range(15)], t=0, closed=true)
+
+# ---- the head
+def spx(T, x) = spl(T, 8, x)
+def skullw(x) = spl([(-20, 7), (-12, 8.6), (-4, 10.6), (4, 12.2), (12, 11.2), (20, 7.6), (28, 6.8), (36, 8.4), (44, 7.6), (52, 6)], 8, x)
+def skullt(x) = spl([(-20, 7), (-12, 8.4), (-4, 10.2), (4, 11.6), (12, 11.2), (20, 7.0), (28, 5.6), (36, 7.2), (44, 6.6), (52, 5)], 8, x)
+def skullb(x) = spl([(-20, 7), (-12, 8.6), (-4, 9.4), (4, 8.0), (12, 3.2), (20, 1.6), (28, 1.6), (36, 2.0), (44, 1.8), (52, 1.5)], 8, x)
+def nose(x, a) = sqrt(max(.002, 1 - pow(clamp((x - a) / 6.2, 0, 1), 2)))
+def skullpt(x, a, c=cos(a), s=sin(a), b=(skullw(x) + 1.3 * gs((x - 5) / 6) * abs(c)) * nose(x, 38) * c, h=lerp(skullb(x), skullt(x), step1(s)) * nose(x, 38) * s, y=abs(b)) = at(x, b, h + ss(.1, .5, s) * (2.2 * gs((x - 15) / 5) * gs((y - 7.5) / 2.6) + 2.4 * gs((x - 37) / 3.2) * gs((y - 4.6) / 1.9) - 1.0 * gs((x - 27) / 6) * gs(y / 3) + .5 * sin(x * 1.9) * gs((x - 27) / 7) * gs(y / 5)), 1)
+def skull(N, M) = sheet([[skullpt(-12 + 56.1 * i / (N - 1), 2 * pi * j / M) for j in range(M)] for i in range(N)], t=0, closed=true)
+def jawmid(x) = -5.5 - .36 * x + .0035 * x * x
+def jaww(x) = spl([(-8, 8), (0, 9.4), (8, 8.6), (16, 6.8), (24, 6.0), (32, 5.8), (40, 5)], 8, x) * nose(x, 29.5)
+def jawpt(x, a, s=sin(a)) = at(x, jaww(x) * cos(a), jawmid(x) + s * lerp(3.4, 2.2, step1(s)) * nose(x, 29.5) + 1.2 * ss(.55, 1, abs(cos(a))) * ss(4, 16, x) * nose(x, 29.5), 1)
+def jaw(N, M) = sheet([[jawpt(-3 + 38.6 * i / (N - 1), 2 * pi * j / M) for j in range(M)] for i in range(N)], t=0, closed=true)
+def lock(f, q, len, r, up, c=cos(f), s=sin(f)) = rope([(-1, 6, 7 * s, 7 * c, r), (0, 1, 9 * s, 8.5 * c, r), (1, -9, 13 * s, 12 * c + up, r * .95), (2, -9 - len * .4, (13.5 + q) * s, (12 + q) * c + up, r * .7), (3, -9 - len, 11 * s + q, 12.5 * c + up * 1.6, .15), (4, -9 - len * 1.4, 9 * s + q, 14 * c + up * 2, .05)], 3, 1, 1, .55, .1, -s * 1.0, -c * 1.0 + .001, 30, 12)
+def tooth(x, b, n, h, r) = rope([(-1, x + .3, b, n - h * .5, r), (0, x + .3, b, n, r), (1, x, b * 1.04, n + h * .6, r * .8), (2, x - 1.0, b, n + h, .1), (3, x - 1.6, b, n + h * 1.3, .05)], 2, 1, 1, 1, 1, .1, .1, 12, 10)
+
+# ---- the legs, along the body: l = where it grows, s = side
+def leg(l, s, z) = rope([(-1, l + 6, s * 1, -1, 4.4), (0, l + 2, s * 5, -3, 4.8), (1, l - 8, s * 13, -4, 4.0), (2, l - 6, s * 19, -4, 2.9), (3, l + 6, s * 21, -3, 2.5), (4, l + 13, s * 21, -3, 2.7)], 3.4, 0, 1, 1, .1, .1, 1, 40, 18)
+def toe(l, s, d, z) = rope([(-1, l + 4, s * 21, -3.5, 1.8), (0, l + 7, s * (21 + d * .4), -3.5, 1.9), (1, l + 12, s * (21 + d), -1.8, 1.7), (2, l + 17, s * (21 + d * 1.35), -3.4, 1.35), (3, l + 19, s * (21 + d * 1.45), -5, 1.2)], 2.4, 0, 1, 1, .1, .1, 1, 18, 12)
+def claw(l, s, d, z) = rope([(-1, l + 14, s * (21 + d * 1.2), -1.8, 1.1), (0, l + 16, s * (21 + d * 1.3), -3, 1.15), (1, l + 20, s * (21 + d * 1.5), -4.6, .85), (2, l + 23, s * (21 + d * 1.6), -8.5, .12), (3, l + 24, s * (21 + d * 1.6), -10, .05)], 2, 0, 1, 1, .1, .3, 1, 14, 10)
+def tuft(l, s, d) = rope([(-1, l - 2, s * 14, -4, 2.2), (0, l - 7, s * 15, -4, 2.2), (1, l - 14, s * (17 + d), -3, 1.7), (2, l - 21, s * (17 + d * 1.6), -4, .15), (3, l - 25, s * (17 + d * 2), -5, .05)], 2, 0, 1, .5, .1, .1, 1, 18, 10)
+def plume(b, n, len, r) = rope([(-1, 14, 0, 0, r * .8), (0, 6, 0, 0, r), (1, -len * .3, b * .8, n * .8, r * 1.3), (2, -len * .7, b, n * 1.2, r * .8), (3, -len, b * .5, n * .4, .15), (4, -len * 1.2, 0, 0, .05)], 3, 0, 1, .5, .1, .2, 1, 30, 12)
+
+def green(m) = m | mat("green", color=(.012, .23, .07), roughness=.35)
+def gold(m) = m | mat("gold", color=(.90, .52, .07), roughness=.3)
+def red(m) = m | mat("red", color=(.62, .025, .015), roughness=.4)
+def white(m) = m | mat("white", color=(.90, .87, .78), roughness=.35)
+def black(m) = m | mat("black", color=(.01, .01, .012), roughness=.12)
+
+body_1 = body(820, 112) | mat("scales", color=(.02, .30, .10), roughness=.35)
+crest_1 = red(back(8, L - 1, 520))
+head_1 = green(skull(110, 72))
+jaw_1 = green(jaw(70, 48))
+tongue = red(rope([(-1, -4, 0, -5, 3.5), (0, 2, 0, -5, 4), (1, 14, 0, -7, 4), (2, 26, 0, -9.5, 3.6), (3, 35, 0, -8, 2.6), (4, 41, 0, -4, .6)], 3.6, 1, 1, .4, .1, 0, 1, 30, 16))
+eye_L = gold(ball(16.5, 8.6, 8.2, 3.5, 1))
+pupil_L = black(ball(18.0, 10.4, 8.9, 2.1, 1))
+nostril_L = black(ball(41.4, 3.9, 4.6, 1.3, 1))
+brow_L = gold(rope([(-1, 27, 5, 8.5, 1.2), (0, 22, 7, 10.6, 1.6), (1, 16, 9.2, 12.6, 2), (2, 9, 11, 13.6, 1.7), (3, 1, 13, 17, 0.3), (4, -3, 14, 19, 0.05)], 3, 1, 1, .8))
+antler_L = gold(rope([(-1, 8, 3.5, 6, 2.6), (0, 3, 5, 10, 2.6), (1, -6, 7.5, 13.5, 2.2), (2, -15, 8.5, 13, 1.8), (3, -23, 7, 12, 1.3), (4, -31, 3.5, 14, 0.25), (5, -35, 2.5, 15, 0.1)], 5, 1, 1, 1, .2, .1, 1, 40, 14))
+tine1_L = gold(rope([(-1, -3, 6.5, 12, 1.4), (0, -7, 7.8, 14.5, 1.6), (1, -11, 8, 17, 1.3), (2, -18, 7, 19, 0.2), (3, -21, 7, 20, 0.05)], 2, 1, 1, 1, 1, 0, .2))
+tine2_L = gold(rope([(-1, -14, 8.4, 13, 1.3), (0, -17, 8.6, 13, 1.4), (1, -22, 11, 13, 1.1), (2, -29, 12, 13.5, 0.2), (3, -32, 12, 13.5, 0.05)], 2, 1, 1, 1, 1, 0, .2))
+ear_L = green(rope([(-1, 4, 8, 5, 2), (0, -1, 11, 6, 3), (1, -8, 16, 8, 3.2), (2, -17, 18.5, 9, 0.2), (3, -21, 19, 9, 0.05)], 2, 1, 1, .4))
+whisker_L = gold(rope([(-1, 35, 6, 2, 1), (0, 37, 8, 2.5, 1.1), (1, 43, 12, 5, 1), (2, 35, 15.5, 9, 0.9), (3, 19, 15, 4, 0.8), (4, 4, 18, 5, 0.65), (5, -12, 17, 8, 0.45), (6, -24, 15, 5, 0.2), (7, -28, 14, 4, 0.1)], 7, 1, 1, 1, .1, .1, 1, 64, 10))
+fang1_L = white(tooth(37, 5.6, -.6, -6.5, 1.25))
+fang2_L = white(tooth(31.5, 5.7, -.6, -3.2, 0.95))
+fang3_L = white(tooth(27, 5.4, -.6, -3.0, 0.9))
+fang4_L = white(tooth(22.5, 5.4, -.6, -3.0, 0.9))
+fang5_L = white(tooth(18.5, 5.4, -.6, -2.6, 0.85))
+low1_L = white(tooth(31, 4.3, -11.70, 5.2, 1.1))
+low2_L = white(tooth(25.5, 4.3, -10.80, 2.8, 0.85))
+low3_L = white(tooth(20.5, 4.3, -9.81, 2.6, 0.8))
+beard_L = red(rope([(-1, 26, 2.5, -12, 1.5), (0, 24, 3, -14.5, 1.9), (1, 16, 4.5, -18, 1.8), (2, 7, 4, -19, 1.2), (3, -3, 6, -23, .15), (4, -6, 6, -25, .05)], 3, 1, 1, .6))
+frontleg_L = green(leg(L * 0.735, 1, 0))
+fronttoe1_L = green(toe(L * 0.735, 1, -6, 0))
+frontclaw1_L = white(claw(L * 0.735, 1, -6, 0))
+fronttoe2_L = green(toe(L * 0.735, 1, -2, 0))
+frontclaw2_L = white(claw(L * 0.735, 1, -2, 0))
+fronttoe3_L = green(toe(L * 0.735, 1, 2, 0))
+frontclaw3_L = white(claw(L * 0.735, 1, 2, 0))
+fronttoe4_L = green(toe(L * 0.735, 1, 6, 0))
+frontclaw4_L = white(claw(L * 0.735, 1, 6, 0))
+fronttuft1_L = red(tuft(L * 0.735, 1, -2))
+fronttuft2_L = red(tuft(L * 0.735, 1, 3))
+hindleg_L = green(leg(L * 0.36, 1, 0))
+hindtoe1_L = green(toe(L * 0.36, 1, -6, 0))
+hindclaw1_L = white(claw(L * 0.36, 1, -6, 0))
+hindtoe2_L = green(toe(L * 0.36, 1, -2, 0))
+hindclaw2_L = white(claw(L * 0.36, 1, -2, 0))
+hindtoe3_L = green(toe(L * 0.36, 1, 2, 0))
+hindclaw3_L = white(claw(L * 0.36, 1, 2, 0))
+hindtoe4_L = green(toe(L * 0.36, 1, 6, 0))
+hindclaw4_L = white(claw(L * 0.36, 1, 6, 0))
+hindtuft1_L = red(tuft(L * 0.36, 1, -2))
+hindtuft2_L = red(tuft(L * 0.36, 1, 3))
+eye_R = gold(ball(16.5, -8.6, 8.2, 3.5, 1))
+pupil_R = black(ball(18.0, -10.4, 8.9, 2.1, 1))
+nostril_R = black(ball(41.4, -3.9, 4.6, 1.3, 1))
+brow_R = gold(rope([(-1, 27, -5, 8.5, 1.2), (0, 22, -7, 10.6, 1.6), (1, 16, -9.2, 12.6, 2), (2, 9, -11, 13.6, 1.7), (3, 1, -13, 17, 0.3), (4, -3, -14, 19, 0.05)], 3, 1, 1, .8))
+antler_R = gold(rope([(-1, 8, -3.5, 6, 2.6), (0, 3, -5, 10, 2.6), (1, -6, -7.5, 13.5, 2.2), (2, -15, -8.5, 13, 1.8), (3, -23, -7, 12, 1.3), (4, -31, -3.5, 14, 0.25), (5, -35, -2.5, 15, 0.1)], 5, 1, 1, 1, .2, .1, 1, 40, 14))
+tine1_R = gold(rope([(-1, -3, -6.5, 12, 1.4), (0, -7, -7.8, 14.5, 1.6), (1, -11, -8, 17, 1.3), (2, -18, -7, 19, 0.2), (3, -21, -7, 20, 0.05)], 2, 1, 1, 1, 1, 0, .2))
+tine2_R = gold(rope([(-1, -14, -8.4, 13, 1.3), (0, -17, -8.6, 13, 1.4), (1, -22, -11, 13, 1.1), (2, -29, -12, 13.5, 0.2), (3, -32, -12, 13.5, 0.05)], 2, 1, 1, 1, 1, 0, .2))
+ear_R = green(rope([(-1, 4, -8, 5, 2), (0, -1, -11, 6, 3), (1, -8, -16, 8, 3.2), (2, -17, -18.5, 9, 0.2), (3, -21, -19, 9, 0.05)], 2, 1, 1, .4))
+whisker_R = gold(rope([(-1, 35, -6, 2, 1), (0, 37, -8, 2.5, 1.1), (1, 43, -12, 5, 1), (2, 35, -15.5, 9, 0.9), (3, 19, -15, 4, 0.8), (4, 4, -18, 5, 0.65), (5, -12, -17, 8, 0.45), (6, -24, -15, 5, 0.2), (7, -28, -14, 4, 0.1)], 7, 1, 1, 1, .1, .1, 1, 64, 10))
+fang1_R = white(tooth(37, -5.6, -.6, -6.5, 1.25))
+fang2_R = white(tooth(31.5, -5.7, -.6, -3.2, 0.95))
+fang3_R = white(tooth(27, -5.4, -.6, -3.0, 0.9))
+fang4_R = white(tooth(22.5, -5.4, -.6, -3.0, 0.9))
+fang5_R = white(tooth(18.5, -5.4, -.6, -2.6, 0.85))
+low1_R = white(tooth(31, -4.3, -11.70, 5.2, 1.1))
+low2_R = white(tooth(25.5, -4.3, -10.80, 2.8, 0.85))
+low3_R = white(tooth(20.5, -4.3, -9.81, 2.6, 0.8))
+beard_R = red(rope([(-1, 26, -2.5, -12, 1.5), (0, 24, -3, -14.5, 1.9), (1, 16, -4.5, -18, 1.8), (2, 7, -4, -19, 1.2), (3, -3, -6, -23, .15), (4, -6, -6, -25, .05)], 3, 1, 1, .6))
+frontleg_R = green(leg(L * 0.735, -1, 0))
+fronttoe1_R = green(toe(L * 0.735, -1, -6, 0))
+frontclaw1_R = white(claw(L * 0.735, -1, -6, 0))
+fronttoe2_R = green(toe(L * 0.735, -1, -2, 0))
+frontclaw2_R = white(claw(L * 0.735, -1, -2, 0))
+fronttoe3_R = green(toe(L * 0.735, -1, 2, 0))
+frontclaw3_R = white(claw(L * 0.735, -1, 2, 0))
+fronttoe4_R = green(toe(L * 0.735, -1, 6, 0))
+frontclaw4_R = white(claw(L * 0.735, -1, 6, 0))
+fronttuft1_R = red(tuft(L * 0.735, -1, -2))
+fronttuft2_R = red(tuft(L * 0.735, -1, 3))
+hindleg_R = green(leg(L * 0.36, -1, 0))
+hindtoe1_R = green(toe(L * 0.36, -1, -6, 0))
+hindclaw1_R = white(claw(L * 0.36, -1, -6, 0))
+hindtoe2_R = green(toe(L * 0.36, -1, -2, 0))
+hindclaw2_R = white(claw(L * 0.36, -1, -2, 0))
+hindtoe3_R = green(toe(L * 0.36, -1, 2, 0))
+hindclaw3_R = white(claw(L * 0.36, -1, 2, 0))
+hindtoe4_R = green(toe(L * 0.36, -1, 6, 0))
+hindclaw4_R = white(claw(L * 0.36, -1, 6, 0))
+hindtuft1_R = red(tuft(L * 0.36, -1, -2))
+hindtuft2_R = red(tuft(L * 0.36, -1, 3))
+beard_M = red(rope([(-1, 32, 0, -13, 1.5), (0, 29, 0, -15, 2), (1, 21, 0, -20, 2), (2, 11, 0, -22, 1.4), (3, 0, 0, -27, .15), (4, -4, 0, -29, .05)], 3, 1, .6, 1, .1, 1, 0.1))
+mane_1 = red(lock(0.00, 1, 26, 3.6, 0))
+mane_2 = red(lock(0.42, -1, 21, 3.6, 0))
+mane_3 = red(lock(-0.42, 1, 26, 3.6, 0))
+mane_4 = red(lock(0.84, 1, 21, 3.6, 0))
+mane_5 = red(lock(-0.84, -1, 26, 3.6, 0))
+mane_6 = red(lock(1.26, -1, 21, 3.6, 0))
+mane_7 = red(lock(-1.26, 1, 26, 3.6, 0))
+mane_8 = red(lock(1.68, 1, 21, 3.6, 0))
+mane_9 = red(lock(-1.68, -1, 26, 3.6, 0))
+mane_10 = red(lock(2.10, -1, 21, 3.6, 0))
+mane_11 = red(lock(-2.10, 1, 26, 3.6, 0))
+mane_12 = red(lock(0.21, -1, 17, 3.0, 2.2))
+mane_13 = red(lock(-0.21, 1, 17, 3.0, 2.2))
+mane_14 = red(lock(0.63, -1, 17, 3.0, 2.2))
+mane_15 = red(lock(-0.63, 1, 17, 3.0, 2.2))
+mane_16 = red(lock(1.05, -1, 17, 3.0, 2.2))
+mane_17 = red(lock(-1.05, 1, 17, 3.0, 2.2))
+mane_18 = red(lock(1.47, -1, 17, 3.0, 2.2))
+mane_19 = red(lock(-1.47, 1, 17, 3.0, 2.2))
+mane_20 = red(lock(1.89, -1, 17, 3.0, 2.2))
+mane_21 = red(lock(-1.89, 1, 17, 3.0, 2.2))
+plume_1 = red(plume(0, 0, 40, 2.2))
+plume_2 = red(plume(7, 2, 33, 1.9))
+plume_3 = red(plume(-7, -2, 33, 1.9))
+plume_4 = red(plume(4, -6, 27, 1.7))
+plume_5 = red(plume(-4, 6, 27, 1.7))
