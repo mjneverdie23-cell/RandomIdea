@@ -1,10 +1,13 @@
 # Football assets
 
-Anime-style football characters, goal celebrations and 12 ways to score.
+Anime-style football characters, goal celebrations, 12 ways to score, and finished videos made with them.
 
 | Folder | What is inside |
 |---|---|
-| `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; plus the original player Number 11 (sheet, expressions and a shot on the pitch) |
+| `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; plus the original players: Number 11 (sheet, expressions and a shot on the pitch), Numbers 50, 23 and 9, the white-haired Number 11, and a picture of all five |
+| `videos/` | Three finished videos with sound: a 2v2 match (wide) and two upright Shorts, Ronaldo vs Number 11 and Messi vs the white-haired Number 11 |
+| `thumbnails/` | Upright thumbnails for the two Shorts |
+| `kits/bastard_munchen/` | The red and black kit: its prints as vector art, and a preview |
 | `celebrations/` | Haaland's meditation, Mbappé's folded arms and Messi's point to the sky as GIF and HD video; Ronaldo's Siuuu as GIF |
 | `scoring_moves/clips/` | 12 HD clips, one for each way to score (no sound) |
 | `scoring_moves/sprites/` | 12 sprite sheets with transparent backgrounds; `moves.json` gives picture size, speed and the picture where the ball is hit |
@@ -14,6 +17,12 @@ Anime-style football characters, goal celebrations and 12 ways to score.
 | `code/` | The code that draws the characters and movement |
 
 **Number 11** is an original character: slim build, a rounded dark mop of hair and a custom red, black and cream kit. The code is in `code/duel/ace.py`. Number 11 can play every move in the library.
+
+**The other original players:** 50 (muscular, spiky mane) and 23 (slim, ice-blue bob) are in `mates.py`, 9 (medium build, blond and pink mane) is in `nine.py`, and the white-haired Number 11 with black gloves is in `snow.py`.
+
+**The red and black kit on its own:** `code/duel/bastard_munchen_kit.py` puts it on any character, with any number. How to use it is at the top of the file.
+
+**Defending** (`code/duel/defend.py`): how defenders and goalkeepers move, such as shuffling back, tackling, diving and getting up again.
 
 **Shooting rules** (`code/duel/strike.py`): the legs open at most 80 degrees, the toes point up after the ball is hit, and the head follows the ball. The ball has black patches. The clips and sprite sheets below were made before these rules, so they still show the red ball and the older kicks.
 
@@ -37,8 +46,8 @@ cd football/code/engine
 .mm/env/bin/python -m duel.moves sprites header
 ```
 
-Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`, `duel.ace sheet`, `duel.ace hero`. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
+Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`, `duel.ace sheet`, `duel.ace hero`, `duel.snow sheet`, `duel.nine sheet`. The videos are `duel.match`, `duel.short` and `duel.short2`: `list` shows the scenes and `render` draws them. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
 
 ## Credits
 
-The pictures, clips and sounds here were made with ChetasLua's engine. This is unofficial fan art: it is not made or endorsed by the players, their clubs or their national teams.
+The pictures, clips and sounds here were made with ChetasLua's engine. This is unofficial fan art: it is not made or endorsed by the players, their clubs or their national teams. Some kits carry team names from the manga Blue Lock; this is not made or endorsed by its creators or publisher either.

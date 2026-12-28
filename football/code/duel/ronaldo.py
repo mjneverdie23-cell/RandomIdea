@@ -239,7 +239,7 @@ def ball_layer(cam, c, r=.115, M=None, lw=3., k=1.):
     cel = Cel(W, H); pp.paint(cel, pp.move(ball(r * k, M), None, c), cam, sun=(-.35, -.55, .75), lw=lw, lit=(1., .97, .94), shade=(.72, .56, .72)); return cel.layer()
 
 
-def sheet(F=None, dst='out/ronaldo_sheet.png', power=None, moods=('grin', 'firm'), panel=('#f0a98c', '#c793b0')):
+def sheet(F=None, dst='out/ronaldo_sheet.png', power=None, moods=('grin', 'firm'), panel=('#f0a98c', '#c793b0'), face=(6500, 0)):
     """turnaround, one action pose, two faces"""
     from duel.stage import Sc
     from duel import paper as pp
@@ -257,7 +257,7 @@ def sheet(F=None, dst='out/ronaldo_sheet.png', power=None, moods=('grin', 'firm'
         im = comp.over(im, L)
     S = 2620
     fig(165, 540, 'stand', PI, .94, S); fig(517, 540, power or POWER, PI * .86, .94, S, ball_=np.array([-.42, -.22, .115])); fig(860, 540, 'stand', PI * .5, .94, S); fig(1150, 540, 'stand', 0., .94, S)
-    fig(1605, 338, 'stand', PI * .90, 1.655 * HT, 6500, expr=dict(mood=moods[0]), clip=(1332, 42, 1878, 518)); fig(1605, 858, 'stand', PI * 1.17, 1.655 * HT, 6500, expr=dict(mood=moods[1]), clip=(1332, 562, 1878, 1038))
+    fig(1605, 338, 'stand', PI * .90, 1.655 * HT + face[1], face[0], expr=dict(mood=moods[0]), clip=(1332, 42, 1878, 518)); fig(1605, 858, 'stand', PI * 1.17, 1.655 * HT + face[1], face[0], expr=dict(mood=moods[1]), clip=(1332, 562, 1878, 1038))
     comp.save(dst, comp.to8(comp.finish(im.astype(np.float32), 0, bloom=.08, vig=.05, grain=.008, soft=.0), 0))
 
 

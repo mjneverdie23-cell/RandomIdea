@@ -1,6 +1,6 @@
 """An original striker in the duel's style: slim build, dark mop of hair, the owner's own red, black and cream kit with an 11.
   ace() -> Fig          python -m duel.ace test | faces | sheet | hero"""
-import os, sys, math
+import os, sys, math, functools
 os.environ.setdefault('NUMBA_NUM_THREADS', '1'); os.environ.setdefault('OMP_NUM_THREADS', '1')
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
@@ -9,7 +9,7 @@ from jj import figure, comp, kit
 from jj.fig_body import table, wrap, unit
 from jj.paint import rgb
 from jj.ink import Cel, spl
-PI = math.pi; NAME = 'ace'
+PI = math.pi; NAME = 'ace'; KITS = {NAME: '11'}; BODY = {}; MUSCLE = set()                                  # who wears the kit, with which number; whose arms are drawn with muscles
 FONT = '/usr/share/fonts/opentype/inter/InterDisplay-Black.otf'
 
 # ---- colours, build, face
@@ -36,12 +36,12 @@ class AceBody(rn.KitBody):
         b = np.interp(z / self.k, [-.45, -.2, 0, .1, .2], [.142, .124, .128, .122, .088] if side > 0 else [.146, .112, .118, .120, .100]) * m; a = .168 * m; return o + rt * x[:, None] + fw * side * (b * np.sqrt(np.maximum(1 - (np.abs(x) / a) ** 2.4, 0)))[:, None]
 
     def torso(self):
-        super().torso(); k = self.k; hw = .168 * self.m * self.b['chest']; X0, X1, Z0, Z1, W_ = .26, 1.27, .232 * k, .078 * k, .0062 * k
+        super().torso(); k = self.k; hw = .168 * self.m * self.b['chest']; X0, X1, Z0, Z1, W_ = .26, 1.27, .232 * k - (.030 if self.char in MUSCLE else 0), .078 * k, .0062 * k
         def cut(q):
             x, z, y = self.loc(q); a = np.abs(x) / hw; zr = np.maximum(Z0 - (a - X0) / (X1 - X0) * (Z0 - Z1), Z1); s_ = 1.35                                       # raglan seams, armpit to neck
             side = np.interp(z / k, [-.42, -.34, -.24, -.17, -.12], [.66, .69, .79, .92, 1.12]) * hw + np.where(z > -.115 * k, 9., 0)                                          # the curved side panels
             v = np.where(y > 0, Z0 - (.034 * k) * (1 - np.minimum(a / X0, 1)), 9.); return np.abs(x), z, zr, side, v, s_
-        def red(t, p, q): x, z, zr, sd, v, _ = cut(q); return (z < zr) & (z < v) & (x < sd) & (z > -.375 * k)
+        def red(t, p, q): x, z, zr, sd, v, _ = cut(q); return (z < zr) & (z < v) & (x < (np.minimum(sd, 1.25 * hw) if self.char in MUSCLE else sd)) & (z > -.375 * k)
         def pipe(t, p, q):
             x, z, zr, sd, v, s_ = cut(q); on = (z > -.375 * k); return on & (((np.abs(z - zr) < W_ * s_) & (x < (X1 + .06) * hw) & (z < np.where(v > 1, 9., Z0 + W_))) | ((np.abs(z - v) < W_ * 1.2) & (x < X0 * hw * 1.05)) | ((np.abs(x - sd) < W_ * 1.05) & (z < zr)) | ((z > v + .024 * k) & (x < X0 * hw * 1.2)))
         for i in range(len(self.c.name)):
@@ -59,8 +59,11 @@ class AceBody(rn.KitBody):
 
     def collar(self): super().collar(); self.c.mat[self.prim['col']] = 'acecream'
 
+    def prints(self): return (1, FRONT), (-1, _n(KITS[self.char])[0])                          # front and back of the shirt
+    def leg_prints(self): return ('R', 1, CREST2), ('L', -1, _n(KITS[self.char])[1])
+
     def arm(self, s):
-        n0 = len(self.deco); lb = self.b['limb']; self.b['limb'] = lb * .92; super().arm(s); self.b['limb'] = lb; self.deco[n0:] = [d for d in self.deco[n0:] if d.get('mat') != 'skinln']                     # no drawn muscles
+        n0 = len(self.deco); lb = self.b['limb']; big = self.char in MUSCLE; self.b['limb'] = lb * (1. if big else .92); super().arm(s); self.b['limb'] = lb; self.deco[n0:] = [d for d in self.deco[n0:] if big or d.get('mat') != 'skinln']                     # no drawn muscles
         for i in range(len(self.c.name)):                                                      # the shoulder under the sleeve is cloth too
             if self.c.name[i] == 'delt' + s: self.c.mat[i] = self.sp['cloth']; self.c.lab[i] = 'sleeve' + s
             if self.c.name[i] == 'ua' + s: self.c.rule[i] = [(lambda t, p, q: t < .57, self.sp['cloth'])]
@@ -96,8 +99,7 @@ def _bars(cx, y1, k=1.): return [np.array(q, float) * k + [cx, y1] for q in ([(-
 
 
 _o, _i, _w = _shield(670, 330); FRONT = [(_bars(388, 350), 'aceblk'), ([_o], 'acecream'), ([_i], 'aceblk'), (_w, 'acecream'), (_sword(544, 340), 'acecream'), (_text('BAS', 387, 516, 501, 581), 'acecream'), (_text('ARD', 574, 708, 501, 581), 'acecream'), (_text('MUNCHEN', 472, 623, 598, 633), 'acecream')]
-BACK = [(_text('11', 470, 626, 330, 560), 'acecream')]
-_o2, _i2, _w2 = _shield(0, 0, .95); CREST2 = [([_o2], 'acetan'), ([_i2], 'aceshort'), (_w2, 'acetan')]; NUM2 = [(_text('11', -27, 25, -62, 26), 'acetan'), (_bars(0, 74, .95), 'acetan')]
+_o2, _i2, _w2 = _shield(0, 0, .95); CREST2 = [([_o2], 'acetan'), ([_i2], 'aceshort'), (_w2, 'acetan')]; _n = functools.lru_cache(None)(lambda no: ([(_text(no, *((470, 626) if no == '11' else (418, 678)), 330, 560), 'acecream')], [(_text(no, *((-27, 25) if no == '11' else (-40, 38)), -62, 26), 'acetan'), (_bars(0, 74, .95), 'acetan')]))      # number on the back, on the shorts
 
 
 class _AceDraw(rn._KitDraw):
@@ -135,32 +137,36 @@ class _AceDraw(rn._KitDraw):
         super(rn._KitDraw, s).decals(); B, sk = s.B, s.B.sk; U = .00060 * B.k
         if s.ink_only or s.px < 70: return
         den = lambda P_: figure.resample2(np.vstack([P_, P_[:1]]), 5.)
-        for side, art in ((1, FRONT), (-1, BACK)):
+        for side, art in B.prints():
             if (sk.Rc[:, 1] @ unit(s.cam.eye - sk.chest)) * side < .14: continue
             for polys, col in art:
                 o = []
                 for q in polys: q = den(q); o.append(s.cam.project(B.at(-(q[:, 0] - 548) * U * side, (.098 - (q[:, 1] - 350) * .00060) * B.k, side))[0])
-                s.ink_in(o, 'aceblk', col)
-        for leg, sg, art in (('R', 1, CREST2), ('L', -1, NUM2)):
+                s.ink_in(o, B.sp['cloth'], col)
+        for leg, sg, art in B.leg_prints():
             hip, kn = sk.hip[leg], sk.kn[leg]; ta = unit(kn - hip); e1 = unit(sk.e1l[leg] - ta * (sk.e1l[leg] @ ta)); rt = unit(np.cross(e1, -ta)); lm = B.m * B.b['limb']; o = hip + ta * np.linalg.norm(kn - hip) * .50; r = .104 * lm
             rt = rt if rt @ sk.Rp[:, 0] > 0 else -rt; n = unit(e1 + rt * sg * .30)
             if n @ unit(s.cam.eye - o) < .2 or not s.vis((o + n * r)[None], B.prim['st' + leg], .06)[1][0]: continue
             for polys, col in art:
                 P_ = []
                 for q in polys: q = den(q); x = -q[:, 0] * U + sg * .030 * B.k; P_.append(s.cam.project(o + rt * x[:, None] - ta * (-q[:, 1] * U)[:, None] + e1 * (np.sqrt(np.maximum(r * r - x * x, 0)))[:, None])[0])
-                s.ink_in(P_, 'aceshort', col)
+                s.ink_in(P_, B.sp['shorts'], col)
 
 
-_BodyA = figure.Body; figure.Body = lambda char, *a, **k: (AceBody if char == NAME else _BodyA)(char, *a, **k); figure._Draw = _AceDraw
+_BodyA = figure.Body; figure.Body = lambda char, *a, **k: (BODY.get(char, AceBody) if char in KITS else _BodyA)(char, *a, **k); figure._Draw = _AceDraw
 
 
 # ---- the hair: one full, round mop from the crown, cut into long pointed locks; the middle one falls between the eyes
-Y0, TOP, AX, FR, BK = .14, 1.25, .845, .93, 1.06
+Y0, TOP, AX, FR, BK = .14, 1.25, .845, .93, 1.06; TUCK, FLECK, RIM = .13, .86, True
+STRANDS = (((-.01, TOP - .06, -.10), (-.03, TOP + .10, -.12), (-.11, TOP + .24, -.12)), ((.02, TOP - .06, -.10), (.07, TOP + .10, -.10), (.23, TOP + .19, -.10)))
+PARTS = ((-.75, 1.19, .98, -.10), (-.25, 1.225, 1.12, -.25), (.45, 1.21, .96, .06), (.85, 1.17, .74, .08), (-1.5, 1.16, .86, 0), (1.55, 1.17, .80, 0), (2.4, 1.18, .80, .05), (-2.3, 1.17, .74, -.05), (3.0, 1.2, .9, 0))
+SPIKES = (); TRACE = (); LINES = (); SPOTS = (); SMOOTH = FREE = False; FLICKS = 0; TURNED = (); FLARE = .09                                 # locks, strokes and glints traced from a front view (head units), soft shading
+STYLE = {NAME: {}}                                                                              # name -> what differs from the above
 
 
 def mop(t, y, k=1.):
     """a point of the hair's surface (head units): t round the head from the face, y up"""
-    t, y = np.asarray(t, float), np.asarray(y, float); v = np.clip((y - Y0) / (TOP - Y0), 0, 1); c = (1 - v ** 2.15) ** .5 * (1 - .13 * np.clip(Y0 + .15 - y, 0, 1)); sx, cz = np.sin(t), np.cos(t); r = (np.abs(sx) ** 2.15 + np.abs(cz) ** 2.15) ** (-1 / 2.15)
+    t, y = np.asarray(t, float), np.asarray(y, float); v = np.clip((y - Y0) / (TOP - Y0), 0, 1); c = (1 - v ** 2.15) ** .5 * (1 - TUCK * np.clip(Y0 + .15 - y, 0, 1)); sx, cz = np.sin(t), np.cos(t); r = (np.abs(sx) ** 2.15 + np.abs(cz) ** 2.15) ** (-1 / 2.15)
     return np.stack([AX * c * sx * r * k, y, np.where(cz >= 0, FR, BK) * c * cz * r * k], -1)
 
 
@@ -174,8 +180,27 @@ UPPER = [(sg * t, .46, sg * (t + d), float(np.interp(t, [1.2, 1.7, 2.3, PI], [.2
 
 
 def lock(H_, L, lag, n=15, lift=.03, root=.30):
-    t0, w, t1, y1, bow = L; u = np.linspace(0, 1, n); y0 = float(hem(t0)) + root; y0 = max(y0, y1 + .35); tc = t0 + (t1 - t0) * u ** 1.3 + bow * np.sin(PI * u); hw = w * .5 * (1 - u ** 1.9) ** .9; y = y0 + (y1 - y0) * u; k = 1 + lift * np.sin(PI * np.minimum(u * .8, 1)) + (.09 * u ** 3 if 1.25 < abs(t0) < 2.6 else 0)
+    t0, w, t1, y1, bow = L; u = np.linspace(0, 1, n); y0 = float(hem(t0)) + root; y0 = max(y0, y1 + .35); tc = t0 + (t1 - t0) * u ** 1.3 + bow * np.sin(PI * u); hw = w * .5 * (1 - u ** 1.9) ** .9; y = y0 + (y1 - y0) * u; k = 1 + lift * np.sin(PI * np.minimum(u * .8, 1)) + (FLARE * u ** 3 if 1.25 < abs(t0) < 2.6 else 0)
     S = lambda e: H_.P3(mop(tc + e * hw, y - .02 * (1 - u) * 0, k) + lag * (u ** 2)[:, None] * .5); a, b = S(-1), S(1); m = S(0); mid = mop(t0, .2); nrm = np.array([math.sin(t0), 0, math.cos(t0)]); return dict(P=np.vstack([a, b[::-1]]), a=a, b=b, m=m, fac=float((H_.R @ nrm)[2]), L=y0 - y1, t=t0)
+
+
+def lay(q, k=1.):
+    """a point drawn on the front view -> the hair's surface"""
+    q = np.asarray(q, float); T = np.linspace(-PI / 2, PI / 2, 181); V = np.array([mop(np.interp(x, mop(T, np.full(181, y))[:, 0], T), y, k) for x, y in q])
+    if FREE: out = np.abs(q[:, 0]) > np.abs(V[:, 0]); V[out, 0] = q[out, 0]                           # a tip may leave the surface
+    return V
+
+
+def traced(H_, L, lag, o, n=9):
+    a, b, dark = L; a, b = spl(np.array(a + [b[-1]], float), n=5), spl(np.array(b, float), n=5); m = max(len(a), len(b)); rs = lambda e: np.stack([np.interp(np.linspace(0, 1, m), np.linspace(0, 1, len(e)), e[:, i]) for i in (0, 1)], 1); a, b = rs(a), rs(b)
+    u = np.linspace(0, 1, m)[:, None]; S = lambda e: lay(e, 1.03) + lag * u ** 2 * .5; A, B = S(a), S(b); M = (A + B) / 2; c = M[m // 2]; nz = unit(np.array([c[0], 0, c[2]])); A, B = H_.P3(A), H_.P3(B); return dict(P=np.vstack([A, B[::-1]]), a=A, b=B, m=(A + B) / 2, fac=float((H_.R @ nz)[2]), L=.6, t=math.atan2(nz[0], nz[2]), ord=o, dark=dark)
+
+
+def spike(H_, L, lag, n=11):
+    """a tuft that leaves the surface: angle round the head, height, length, width, lift (-1 hangs, 0 straight out, 1 up), sideways lean"""
+    t, y, ln, w, up, lean = L; o = mop(t, y, .93); nz = np.array([math.sin(t), 0, math.cos(t)]); sd = np.array([math.cos(t), 0, -math.sin(t)]); out = nz * math.cos(up * PI / 2) + np.array([0, math.sin(up * PI / 2), 0]); d = unit(out + sd * lean); u = np.linspace(0, 1, n)[:, None]
+    m3 = o + d * ln * u + (np.array([0, .30, 0]) * max(up, 0) + sd * lean * .7 - nz * .10) * ln * u ** 2 + lag * u ** 2 * .5; q = H_.P3(m3); ax = q[-1] - q[0]; nn = np.array([-ax[1], ax[0]]) / (np.hypot(*ax) + 1e-6); hw = w * .5 * H_.s * (1 - u) ** 1.05
+    a, b = q + nn * hw, q - nn * hw; return dict(P=np.vstack([a, b[::-1]]), a=a, b=b, m=q, fac=float((H_.R @ unit(nz * (1.1 - abs(up) * .5) + np.array([0, .25 + .4 * max(up, 0), 0])))[2]), L=ln + .3, L0=ln, soft=True, t=t if abs(t) > 1.3 else math.copysign(1.31, t + 1e-6))
 
 
 def _shell(H_, front, ny=26, nf=80):
@@ -190,14 +215,14 @@ def _shell(H_, front, ny=26, nf=80):
 def _mop(char, hi, roi, D, L):
     x0, y0, x1, y1 = roi; H_ = hi['H']; s = hi['s']; pal = D.pal; hc = [rgb(c) for c in fh.HAIR[char]]; hl, hb, hs, hk = hc[0] * pal.litmul + pal.add, hc[1] * pal.mul + pal.add, hc[2] * pal.shmul + pal.add * .6, hc[3]; ink = D.ink
     lw = min(D.wo, max(1., s * .10)); lo, lf = lw * .92, lw * .52; ld = np.array([D.lc[0], -D.lc[1]]); ld = ld / (np.hypot(*ld) + 1e-6); sun = -1 if D.lc[0] < 0 else 1; lag = hi['R'].T @ (hi['view'] @ np.asarray(D.fx.get('hair', np.zeros(3)), float)); new = lambda: Cel(x1 - x0, y1 - y0, x0, y0, ss=2 if s > 10 else 3)
-    A = [lock(H_, q, lag) for q in REST + FRINGE]; top = [lock(H_, q, lag, lift=.05, root=.42) for q in UPPER]; back = [c for c in A if c['fac'] < -.04]; near = [c for c in A if c['fac'] >= -.04]; top = [c for c in top if c['fac'] > .02]; near.sort(key=lambda c: (abs(c['t']) < 1.3, c['fac'] if abs(c['t']) > 1.3 else c['L'])); full, face_on = _shell(H_, False), _shell(H_, True); Pn = [c['P'] for c in near]
+    A = [lock(H_, q, lag) for q in REST + FRINGE] + [q for q in (spike(H_, q, lag) for q in (TURNED if FLICKS and H_.R[2, 2] < .45 else SPIKES)) if not (FLICKS and q['fac'] > .6) and ( np.hypot(*(q['m'][-1] - q['m'][0])) > q['L0'] * .74 * s or q['fac'] < -.04)] + [traced(H_, q, lag, i) for i, q in enumerate(TRACE) if i >= FLICKS or H_.R[2, 2] > .45]; top = [lock(H_, q, lag, lift=.05, root=.42) for q in UPPER]; back = [c for c in A if c['fac'] < -.04]; near = [c for c in A if c['fac'] >= -.04]; top = [c for c in top if c['fac'] > .02]; near.sort(key=lambda c: (2, c['ord']) if 'ord' in c else (abs(c['t']) < 1.3, c['fac'] if abs(c['t']) > 1.3 else c['L'])); full, face_on = _shell(H_, False), _shell(H_, True); Pn = [c['P'] for c in near]
     # behind the face: whole silhouette, far locks, two loose strands on the crown
     g = new()
-    for k, Q in enumerate((((-.01, TOP - .06, -.10), (-.03, TOP + .10, -.12), (-.11, TOP + .24, -.12)), ((.02, TOP - .06, -.10), (.07, TOP + .10, -.10), (.23, TOP + .19, -.10)))):
+    for k, Q in enumerate(STRANDS):
         u = np.linspace(0, 1, 14)[:, None]; V = np.array(Q) + np.outer([0, .3, .8], lag); q = H_.P3((1 - u) ** 2 * V[0] + 2 * u * (1 - u) * V[1] + u * u * V[2]); g.line(q, lo * 2.5, ink, taper=(.05, .5), seed=k); g.line(q, lo * .9, hb, taper=(.05, .6), seed=k)
     for c in back: kit.outline(g, c['P'], lo, ink, seed=int(c['t'] * 9))
     for P_ in full: g.line(P_, lo * 1.5, ink, closed=True, taper=(0, 0), seed=3)
-    for P_ in full + [c['P'] for c in back]: g.fill(P_, hs)
+    for P_ in full + [c['P'] for c in back]: g.fill(P_, hb * .6 + hs * .4 if FLICKS else hs)
     if hi['R'][2, 2] < .45:                                                                     # from behind and the side: the nape and jaw end in a line, down to the neck
         ax = np.array([.72, 1.0, .82]); v = (H_.R.T @ np.array([0, 0, 1.])) * ax; v = v / np.linalg.norm(v); e = np.cross(v, [0, 0, 1.] if abs(v[2]) < .8 else [1., 0, 0]); e = e / np.linalg.norm(e); t = np.linspace(0, 2 * PI, 121)[:-1]; Q = (np.outer(np.cos(t), e) + np.outer(np.sin(t), np.cross(v, e))) * ax + [0, -.03, .02]
         on = (Q[:, 1] < .1) & (Q[:, 1] > -.80) & (Q[:, 2] < .25); r_ = int(np.argmin(on)); q, on = np.roll(H_.P3(Q), -r_, 0), np.roll(on, -r_)
@@ -216,33 +241,45 @@ def _mop(char, hi, roi, D, L):
     if s > 7:
         c.ctx.save(); c._path(face_on + Pn); c.ctx.set_fill_rule(0); c.ctx.clip()
         d_ = lambda y: H_.P3(np.array([0, y, 0.])); al = np.vstack(face_on + Pn); mid = (hb + hs) / 2
-        (ax_, ay_), (bx_, by_) = al.min(0) - 5, al.max(0) + 5; c.grad([np.array([(ax_, ay_), (bx_, ay_), (bx_, by_), (ax_, by_)])], d_(.62), d_(-.35), [(0, hb, 1), (.55, mid, 1), (1, hs, 1)])      # falls darker to the tips
-        for P_ in face_on: c.clip(P_); c.fill([P_, P_ + np.array([ld[0], 0]) * .20 * s], hs, .75, evenodd=True); c.unclip()                    # turned from the light
+        (ax_, ay_), (bx_, by_) = al.min(0) - 5, al.max(0) + 5; c.grad([np.array([(ax_, ay_), (bx_, ay_), (bx_, by_), (ax_, by_)])], d_(.62), d_(-.35), [(0, hb, 1), (.55, hb if SMOOTH else mid, 1), (1, mid if SMOOTH else hs, 1)])      # falls darker to the tips
+        for P_ in face_on: c.clip(P_); c.fill([P_, P_ + np.array([ld[0], 0]) * .20 * s], hs, .28 if SMOOTH else .75, evenodd=True); c.unclip()                    # turned from the light
         for q in near:                                                                                                                # tips and one flank of every lock
-            n = len(q['m']); i = int(n * .30); d, e = (q['a'], q['b']) if (q['a'][2] - q['b'][2]) @ ld < 0 else (q['b'], q['a']); c.fill(np.vstack([d[i:], (e * .45 + q['m'] * .55)[int(n * .62):][::-1], (q['m'] * .6 + d * .4)[i + 1:int(n * .62)][::-1]]), hs)
+            if SMOOTH:                                                                                                                # every lock deepens softly to its tip
+                w_ = q.get('dark', .8); e_ = hs if w_ >= 0 else rgb('#ffffff'); w_ = min(1., abs(w_)); c.grad([q['P']], q['m'][0], q['m'][-1], [(0, hb, 0.), (.22, hb, 0.), (.85, hb * (1 - w_) + e_ * w_, 1), (1, hb * (1 - w_) + e_ * w_, 1)]); continue
+            n = len(q['m']); i = int(n * .30); d, e = (q['a'], q['b']) if (q['a'][2] - q['b'][2]) @ ld < 0 else (q['b'], q['a']); c.fill(np.vstack([d[i:], (e * .45 + q['m'] * .55)[int(n * .62):][::-1], (q['m'] * .6 + d * .4)[i + 1:int(n * .62)][::-1]]), (hs + hb) / 2 if q.get('soft') else hs)
         c.ctx.restore()
         for q in sorted(top, key=lambda c_: c_['fac']):                                                                                     # upper layer on the sides and back
             i = len(q['m']) // 2; c.fill(np.vstack([q['a'][i:], q['b'][i:][::-1]]) + np.array([0, .06 * s]), hs, .8); c.grad([q['P']], d_(.62), d_(-.35), [(0, hb, 1), (.6, hb * .75 + hs * .25, 1), (1, mid, 1)])
     if s > 10:
         for q in near + top:
             if q['fac'] < .06: continue
-            i = int(len(q['m']) * (.18 if q['L'] > .75 else .40))
+            if q.get('soft') and q['fac'] > .75: continue
+            i = int(len(q['m']) * (.34 if 'ord' in q else .18 if q['L'] > .75 else .40))
             for E_ in (q['a'], q['b']): c.line(E_[i:], lf * 1.15, hk, taper=(.7, .04), seed=int(q['t'] * 5), tmin=.06)
         def arc(t, a, b, w, col, bend=0., tp=(.4, .5), al=1.):
             u = np.linspace(0, 1, 10); y = a + (b - a) * u; th = t + bend * np.sin(PI * u * .5)
             if (H_.R @ np.array([math.sin(t) * .9, .35, math.cos(t) * .9]))[2] > .18: c.line(H_.P3(mop(th, y, 1.004)), w, col, taper=tp, tmin=.06, alpha=al)
-        for t, a, b, bd in ((-.75, 1.19, .98, -.10), (-.25, 1.225, 1.12, -.25), (.45, 1.21, .96, .06), (.85, 1.17, .74, .08), (-1.5, 1.16, .86, 0), (1.55, 1.17, .80, 0), (2.4, 1.18, .80, .05), (-2.3, 1.17, .74, -.05), (3.0, 1.2, .9, 0)): arc(t, a, b, lf * 1.05, hk, bd, (.6, .5))
-        if s > 13:
+        for t, a, b, bd in PARTS: arc(t, a, b, lf * 1.05, hk, bd, (.6, .5))
+        for w_, col_, al_, T_ in [(lf * k, hk, 1., q) for k, q in LINES] + [(lf * 2.2, hl, .9, q) for q in SPOTS]:
+            V = lay(spl(np.array(T_, float), n=5), 1.004); on = (V * [1, .5, 1]) @ H_.R[2] > .1
+            for a_, b_ in fh._runs(on, 4): c.line(H_.P3(V[a_:b_]), w_, col_, taper=(.25, .5) if col_ is hk else (.4, .4), tmin=.06, alpha=al_)
+        if s > 13 and not SMOOTH:
             for t in (-1.12, -.98, -.72, -.16, -.10, .16, .46, .60, .98, 1.12, 1.62, 1.95, 2.30, 2.42, 2.85, -3.05, -2.5, -2.1, -1.95, -1.6):                                                          # short bright flecks in a ring
-                k = abs(math.sin(t * 37.)); arc(t, .86 - .05 * k, .86 - .05 * k - .13 - .16 * (1 - k), lf * (1.5 + .5 * k), hl, .02, (.35, .5), .95)
-            for P_ in face_on:                                                                                                       # a thin light along the crown
+                k = abs(math.sin(t * 37.)); arc(t, FLECK - .05 * k, FLECK - .05 * k - .13 - .16 * (1 - k), lf * (1.5 + .5 * k), hl, .02, (.35, .5), .95)
+            for P_ in face_on if RIM else ():                                                                                        # a thin light along the crown
                 q = P_ - [hi['x'], hi['y']]; on = (q @ (H_.P3(np.array([0, 1., 0])) - H_.P3(np.zeros(3))) / s ** 2 > .66); r_ = int(np.argmin(on)); P2, on = np.roll(P_, -r_, 0), np.roll(on, -r_); ctr = H_.P3(np.array([0, .4, 0]))
                 for a_, b_ in fh._runs(on, 8): e = P2[a_:b_]; c.line(e + (ctr - e) * (.055 * s / (np.hypot(*(ctr - e).T) + 1e-6))[:, None], lf * 1.2, hl, taper=(.35, .35), alpha=.9)
     F_ = c.rgba(); out = L + B * (1 - L[..., 3:]); return F_ + out * (1 - F_[..., 3:])
 
 
 _drawA = fh.draw
-fh.draw = lambda char, hi, roi, D: (lambda L: _mop(char, hi, roi, D, L) if char == NAME and hi['s'] >= 7.5 else L)(_drawA(char, hi, roi, D))
+def _styled(char, *a):
+    g = globals(); keep = {k: g[k] for k in STYLE[char]}; g.update(STYLE[char])
+    try: return _mop(char, *a)
+    finally: g.update(keep)
+
+
+fh.draw = lambda char, hi, roi, D: (lambda L: _styled(char, hi, roi, D, L) if char in STYLE and hi['s'] >= 7.5 else L)(_drawA(char, hi, roi, D))
 
 
 # ---- the deadpan look of the reference: a flat heavy lid, white eye, a dot
