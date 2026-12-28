@@ -1,0 +1,110 @@
+# Koi wind spinner: two water blades twisted round a rod, a koi on the outside of each. Millimetres, z up, it hangs from the ring on top.
+# Seen from above it turns CLOCKWISE; the blades are cupped so that the wind always turns it that way, and then the spiral and the fish seem to climb.
+units("mm")
+Q = 1            # point density
+H = 214          # height of the blades
+P = 240          # height of one full turn
+R = 36           # radius of the outer wall
+PSI = 90        # how far a blade wraps round, degrees
+SB = 0.72765     # slope of the spiral at the wall: sin and cos of atan(P / (2 pi R))
+CB = 0.68595
+
+# ---- small tools; parameters with a default work as local variables
+def ss(a, b, x, t=clamp((x - a) / (b - a), 0, 1)) = t * t * (3 - 2 * t)
+def gs(t) = pow(2.718281828, -t * t)
+def lerp(a, b, t) = a + (b - a) * clamp(t, 0, 1)
+def step1(x) = clamp(400 * x, 0, 1)
+def b3(t, a=max(0, 2 - abs(t)), b=max(0, 1 - abs(t))) = (a * a * a - 4 * b * b * b) / 6
+def spl(T, h, x) = sum([v * b3((x - k) / h) for (k, v) in T])
+
+# ---- the water. u = -1 .. 1 runs from the edge of one blade over the rod to the edge of the other
+def tall(z) = .10 + .90 * pow(ss(-3, 58, z), .75) * pow(ss(H + 2, H - 46, z), .75)              # both ends of the blades run out in a point
+def rho(v) = R * (1 - pow(1 - min(1, v / .46), 2.3))
+def psi(v) = PSI * pow(max(0, (v - .12) / .88), 1.12)
+def wave(v, z) = ss(.42, .6, v) * (.26 * sin(27 * v + 1.3 * sin(z / 15 + 4 * v)) + .10 * sin(61 * v + 2 * sin(z / 9)))
+def bladept(v, z, half, r=rho(v) + wave(v, z), a=360 * z / P + psi(v) + 180 * half) = (r * cos(a * pi / 180), r * sin(a * pi / 180), z)
+def rowpt(u, z) = bladept(abs(u) * tall(z), z, step1(-u))
+NZ = round(150 * Q)
+NU = round(110 * Q)
+water = sheet([[rowpt(-1 + 2 * (j + .5) / (NU), H * i / (NZ - 1)) for j in range(NU)] for i in range(NZ)], t=.8) | mat("water", color=(.02, .20, .42), roughness=.3)
+
+# ---- foam: a lumpy rope along the edge of each blade
+def foamr(z, k) = (.9 + .9 * pow(abs(sin(z * .27 + 1.1 * sin(z * .11 + 2 * k))), .6) + .25 * sin(z * .9 + k)) * pow(max(.02, sin(pi * clamp((z + 1) / (H + 2), 0, 1))), .35)
+def foampt(z, k, c, s, v=tall(z), r=rho(v), a=(360 * z / P + psi(v) + 180 * k) * pi / 180, q=foamr(z, k)) = ((r + q * c) * cos(a) - q * s * SB * sin(a), (r + q * c) * sin(a) + q * s * SB * cos(a), z - q * s * CB)
+NF = round(230 * Q)
+MF = round(14 * Q)
+foam_1 = sheet([[foampt(1 + (H - 2) * i / (NF - 1), 0, cos(2 * pi * j / MF), sin(2 * pi * j / MF)) for j in range(MF)] for i in range(NF)], t=0, closed=true) | mat("foam", color=(.90, .94, .95), roughness=.6)
+foam_2 = sheet([[foampt(1 + (H - 2) * i / (NF - 1), 1, cos(2 * pi * j / MF), sin(2 * pi * j / MF)) for j in range(MF)] for i in range(NF)], t=0, closed=true) | mat("foam", color=(.90, .94, .95), roughness=.6)
+
+# ---- the koi, round bodies that swim through the wall, drawn flat and then bent round it: l = from the tail (0) to the nose (164), b = sideways, n = above the water
+Z0 = 42          # height of the tip of the tail
+L0 = 58          # where the body begins
+LB = 106         # length of the body
+MID = 53         # angle of the middle of the wall behind the edge of the blade, degrees
+def bend(l) = 6.5 * ss(150, 20, l) * sin(l / 23 + .4)                                          # the swimming curve
+def dbend(l) = (bend(l + .5) - bend(l - .5))
+def wall(l, b, n, k, z=Z0 + l * SB + b * CB, x=(Z0 + l * SB) / P * 2 * pi + MID * pi / 180 - b * SB / R + pi * k) = ((R + n) * cos(x), (R + n) * sin(x), z)
+def lay(l, b, n, k, d=dbend(l), c=1 / sqrt(1 + d * d)) = wall(l - b * d * c, bend(l) + b * c, n, k)
+def wid(s) = spl([(-.1, 2.9), (0, 3.4), (.1, 4.4), (.2, 6.4), (.3, 8.8), (.4, 10.8), (.5, 12.0), (.6, 12.5), (.7, 12.2), (.8, 11.0), (.9, 9.0), (1, 5.8), (1.1, 1.5)], .1, s) * sqrt(max(.0004, 1 - pow(clamp((s - .9) / .1, 0, 1), 2.2)))
+def hei(s) = spl([(-.2, 3.4), (0, 4.4), (.2, 7.2), (.4, 10.4), (.6, 11.6), (.8, 10.2), (1, 6), (1.2, 2.6)], .2, s) * sqrt(max(.0004, 1 - pow(clamp((s - .9) / .1, 0, 1), 2.2)))
+def mid(s) = 2 + 5 * ss(.55, 1.05, s) + 1.2 * ss(.25, -.1, s)
+# overlapping scales: p counts the rows along the fish, c the scales around it; the free edge points to the tail
+def scale1(p, c, j, e=c + .5 * (j % 2), y=e - floor(e) - .5, x=j - p, d=sqrt(x * x / 2.1 + 3.4 * y * y)) = ss(1.0, .86, d) * (.25 + .75 * d) * ss(-.25, .1, x)
+def scales(p, c, j=floor(p)) = max(scale1(p, c, j), scale1(p, c, j + 1), scale1(p, c, j + 2))
+def bodyn(s, a) = (.55 * scales(s * 21, 8 * a / pi) * ss(.02, .1, s) * ss(.75, .72, s) - .8 * gs((s - .765 - .05 * abs(cos(a))) / .012)) * ss(-.75, -.1, sin(a))
+def bodypt(s, a, k, m=bodyn(s, a), w=wid(s) + m, h=hei(s) + m) = lay(L0 + LB * s, w * cos(a) * (1 + .05 * pow(sin(2 * a), 2)), mid(s) + h * sin(a) * lerp(.86, 1, step1(sin(a))) - .9 * gs((s - .985) / .012) * gs((a - 1.5 * pi) / .5), k)
+NB = round(330 * Q)
+MB = round(150 * Q)
+def body(k) = sheet([[bodypt(i / (NB - 1), 2 * pi * j / MB, k) for j in range(MB)] for i in range(NB)], t=0, closed=true)
+
+# fins have a top and a bottom side: point j of a ring runs outwards over the top (u = 0 .. 1) and back below it
+def under(j, M) = step1(j - M + .5)
+def across(j, M) = lerp(j / (M - 1), 1 - (j - M) / (M - 1), under(j, M))
+# the faces of such a fin: N rings of 2 M points, closed at both sides with a strip of quads (cage comes from tools/retopology/sculta.patch)
+def pick(x, y, z, p, q) = x * (1 - p) + p * (y * (1 - q) + z * q)
+def face(n, W, a, M, p=step1(n - a + .5), t=max(0, n - a), q=floor(t / (M - 1)), j=t % (M - 1), r=min(n, a - 1), c=r % W, d=r - c) = (pick(d + c, W - 1 - j, a + j, p, q), pick(d + (c + 1) % W, W - 2 - j, a + j + 1, p, q), pick(d + W + (c + 1) % W, j + 1, a + W - 2 - j, p, q), pick(d + W + c, j, a + W - 1 - j, p, q))
+def finfaces(N, M) = [face(n, 2 * M, (N - 1) * 2 * M, M) for n in range((N - 1) * 2 * M + 2 * (M - 1))]
+def ray(g, m) = .40 * pow(sin(m * pi * g), 2)
+# side fins: thin fans; g = across, u = outwards 0 .. 1; a0, a1 = first and last direction, degrees from straight ahead
+def fanpt(u, g, low, l, b, side, a0, a1, r, m, k, n0, lift, a=(a0 + (a1 - a0) * g + 16 * u * u * (g - .1)) * pi / 180, q=u * r * (1 - .30 * g * g) * (1 + .035 * sin(m * 2 * pi * g) * u)) = lay(l + q * cos(a), side * (b + q * sin(a)), n0 + lift * u * (1.25 - .45 * u) + 1.6 * sin(3.2 * g + 2.5 * u) * u + lerp(.7 + ray(g, m) * ss(.2, .6, u), -.7, low), k)
+def fan(l, b, side, a0, a1, r, m, k, n0, lift, N=round(80 * Q), M=round(34 * Q)) = cage([fanpt(.03 + .97 * across(n % (2 * M), M), floor(n / (2 * M)) / (N - 1), under(n % (2 * M), M), l, b, side, a0, a1, r, m, k, n0, lift) for n in range(N * 2 * M)], finfaces(N, M))
+# the tail: two long flowing lobes
+def tailpt(u, g, low, k, q=u * 64 * (.55 + .45 * g * g), a=.42 * g * (1 - .2 * u)) = lay(L0 + 4 - q * cos(a), 3.0 * g + q * sin(a) * 1.05 + 2.2 * sin(3.2 * u + 1.5 * g) * u, 3.2 + u * u * (2 + 7 * g * g) + 2.4 * sin(4.4 * u + 2 * g) * u + lerp(.7 + ray(g, 5) * ss(.1, .4, u), -.7, low), k)
+def tail(k, N=round(74 * Q), M=round(54 * Q)) = cage([tailpt(across(n % (2 * M), M), 2 * floor(n / (2 * M)) / (N - 1) - 1, under(n % (2 * M), M), k) for n in range(N * 2 * M)], finfaces(N, M))
+# the back fin stands up, swept towards the tail
+def backpt(u, g, low, k, l=L0 + LB * (.34 + .32 * g)) = lay(l - 5 * u * (1.2 - g), (.75 - .25 * u - .3 * ray(g, 8)) * (1 - 2 * low), mid((l - L0) / LB) + hei((l - L0) / LB) - 1.2 + u * (1.4 + 9.5 * max(0, sin(pi * pow(g * .94 + .05, 1.4)))), k)
+def back(k, N=round(80 * Q), M=round(14 * Q)) = cage([backpt(across(n % (2 * M), M), floor(n / (2 * M)) / (N - 1), under(n % (2 * M), M), k) for n in range(N * 2 * M)], finfaces(N, M))
+# eyes and whiskers
+def eyept(s, b, i, j, r, k, t=pi * (i + .3) / 11.6, f=2 * pi * j / 20) = lay(L0 + LB * s + r * sin(t) * cos(f), b - r * sin(t) * sin(f), mid(s) + hei(s) * .42 + r * cos(t), k)
+def eye(b, k, r) = sheet([[eyept(.885, b, i, j, r, k) for j in range(20)] for i in range(12)], t=0, closed=true)
+def whiskpt(u, side, l, b, g, c, s, k, q=(1.05 - .35 * u) * sqrt(max(.01, 1 - pow(u, 8)))) = lay(l + g * u - 9 * u * u + q * c * .6, side * (b + 9 * u + q * c * .8), 6.3 - 3.5 * u * u + q * s, k)
+def whisker(side, l, b, g, k) = sheet([[whiskpt(i / 23, side, l, b, g, cos(2 * pi * j / 12), sin(2 * pi * j / 12), k) for j in range(12)] for i in range(24)], t=0, closed=true)
+def skin(m, n) = m | mat(n, color=(.93, .90, .84), roughness=.38)
+
+koi1_body = skin(body(0), "koi1")
+koi1_tail = skin(tail(0), "koi1fin")
+koi1_back = skin(back(0), "koi1fin")
+koi1_armL = skin(fan(L0 + LB * .70, 9.0, 1, 50, 150, 27, 7, 0, 2.5, 8), "koi1fin")
+koi1_armR = skin(fan(L0 + LB * .70, 9.0, -1, 50, 150, 27, 7, 0, 2.5, 8), "koi1fin")
+koi1_hipL = skin(fan(L0 + LB * .40, 6.5, 1, 80, 165, 11.5, 5, 0, -5, -2.5), "koi1fin")
+koi1_hipR = skin(fan(L0 + LB * .40, 6.5, -1, 80, 165, 13, 5, 0, -4.5, -1.5), "koi1fin")
+koi1_eyeL = eye(8.0, 0, 2.0) | mat("eye", color=(.01, .01, .012), roughness=.12)
+koi1_eyeR = eye(-8.0, 0, 2.0) | mat("eye", color=(.01, .01, .012), roughness=.12)
+koi1_w1 = skin(whisker(1, L0 + LB * .975, 3.5, 3, 0), "koi1fin")
+koi1_w2 = skin(whisker(-1, L0 + LB * .975, 3.5, 3, 0), "koi1fin")
+koi2_body = skin(body(1), "koi2")
+koi2_tail = skin(tail(1), "koi2fin")
+koi2_back = skin(back(1), "koi2fin")
+koi2_armL = skin(fan(L0 + LB * .70, 9.0, 1, 50, 150, 27, 7, 1, 2.5, 8), "koi2fin")
+koi2_armR = skin(fan(L0 + LB * .70, 9.0, -1, 50, 150, 27, 7, 1, 2.5, 8), "koi2fin")
+koi2_hipL = skin(fan(L0 + LB * .40, 6.5, 1, 80, 165, 11.5, 5, 1, -5, -2.5), "koi2fin")
+koi2_hipR = skin(fan(L0 + LB * .40, 6.5, -1, 80, 165, 13, 5, 1, -4.5, -1.5), "koi2fin")
+koi2_eyeL = eye(8.0, 1, 2.0) | mat("eye", color=(.01, .01, .012), roughness=.12)
+koi2_eyeR = eye(-8.0, 1, 2.0) | mat("eye", color=(.01, .01, .012), roughness=.12)
+koi2_w1 = skin(whisker(1, L0 + LB * .975, 3.5, 3, 1), "koi2fin")
+koi2_w2 = skin(whisker(-1, L0 + LB * .975, 3.5, 3, 1), "koi2fin")
+
+# ---- rod, ring to hang it by, and the pearl the koi are after
+rod = loft([(z, [(r * cos(2 * pi * j / 40), r * sin(2 * pi * j / 40)) for j in range(40)]) for (z, r) in [(-4, 2.4), (0, 2.4), (H - 4, 2.4), (H + 1, 3.8), (H + 6, 3.8), (H + 9, 2.4)]]) | mat("water", color=(.02, .20, .42), roughness=.3)
+ring = torus(6.2, 1.8, segs=48, rings=20) | rot(90, 0, 0) | move(0, 0, H + 14) | mat("foam", color=(.90, .94, .95), roughness=.6)
+pearl = sphere(8.5, segs=64) | move(0, 0, -9) | mat("pearl", color=(.95, .72, .30), roughness=.2)
