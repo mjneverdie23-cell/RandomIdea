@@ -1,21 +1,19 @@
 # Koi wind spinner (preview)
 
-A hanging spiral that turns in the wind, with two koi swimming up it, one on each side. **This is a preview: there are no print files yet.**
+A long, thin double spiral of wire with one koi inside it. The koi's body is curled like a flying Chinese dragon. A gem hangs below it and a drop at the end. **This is a preview: there are no print files yet, and it has not been tested in wind.**
 
 ![The spinner turning](release/images/koi_spinner.gif)
 
-- **The climbing effect**: the spinner turns counterclockwise (seen from above), so the koi on the front moves to the right, head first and upwards along the spiral. They are half a turn apart: as one goes round the back, the other comes to the front.
-- **The blades** are cupped, which is meant to make wind from any side turn it the same way. This has not been tested or simulated.
-- **The spiral wall** is 0.8 mm thick, which is two lines of a 0.4 mm nozzle.
-- **The koi** are full round bodies that pass through the wall, so their backs show on the outside and their bellies on the inside.
-- **Size**: the spiral is 214 mm high; with ring and bead 254 mm, and it needs a circle of 118 mm to turn.
+- **The swimming effect**: the spinner turns counterclockwise (seen from above). The lines of the spiral then run down past the koi, and its curled body seems to wind its way up, head first.
+- **The koi** is one piece, about 165 mm from nose to tail measured along its body, and turns together with the spiral. It hangs from two threads, and its fins stay at least 3.8 mm away from the wire.
+- **Size**: the spiral is 470 mm high, 104 mm wide at the top and narrower towards the bottom, with two wires of 7.5 turns each. The wires are 2.2 mm thick.
+
+| From the front | A little later |
+|---|---|
+| ![Front](release/images/koi_1.jpg) | ![Later](release/images/koi_2.jpg) |
 
 | File | What it does |
 |---|---|
 | `koi_spinner.sculta` | the model |
 | `build.sh` | builds `out/koi.glb` with Sculta's strict checks (needs the changes in `tools/retopology/sculta.patch`) |
-| `film.py` | colours the koi and renders the turning preview in Blender |
-
-| One koi from the front | The other coming round |
-|---|---|
-| ![Front](release/images/koi_front.jpg) | ![Side](release/images/koi_side.jpg) |
+| `film.py` | colours the koi and films the spinner in Blender |
