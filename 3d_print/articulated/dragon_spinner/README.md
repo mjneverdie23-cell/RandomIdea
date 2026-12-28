@@ -18,4 +18,4 @@ A long, thin double spiral of wire with a green Chinese dragon winding its way u
 | `build.sh` | builds `out/dragon.glb` with Sculta's strict checks (needs the changes in `tools/retopology/sculta.patch`) |
 | `film.py` | colours the dragon and films the spinner in Blender |
 
-The same spiral with a koi inside: [`koi_spinner`](../koi_spinner/).
+The same spiral with a koi inside: [`koi_spinner`](../../mechanical/koi_spinner/).

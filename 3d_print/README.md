@@ -8,11 +8,12 @@ Each folder has the print files and a README with sizes, settings and supports.
 |---|---|---|
 | [![Santa Ride](mechanical/santa_ride/release/images/1_front.png)](mechanical/santa_ride/) | **[Santa Ride](mechanical/santa_ride/)**, a hand-cranked toy | [`release/print`](mechanical/santa_ride/release/print/) |
 | [![Koi spinner](mechanical/koi_spinner/release/images/koi_1.jpg)](mechanical/koi_spinner/) | **[Koi wind spinner](mechanical/koi_spinner/)**, a coiled koi swimming up inside a thin spiral | preview only, no print files yet |
-| [![Dragon spinner](mechanical/dragon_spinner/release/images/dragon_body.jpg)](mechanical/dragon_spinner/) | **[Dragon wind spinner](mechanical/dragon_spinner/)**, a green Chinese dragon flying up inside a thin spiral | preview only, no print files yet |
 
-## `articulated/`: figures with joints
+## `articulated/`: figures that move
 
-[Empty for now.](articulated/)
+| | | Print files |
+|---|---|---|
+| [![Dragon spinner](articulated/dragon_spinner/release/images/dragon_body.jpg)](articulated/dragon_spinner/) | **[Dragon wind spinner](articulated/dragon_spinner/)**, a green Chinese dragon flying up inside a thin spiral | preview only, no print files yet |
 
 ## `model/`: figures and buildings in one piece
 

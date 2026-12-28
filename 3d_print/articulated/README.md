@@ -1,3 +1,7 @@
 # Articulated
 
-For figures with joints that move. There are none yet: every figure made so far is in one piece, in [`../model`](../model/).
+Figures that move.
+
+| | |
+|---|---|
+| [![Dragon spinner](dragon_spinner/release/images/dragon_body.jpg)](dragon_spinner/) | **[Dragon wind spinner](dragon_spinner/)**, a green Chinese dragon flying up inside a thin spiral. Preview only, no print files yet. |
