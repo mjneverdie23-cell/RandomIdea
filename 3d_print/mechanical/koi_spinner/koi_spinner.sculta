@@ -1,11 +1,11 @@
 # Koi wind spinner: two water blades twisted round a rod, a koi on the outside of each. Millimetres, z up, it hangs from the ring on top.
-# Seen from above it turns CLOCKWISE; the blades are cupped so that the wind always turns it that way, and then the spiral and the fish seem to climb.
+# Seen from above it turns COUNTERCLOCKWISE; the blades are cupped so that the wind always turns it that way, and then the fish swim up the spiral head first.
 units("mm")
 Q = 1            # point density
 H = 214          # height of the blades
 P = 240          # height of one full turn
 R = 36           # radius of the outer wall
-PSI = 90        # how far a blade wraps round, degrees
+PSI = -90        # how far a blade wraps round, degrees; minus = trailing when it turns counterclockwise
 SB = 0.72765     # slope of the spiral at the wall: sin and cos of atan(P / (2 pi R))
 CB = 0.68595
 
@@ -26,7 +26,7 @@ def bladept(v, z, half, r=rho(v) + wave(v, z), a=360 * z / P + psi(v) + 180 * ha
 def rowpt(u, z) = bladept(abs(u) * tall(z), z, step1(-u))
 NZ = round(150 * Q)
 NU = round(110 * Q)
-water = sheet([[rowpt(-1 + 2 * (j + .5) / (NU), H * i / (NZ - 1)) for j in range(NU)] for i in range(NZ)], t=.8) | mat("water", color=(.02, .20, .42), roughness=.3)
+water = sheet([[rowpt(1 - 2 * (j + .5) / (NU), H * i / (NZ - 1)) for j in range(NU)] for i in range(NZ)], t=.8) | mat("water", color=(.02, .20, .42), roughness=.3)
 
 # ---- foam: a lumpy rope along the edge of each blade
 def foamr(z, k) = (.9 + .9 * pow(abs(sin(z * .27 + 1.1 * sin(z * .11 + 2 * k))), .6) + .25 * sin(z * .9 + k)) * pow(max(.02, sin(pi * clamp((z + 1) / (H + 2), 0, 1))), .35)
@@ -40,7 +40,7 @@ foam_2 = sheet([[foampt(1 + (H - 2) * i / (NF - 1), 1, cos(2 * pi * j / MF), sin
 Z0 = 42          # height of the tip of the tail
 L0 = 58          # where the body begins
 LB = 106         # length of the body
-MID = 53         # angle of the middle of the wall behind the edge of the blade, degrees
+MID = -53         # angle of the middle of the wall behind the edge of the blade, degrees
 def bend(l) = 6.5 * ss(150, 20, l) * sin(l / 23 + .4)                                          # the swimming curve
 def dbend(l) = (bend(l + .5) - bend(l - .5))
 def wall(l, b, n, k, z=Z0 + l * SB + b * CB, x=(Z0 + l * SB) / P * 2 * pi + MID * pi / 180 - b * SB / R + pi * k) = ((R + n) * cos(x), (R + n) * sin(x), z)
@@ -86,8 +86,8 @@ koi1_tail = skin(tail(0), "koi1fin")
 koi1_back = skin(back(0), "koi1fin")
 koi1_armL = skin(fan(L0 + LB * .70, 9.0, 1, 50, 150, 27, 7, 0, 2.5, 8), "koi1fin")
 koi1_armR = skin(fan(L0 + LB * .70, 9.0, -1, 50, 150, 27, 7, 0, 2.5, 8), "koi1fin")
-koi1_hipL = skin(fan(L0 + LB * .40, 6.5, 1, 80, 165, 11.5, 5, 0, -5, -2.5), "koi1fin")
-koi1_hipR = skin(fan(L0 + LB * .40, 6.5, -1, 80, 165, 13, 5, 0, -4.5, -1.5), "koi1fin")
+koi1_hipL = skin(fan(L0 + LB * .40, 6.5, 1, 80, 165, 13, 5, 0, -4.5, -1.5), "koi1fin")
+koi1_hipR = skin(fan(L0 + LB * .40, 6.5, -1, 80, 165, 10, 5, 0, -6, -6), "koi1fin")
 koi1_eyeL = eye(8.0, 0, 2.0) | mat("eye", color=(.01, .01, .012), roughness=.12)
 koi1_eyeR = eye(-8.0, 0, 2.0) | mat("eye", color=(.01, .01, .012), roughness=.12)
 koi1_w1 = skin(whisker(1, L0 + LB * .975, 3.5, 3, 0), "koi1fin")
@@ -97,8 +97,8 @@ koi2_tail = skin(tail(1), "koi2fin")
 koi2_back = skin(back(1), "koi2fin")
 koi2_armL = skin(fan(L0 + LB * .70, 9.0, 1, 50, 150, 27, 7, 1, 2.5, 8), "koi2fin")
 koi2_armR = skin(fan(L0 + LB * .70, 9.0, -1, 50, 150, 27, 7, 1, 2.5, 8), "koi2fin")
-koi2_hipL = skin(fan(L0 + LB * .40, 6.5, 1, 80, 165, 11.5, 5, 1, -5, -2.5), "koi2fin")
-koi2_hipR = skin(fan(L0 + LB * .40, 6.5, -1, 80, 165, 13, 5, 1, -4.5, -1.5), "koi2fin")
+koi2_hipL = skin(fan(L0 + LB * .40, 6.5, 1, 80, 165, 13, 5, 1, -4.5, -1.5), "koi2fin")
+koi2_hipR = skin(fan(L0 + LB * .40, 6.5, -1, 80, 165, 10, 5, 1, -6, -6), "koi2fin")
 koi2_eyeL = eye(8.0, 1, 2.0) | mat("eye", color=(.01, .01, .012), roughness=.12)
 koi2_eyeR = eye(-8.0, 1, 2.0) | mat("eye", color=(.01, .01, .012), roughness=.12)
 koi2_w1 = skin(whisker(1, L0 + LB * .975, 3.5, 3, 1), "koi2fin")

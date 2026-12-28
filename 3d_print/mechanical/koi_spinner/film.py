@@ -1,8 +1,8 @@
-"""film.py OUT_FOLDER '{"frames": 48, "only": [0, 6], "W": 540, "H": 800, "N": 16, "turn": -1}': paints the koi of out/koi.glb and films the spinner with Blender.
-turn -1 = clockwise seen from above, as the blades are cupped. Colours are kept in flat areas, so that they can be printed."""
+"""film.py OUT_FOLDER '{"frames": 48, "only": [0, 6], "W": 540, "H": 800, "N": 16, "turn": 1}': paints the koi of out/koi.glb and films the spinner with Blender.
+turn 1 = counterclockwise seen from above, as the blades are cupped. Colours are kept in flat areas, so that they can be printed."""
 import bpy, sys, json, math, os, numpy as np; from mathutils import Vector
 o = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}; out = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); os.makedirs(out, exist_ok=True)
-P, R, MID, Z0, L0, LB, SB, CB = 240, 36, 53, 42, 58, 106, .72765, .68595
+P, R, MID, Z0, L0, LB, SB, CB = 240, 36, -53, 42, 58, 106, .72765, .68595
 WHITE, ORANGE, BLACK = (.88, .85, .78), (.86, .095, .002), (.012, .012, .016)
 SPOTS = {'koi1': [(ORANGE, [(.92, 0, .10, .75), (.78, .35, .09, .9), (.52, -.1, .15, 1.1), (.40, .5, .07, .6), (.17, 0, .10, 1.2)])],
          'koi2': [(ORANGE, [(.80, .1, .11, 1.0), (.56, .35, .10, .8), (.28, -.2, .11, 1.1), (.95, -.5, .05, .4)]), (BLACK, [(.66, -.55, .07, .55), (.42, .55, .07, .5), (.13, .3, .06, .8), (.88, .75, .05, .35), (.50, -.7, .05, .4), (.34, -.8, .04, .4)])]}
@@ -35,4 +35,4 @@ light(-38, 35, 60, 22, 26000, (1, .95, .87)); light(60, 12, 60, 40, 9000, (.85, 
 W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True; N = W.node_tree; g = N.nodes.new('ShaderNodeTexCoord'); r = N.nodes.new('ShaderNodeValToRGB'); p = N.nodes.new('ShaderNodeSeparateXYZ'); mix = N.nodes['Background']; N.links.new(g.outputs['Window'], p.inputs[0]); N.links.new(p.outputs[1], r.inputs[0]); N.links.new(r.outputs[0], mix.inputs[0]); r.color_ramp.elements[0].color = (.50, .60, .50, 1); r.color_ramp.elements[1].color = (.78, .88, .95, 1); mix.inputs[1].default_value = .75
 cam = bpy.data.cameras.new('c'); c = bpy.data.objects.new('c', cam); S.collection.objects.link(c); S.camera = c; cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 24; cam.lens = 85; h = o.get('h', 272) * K; e = math.radians(o.get('el', 4)); at = Vector((0, 0, o.get('z', 112) * K)); d = Vector((0, -math.cos(e), math.sin(e))); c.location = at + d * h * 85 / 24; c.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
 S.render.engine = 'CYCLES'; S.cycles.samples = o.get('N', 16); S.cycles.use_denoising = True; S.cycles.max_bounces = 4; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = o.get('exp', .1); S.render.resolution_x, S.render.resolution_y = o.get('W', 540), o.get('H', 800); S.render.use_persistent_data = True; S.render.threads_mode = 'FIXED'; S.render.threads = o.get('threads', 4); F = o.get('frames', 48)
-for i in o.get('only') or range(*o.get('part', [0, F])): c.location.x = o.get('x', 0) * K; hub.rotation_euler = (0, 0, math.radians(o.get('start', 0) + o.get('turn', -1) * 360 * i / F)); S.render.filepath = f'{out}/{i:03d}.png'; bpy.ops.render.render(write_still=True)
+for i in o.get('only') or range(*o.get('part', [0, F])): c.location.x = o.get('x', 0) * K; hub.rotation_euler = (0, 0, math.radians(o.get('start', 106) + o.get('turn', 1) * 360 * i / F)); S.render.filepath = f'{out}/{i:03d}.png'; bpy.ops.render.render(write_still=True)
