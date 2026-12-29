@@ -474,6 +474,11 @@ new('87', ('#fff08a', '#f0cb3c', '#b08214', '#3a2806'), '#c09020', ([0, .10, .35
 
 
 mu.EYES.setdefault('stare', mu._round(.150, .092))
+# ---- the goalkeeper
+from duel import keeper as kp
+kp.keeper('f01', 'kppink', [([_k(BOLT / 4.5 + [190, 270])], 'bablk')] + kp.big(_badge(*_k([(518, 318)])[0], .083)), lambda no: [(back(no)[1][0], 'bablk')], lambda no: (('L', -1, _badge(-6, 4, .062)), ('R', 1, kp.flat(legno(no), {'pxwhite': 'bablk'}))), glove='bablk', boot='bablk')
+
+
 def player(n, **sp): return rn.Fig(n, spec=sp or None, seed=SEED[n])
 ALL = {n: functools.partial(player, n) for n in NUM}; mt_.ALL.update(ALL); mt_.OWN.update({n: mu.REST for n in NUM})
 

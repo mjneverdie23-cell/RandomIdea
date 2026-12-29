@@ -77,7 +77,7 @@ def team(M):
     for k, (name, bg) in enumerate((('team', rgb(M.SKY[0]) * (1 - y) + rgb(M.SKY[1]) * y), ('team_backs', rgb('#d8d2dc') + 0 * y))):
         im = np.broadcast_to(bg, (2160, 3840, 3)).astype(np.float32).copy()
         for i, q in enumerate(A): c, a = q[k]; x, yy = int(round((i % G) * st)), 1080 * (i // G); im[yy:yy + 1080, x:x + 460] = c + im[yy:yy + 1080, x:x + 460] * (1 - a)
-        comp.save(M.OUT + '/%s.png' % name, comp.to8(im if not k else cv2.resize(im, (1920, 1080), interpolation=cv2.INTER_AREA), 0))
+        comp.save(M.OUT + '/%s.png' % name, comp.to8(im, 0))
 
 
 def main(name, argv): M = importlib.import_module(name); globals()[argv[1]](M, *argv[2:])

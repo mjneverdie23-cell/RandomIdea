@@ -1,5 +1,5 @@
 """The Manshine City squad: 17 players of medium build in the teal and blue kit, hair read off the owner's pictures.
-  player('c07') -> Fig       names: c01 c02 c03 c04 c05 c06 c07 c08 c09 c14 c17 c20 c30 c36 c44 c51 c100, and m11 (number 11, from duel.snow)
+  player('c07') -> Fig       names: c01 c02 c03 c04 c05 c06 c07 c08 c09 c14 c17 c20 c30 c36 c44 c51 c72, and m11 (number 11, from duel.snow)
   python -m duel.city heads [NAME ...] | sheets [NAME ...] | team"""
 import os, sys, math, functools
 os.environ.setdefault('NUMBA_NUM_THREADS', '1'); os.environ.setdefault('OMP_NUM_THREADS', '1')
@@ -343,8 +343,8 @@ def h51():
 new('51', ('#e8eefd', '#bccaee', '#8294c8', '#2c3654'), '#5b74b8', ([0, .10, .35, .75, .95, 1.08, 1.2, 1.4, 1.8, 2.4, PI], [.40, .48, .60, .62, .48, .20, .0, .10, .06, -.20, -.30]), h51(), skin='skind', brow=.85, browcol='#6a7cb0', line=SHORT)
 
 
-# ---- 100: a yellow mullet, the fringe in three big teeth, a feathered tail down the neck
-def h100():
+# ---- 72 (100 on the owner's list): a yellow mullet, the fringe in three big teeth, a feathered tail down the neck
+def h72():
     S = Skull(Y0=.32, TOP=1.40, AX=1.0, FR=.98, BK=1.06, e=2.0, tuck=.14); j, r = R(200); L = []; Y1 = ('#f9e795', '#e7c850', '#a8882c')
     for t, y, w, o in ((-1.10, -.10, .36, 5), (-.92, .16, .32, 6), (-.74, -.04, .38, 7), (-.52, .10, .34, 8), (-.36, .34, .26, 9), (-.18, .46, .26, 9), (.0, .22, .34, 10), (.18, .0, .42, 11), (.38, .30, .30, 9), (.54, .12, .34, 8), (.74, -.06, .38, 7), (.94, .14, .32, 6), (1.12, -.12, .36, 5)): L.append(fall(S, t * .45 + .03, 1.34, t, y + j(.02), w * 1.15, .06, .06, .02, o=o, open=.62))
     for sg in (-1, 1):
@@ -356,10 +356,15 @@ def h100():
     return dict(S=S, locks=L, long=True, extra=lambda s, c, stage: [s.stroke(c, q, s.lf * w, '#7d6420', (.3, .5), .10, .9) for q, w in ht] if stage == 'over' and s.s > 12 else None)
 
 
-new('100', ('#f9e795', '#e7c850', '#a8882c', '#3e300c'), '#6d8f4a', ([0, .6, .9, 1.1, 1.3, 1.5, 1.9, 2.4, PI], [.50, .46, .36, .08, .06, -.04, -.40, -.60, -.70]), h100(), skin='skinw', brow=.75, browcol='#a08430', line=SHORT)
+new('72', ('#f9e795', '#e7c850', '#a8882c', '#3e300c'), '#6d8f4a', ([0, .6, .9, 1.1, 1.3, 1.5, 1.9, 2.4, PI], [.50, .46, .36, .08, .06, -.04, -.40, -.60, -.70]), h72(), skin='skinw', brow=.75, browcol='#a08430', line=SHORT)
 
 
 mu.EYES['stare'] = mu._round(.150, .092); mu.EYES['wide'] = mu._round(.142, .098)
+# ---- the goalkeeper
+from duel import keeper as kp
+kp.keeper('c01', 'kpviolet', [([sn._k(q) for q in P_], c) for P_, c in [([sn._W], 'pxwhite')] + kp.big(sn._badge(214, 153, 15))], sn.back, lambda no: (('R', 1, sn.LEG_R), ('L', -1, kp.flat(sn.legno(no), {'msblue': 'pxwhite', 'msblack': 'pxwhite'}))))
+
+
 def player(n, **sp): return sn.snow(**sp) if n == sn.NAME else rn.Fig(n, spec=sp or None, seed=SEED[n])
 ALL = {n: functools.partial(player, n) for n in NUM}; mt_.ALL.update(ALL); mt_.OWN.update({n: mu.REST for n in NUM}); SQUAD = (*NUM, sn.NAME)
 
@@ -392,7 +397,7 @@ def team():
     for k, (name, bg) in enumerate((('team', rgb('#f3e3cf') * (1 - y) + rgb('#3b7f96') * y), ('team_backs', rgb('#d8d2dc') + 0 * y))):
         im = np.broadcast_to(bg, (2160, 3840, 3)).astype(np.float32).copy()
         for i, q in enumerate(A): c, a = q[k]; x, yy = int(round((i % GRID) * st)), 1080 * (i // GRID); im[yy:yy + 1080, x:x + 460] = c + im[yy:yy + 1080, x:x + 460] * (1 - a)
-        comp.save(OUT + '/%s.png' % name, comp.to8(im if not k else cv2.resize(im, (1920, 1080), interpolation=cv2.INTER_AREA), 0))
+        comp.save(OUT + '/%s.png' % name, comp.to8(im, 0))
 
 
 if __name__ == '__main__':

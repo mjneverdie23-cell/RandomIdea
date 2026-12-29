@@ -1,5 +1,5 @@
-"""The Bastard Munchen squad: 17 players of medium build in the red and black kit, hair read off the owner's pictures.
-  player('b10') -> Fig       names: b00 b02 b03 b04 b05 b06 b08 b09 b10 b13 b15 b16 b20 b22 b69 b76 b99
+"""The Bastard Munchen squad: 22 players: 19 of medium build here, and 11, 23 and 50 from ace.py and mates.py, in the red and black kit, hair read off the owner's pictures.
+  player('b10') -> Fig       names: b00 b01 b02 b03 b04 b05 b06 b07 b08 b09 b10 b13 b15 b16 b20 b22 b69 b76 b99
   python -m duel.munchen heads [NAME ...] | sheets [NAME ...] | team"""
 import os, sys, math, functools
 os.environ.setdefault('NUMBA_NUM_THREADS', '1'); os.environ.setdefault('OMP_NUM_THREADS', '1')
@@ -355,6 +355,41 @@ def h99():
 new('99', ('#ffffff', '#e4e4ec', '#a7a8ba', '#24242c'), '#8a3a3e', ([0, .2, .5, .8, 1.0, 1.2, 1.5, 2.2, PI], [.76, .72, .62, .44, .22, .02, -.05, -.22, -.30]), h99(), brow=.65, browcol='#34343a', clean=True)
 
 
+# ---- 01 and 07 have no picture: their hair is free invention.  01: auburn, parted at one side, a full fringe swept across, ends turned out
+def h01():
+    S = Skull(Y0=.32, TOP=1.32, AX=.96, FR=.95, BK=1.07, e=2.3, tuck=.12); j, r = R(101); L = []
+    for t, y, w, b, o in ((-1.06, -.12, .34, -.04, 5), (-.84, .10, .34, -.06, 6), (-.62, .26, .32, -.06, 7), (-.14, .34, .36, .10, 8), (.14, .22, .38, .14, 9), (.40, .12, .40, .16, 8), (.66, .02, .38, .14, 7), (.90, -.10, .36, .10, 6), (1.10, -.24, .34, .06, 5)): L.append(fall(S, -.40 + (t + .40) * .30, 1.12, t, y + j(.02), w * 1.12, .10, .04, .02, bow=b, o=o, open=.5))
+    for sg in (-1, 1):
+        for t, y, w, fl, up, o in ((1.24, -.30, .36, .16, .10, 3), (1.46, -.16, .36, .26, .14, 4), (1.68, -.42, .38, .20, .10, 2), (1.92, -.24, .38, .30, .14, 3), (2.16, -.50, .40, .20, .08, 2), (2.42, -.32, .40, .28, .12, 3), (2.70, -.56, .42, .16, .04, 2), (2.95, -.38, .42, .24, .10, 3)): L.append(fall(S, sg * t * .92, .62, sg * t, y + j(.05), w, .06, fl, up, o=o, open=.5))
+        for t, y0, y, fl, o in ((1.22, 1.14, .34, .12, 6), (1.62, 1.12, .24, .20, 6), (2.05, 1.12, .22, .20, 6), (2.5, 1.10, .16, .20, 6), (2.9, 1.12, .20, .18, 6), (1.45, 1.24, .66, .10, 7), (2.2, 1.24, .62, .12, 7)): L.append(fall(S, sg * (t - .12), y0, sg * t, y + j(.05), .42, .05, fl, .08, o=o, open=.55))
+    L += [fall(S, PI, .55, PI, -.52, .44, .05, .16, o=2), free([(-.34, 1.24, .14), (-.44, 1.44, .22), (-.30, 1.54, .30), (-.10, 1.46, .36)], .13, o=10, open=.1)]
+    return dict(S=S, locks=L, lines=[(arc(S, -.40, .82, -.36, 1.18, 1.05), 1.5)])
+
+
+new('1', ('#e08a54', '#a9482a', '#6c2618', '#2c100b'), '#4f8a5c', ([0, .6, .9, 1.1, 1.5, 2.1, PI], [.50, .48, .38, .10, -.10, -.30, -.40]), h01(), skin='skinw', brow=.95, browcol='#7a3420', line=SHORT)
+
+
+# ---- 07: short black hair pushed forward into thick points with teal ends, close-cut sides
+def h07():
+    S = Skull(Y0=.45, TOP=1.22, AX=.79, FR=.84, BK=.97, e=2.5); j, r = R(107); L = []
+    for t, y, w in ((-.92, .30, .30), (-.66, .16, .30), (-.40, .30, .28), (-.16, .14, .30), (.10, .28, .28), (.34, .12, .30), (.60, .28, .28), (.84, .18, .30)): L.append(fall(S, t * .8, 1.10, t, y + j(.02), w * 1.2, .16, .10, .03, bow=.05, o=9, open=.35))
+    for t in span(-1.0, 1.0, 7): L.append(spike(S, t, 1.04 + j(.04), .44, .26, .50, .25 + j(.1), .15, o=8, open=.35))
+    for t in span(-PI, PI, 15)[:-1]: L.append(spike(S, t, 1.12 + j(.05), .40, .26, .72, j(.35), .1, o=6, open=.4))
+    for t in span(1.15, 2 * PI - 1.15, 12): L.append(spike(S, t, .92 + j(.05), .34, .26, .30, j(.3), .1, o=5, open=.4))
+    for t in span(1.2, 2 * PI - 1.2, 19): L.append(fall(S, t, .86, t + j(.04), .46 + j(.05), .24, .03, .05, .02, o=2, open=.6))
+    return dict(S=S, locks=L, upright=1, shaved=(SHAVED, .46))
+
+
+new('7', ('#4fb7b4', '#1c2b31', '#10181c', '#05090b'), '#2f8f8c', ([0, .5, .8, .95, 1.05, 1.3, 1.7, 2.3, PI], [.60, .60, .56, .52, .48, .46, .46, .34, .30]), h07(), skin='skint', brow=1.05, browcol='#12181b', eyes='liner', clean=True)
+
+
+# ---- the two goalkeepers
+from duel import keeper as kp
+_KL = lambda no: (('R', 1, [([_o2], 'acecream'), ([_i2], 'aceblk'), (_w2, 'acecream')]), ('L', -1, kp.flat(ac._n(no)[1], {'acetan': 'acecream'})))
+from duel.ace import _o, _i, _w as _wi, _o2, _i2, _w2, _bars
+for _n_ in ('b01', 'b99'): kp.keeper(_n_, 'kpgreen', [(_bars(388, 350), 'acecream')] + kp.big([([_o], 'acecream'), ([_i], 'aceblk'), (_wi, 'acecream')]), lambda no: ac._n(no)[0], _KL, boot='aceblk')
+
+
 # ---- eyes that are not the house style's
 def _dot(cel, H_, e, s, ink, *a, **k):
     if H_.facing(.325 * e, 0.) < .08: return
@@ -406,7 +441,7 @@ def heads(*names):
 
 
 OUT = 'out/bastard_munchen'
-def fname(n): return '%s/number%s_sheet.png' % (OUT, NUM[n].zfill(2))
+def fname(n): return '%s/number%s_sheet.png' % (OUT, ac.KITS[n].zfill(2))
 def _sheet(n): cv2.setNumThreads(1); rn.sheet(player(n), fname(n), 'stand', ('calm', 'angry'), ('#b03a34', '#26262e'), face=(4700, .085)); return n
 def sheets(*names): os.makedirs(OUT, exist_ok=True); print('made', _pool(names or tuple(NUM), '_sheet'))
 
@@ -421,15 +456,11 @@ def _alpha(F, h): im = [rn.shot(F, 'stand', h, 1.04, 6., 2350, w=460, hh=1080, b
 def team():
     """the whole squad, front and back, in rising order of number"""
     sq = sorted(list(NUM) + ['ace', 'm50', 'm23'], key=lambda n: (int(ac.KITS[n]), n)); A = _pool(sq, '_one'); W_, Hh = 3840, 2160; os.makedirs(OUT, exist_ok=True)
-    y = np.linspace(0, 1, Hh)[:, None, None]; im = np.broadcast_to(rgb('#c9544a') * (1 - y) + rgb('#4a1c22') * y, (Hh, W_, 3)).astype(np.float32).copy(); st = (W_ - 460) / 9.
-    for i, (cs, als) in enumerate(A):
-        x, yy = int(round((i % 10) * st)), 0 if i < 10 else 1080
-        c, a = cs[0], als[0]; im[yy:yy + 1080, x:x + 460] = c + im[yy:yy + 1080, x:x + 460] * (1 - a)
-    comp.save(OUT + '/team.png', comp.to8(im, 0))
-    k = .5; back = np.broadcast_to(rgb('#b9b4c0'), (1080, 1920, 3)).astype(np.float32).copy()
-    for i, (cs, als) in enumerate(A):
-        c, a = (cv2.resize(q, (230, 540), interpolation=cv2.INTER_AREA).reshape(540, 230, -1) for q in (cs[1], als[1])); x, yy = int(round((i % 10) * (1920 - 230) / 9.)), 0 if i < 10 else 540; back[yy:yy + 540, x:x + 230] = c + back[yy:yy + 540, x:x + 230] * (1 - a)
-    comp.save(OUT + '/team_backs.png', comp.to8(back, 0))
+    y = np.linspace(0, 1, Hh)[:, None, None]; G = -(-len(sq) // 2); st = (W_ - 460) / (G - 1.)
+    for k, (name, bg) in enumerate((('team', rgb('#c9544a') * (1 - y) + rgb('#4a1c22') * y), ('team_backs', rgb('#b9b4c0') + 0 * y))):
+        im = np.broadcast_to(bg, (Hh, W_, 3)).astype(np.float32).copy()
+        for i, (cs, als) in enumerate(A): c, a = cs[k], als[k]; x, yy = int(round((i % G) * st)), 1080 * (i // G); im[yy:yy + 1080, x:x + 460] = c + im[yy:yy + 1080, x:x + 460] * (1 - a)
+        comp.save(OUT + '/%s.png' % name, comp.to8(im, 0))
 
 
 if __name__ == '__main__':

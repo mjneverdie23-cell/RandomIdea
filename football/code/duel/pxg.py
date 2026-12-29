@@ -343,6 +343,11 @@ def _marks(cel, H_, char, s, li, lf, ink, skin, hi, pal, expr, sd):
 fh.face_marks = _marks
 
 
+# ---- the goalkeeper
+from duel import keeper as kp
+kp.keeper('p01', 'kpyellow', [([nn._k(q) for q in P_], c) for P_, c in nn._tri(80, 92) + kp.big(nn._crest(174, 91, 10.5))], lambda no: [(nn.back(no)[1][0], 'pxnavy')], lambda no: (('R', 1, kp.flat(nn.legno(no), {'pxwhite': 'pxnavy'})), ('L', -1, nn.LEG_L)), glove='pxnavy', boot='pxnavy')
+
+
 def player(n, **sp): return nn.nine(**sp) if n == nn.NAME else rn.Fig(n, spec=sp or None, seed=SEED[n])
 ALL = {n: functools.partial(player, n) for n in NUM}; mt_.ALL.update(ALL); mt_.OWN.update({n: mu.REST for n in NUM})
 
@@ -375,7 +380,7 @@ def team():
     for k, (name, bg) in enumerate((('team', rgb('#6fa8dc') * (1 - y) + rgb('#1b2450') * y), ('team_backs', rgb('#c4c8d8') + 0 * y))):
         im = np.broadcast_to(bg, (2160, 3840, 3)).astype(np.float32).copy()
         for i, q in enumerate(A): c, a = q[k]; row = i // GRID; x, yy = int(round((i % GRID + (GRID - min(GRID, len(sq) - row * GRID)) / 2.) * st)), 1080 * row; im[yy:yy + 1080, x:x + 460] = c + im[yy:yy + 1080, x:x + 460] * (1 - a)
-        comp.save(OUT + '/%s.png' % name, comp.to8(im if not k else cv2.resize(im, (1920, 1080), interpolation=cv2.INTER_AREA), 0))
+        comp.save(OUT + '/%s.png' % name, comp.to8(im, 0))
 
 
 if __name__ == '__main__':

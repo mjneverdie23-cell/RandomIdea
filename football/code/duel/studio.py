@@ -25,7 +25,7 @@ import math, time, subprocess, multiprocessing
 from duel import ace as _ace
 if not os.path.exists(_ace.FONT): sys.exit('The lettering font is missing. Install it with:  sudo apt install -y fonts-inter')
 from duel.match import *
-from duel import match as _mt, defend as _df, arena as _ar, mates, nine, snow, munchen, pxg, city, barcha, ubers
+from duel import match as _mt, defend as _df, arena as _ar, mates, nine, snow, munchen, pxg, city, barcha, ubers, roster
 from duel.celebrate import RISE
 from duel.moves import ball_a
 from scipy.interpolate import PchipInterpolator
@@ -42,9 +42,13 @@ TEAMS = dict(munchen=_nums(munchen, n11='ace', n23='m23', n50='m50'), pxg=_nums(
 
 
 def cast(team, number=None):
-    """cast('ubers', 19), cast('munchen', '00') or cast('messi') -> the player's name in the code"""
+    """cast('ubers', 19), cast('ubers', 'Barou') or cast('messi') -> the player's name in the code"""
     if team in STARS: return STARS[team]
     if team not in TEAMS: raise SystemExit(f'No team or star called {team!r}. There are: ' + ', '.join([*TEAMS, *STARS]))
+    by_name = roster.find(team, number)
+    if by_name: return by_name
+    if number is None or not str(number).isdigit(): raise SystemExit(f'{team} has no player called {number!r}. There are: ' + ', '.join(n for n, _ in roster.TEAM[team].values()))
+    if str(number) not in TEAMS[team] and str(number) != '00': number = str(int(number))        # 07 is 7
     if str(number) not in TEAMS[team]: raise SystemExit(f'{team} has no number {number}. There are: ' + ', '.join(sorted(TEAMS[team], key=int)))
     return TEAMS[team][str(number)]
 
@@ -263,7 +267,10 @@ def go(crowd=.5, music=None):
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['players']:
-        for t_, d_ in TEAMS.items(): print(f"cast('{t_}', NUMBER)".ljust(28), ' '.join(sorted(d_, key=int)))
+        for t_, d_ in TEAMS.items():
+            print(f"\ncast('{t_}', NUMBER) or cast('{t_}', 'NAME')")
+            for q_ in sorted(d_, key=int): print(f'  {q_:>3}  {roster.NAMES[d_[q_]][0]:<13} {roster.NAMES[d_[q_]][1]}')
+        print()
         for t_ in STARS: print(f"cast('{t_}')")
     elif sys.argv[1:2] == ['moves']:
         print('Shots:        ' + ', '.join(MOVES)); print('Celebrations: ' + ', '.join(CELEBRATIONS)); print('Poses:        ' + ', '.join(POSES))

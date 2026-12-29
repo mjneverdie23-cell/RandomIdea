@@ -7,7 +7,7 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 | Folder | What is inside |
 |---|---|
 | `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; plus the original players: Number 11 (sheet, expressions and a shot on the pitch), Numbers 50, 23 and 99, the white-haired Number 11, and a picture of all five |
-| `teams/bastard_munchen/` | The whole Bastard Munchen squad: 20 character sheets named by shirt number, team pictures from the front and back, and a player list |
+| `teams/bastard_munchen/` | The whole Bastard Munchen squad: 22 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `teams/paris_x_gen/` | The Paris X Gen squad: 15 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `teams/manshine_city/` | The Manshine City squad: 18 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `teams/fc_barcha/` | The FC Barcha squad: 20 character sheets named by shirt number, team pictures from the front and back, and a player list |
@@ -31,7 +31,7 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 
 **The other original players:** 50 (muscular, spiky mane) and 23 (slim, ice-blue bob) are in `mates.py`, 99 (medium build, blond and pink mane) is in `nine.py`, and the white-haired Number 11 with black gloves is in `snow.py`.
 
-**Bastard Munchen squad:** 17 more players of medium build are in `munchen.py`; their hair is drawn by `hair.py`. See [`teams/bastard_munchen/`](teams/bastard_munchen/).
+**Bastard Munchen squad:** 19 more players of medium build are in `munchen.py`; their hair is drawn by `hair.py`. See [`teams/bastard_munchen/`](teams/bastard_munchen/).
 
 **Paris X Gen squad:** 14 more players of medium build in the blue kit are in `pxg.py`; with Number 99 that makes 15. See [`teams/paris_x_gen/`](teams/paris_x_gen/).
 
@@ -41,7 +41,9 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 
 **Ubers squad:** 16 players of medium build in the black and white cross kit are in `ubers.py`, with the kit. See [`teams/ubers/`](teams/ubers/).
 
-**The red and black kit on its own:** `code/duel/bastard_munchen_kit.py` puts it on any character, with any number. How to use it is at the top of the file.
+**Names, positions and goalkeepers:** `code/duel/roster.py` lists the name and position of all 91 club players. The name is printed over the number on every shirt. Goalkeepers wear a kit of one colour with the club's crest (`keeper.py`): green for Bastard Munchen, yellow for Paris X Gen, purple for Manshine City, orange for Ubers and pink for FC Barcha.
+
+**The red and black kit on its own:** `code/duel/bastard_munchen_kit.py` puts it on any character, with any number and name. How to use it is at the top of the file.
 
 **National kits:** `code/duel/national.py` puts Portugal, Argentina, Norway and France on the four stars. See [`kits/national/`](kits/national/).
 

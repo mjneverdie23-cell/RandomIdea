@@ -177,14 +177,18 @@ go()                                          # always the last line
 
 | Write | Numbers |
 |---|---|
-| `cast('munchen', 11)` | 00 2 3 4 5 6 8 9 10 11 13 15 16 20 22 23 50 69 76 99 |
+| `cast('munchen', 11)` | 00 1 2 3 4 5 6 7 8 9 10 11 13 15 16 20 22 23 50 69 76 99 |
 | `cast('pxg', 99)` | 1 3 4 6 8 9 10 20 27 29 33 59 77 98 99 |
-| `cast('city', 11)` | 1 2 3 4 5 6 7 8 9 11 14 17 20 30 36 44 51 100 |
+| `cast('city', 11)` | 1 2 3 4 5 6 7 8 9 11 14 17 20 30 36 44 51 72 |
 | `cast('barcha', 10)` | 1 2 3 4 5 6 7 8 9 10 13 16 19 20 22 31 32 33 35 87 |
 | `cast('ubers', 19)` | 1 2 4 5 6 8 10 13 17 18 19 21 23 25 50 55 |
 | `cast('messi')` | also `ronaldo`, `haaland`, `mbappe`, `keeper_old`, `keeper_young` |
 
-Pictures of everybody are in [`teams/`](teams/) and [`characters/`](characters/). Write number 00 with quotes: `cast('munchen', '00')`. Any player can be the goalkeeper.
+Pictures of everybody are in [`teams/`](teams/) and [`characters/`](characters/). Write number 00 with quotes: `cast('munchen', '00')`.
+
+Names work too: `cast('ubers', 'Barou')` is the same as `cast('ubers', 13)`. The command above lists every name and position.
+
+Any player can stand in goal, but only the real goalkeepers wear gloves and a goalkeeper kit: `munchen` 1 and 99, `pxg` 1, `city` 1, `barcha` 1, `ubers` 1 and 50.
 
 Write `national_kits()` on its own line under the import, and Ronaldo, Messi, Haaland and Mbappé wear the shirts of their countries.
 
@@ -369,7 +373,9 @@ To get a newer version, run `git pull` in the `RandomIdea` folder and then `setu
 
 ## Going further
 
-- **Change a shirt number:** in the team file (`munchen.py`, `pxg.py`, `city.py`, `barcha.py`, `ubers.py`), change the first value in the player's `new(...)` line. The hair colours come right after it, and the eye colour after those.
+- **Change a name or position:** in `roster.py`. The name on the shirt follows.
+- **Change a goalkeeper kit's colour:** the colours are at the top of `keeper.py`.
+- **Change a shirt number:** in the team file (`munchen.py`, `pxg.py`, `city.py`, `barcha.py`, `ubers.py`), change the first value in the player's `new(...)` line. The hair colours come right after it, and the eye colour after those. Then give the player the same new number in `roster.py`.
 - **Film-only effects:** fire, lightning, frost and ghost images are in `match.py`, `short.py`, `short2.py` and `short3.py`. `python -m duel.short2 list` shows the scenes of a finished Short.
 - **New poses, hair or kits:** see how `strike.py`, `hair.py` and `bastard_munchen_kit.py` do it, or [ask Claude](#way-1-ask-claude).
 

@@ -393,6 +393,11 @@ def h55():
 new('55', ('#ffffff', '#eef0fb', '#b4b9dc', '#33344a'), '#2f4a30', H55, h55(), skin='skint', brow=.55, browcol='#e6e8f4', line=SHORT)
 
 
+# ---- the two goalkeepers
+from duel import keeper as kp
+for _n in ('u01', 'u50'): kp.keeper(_n, 'kporange', _badge(694, 345, .125) + [([_k(WING / 5.4 + [225, 262])], 'ublk')], lambda no: [(back(no)[0][0], 'ublk')], lambda no: (('L', -1, _badge(-6, -14, .058)), ('R', 1, kp.flat(legno(no), {'ugold': 'ublk'}))), glove='ublk', boot='ublk')
+
+
 def player(n, **sp): return rn.Fig(n, spec=sp or None, seed=SEED[n])
 ALL = {n: functools.partial(player, n) for n in NUM}; mt_.ALL.update(ALL); mt_.OWN.update({n: mu.REST for n in NUM})
 

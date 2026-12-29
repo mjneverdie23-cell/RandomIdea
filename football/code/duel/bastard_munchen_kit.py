@@ -3,7 +3,7 @@
 Put this file in the engine's duel/ folder, then:
 
     from duel import bastard_munchen_kit as bm
-    bm.wear('haaland', '9')        # any character that is already in the engine, with any number of one or two digits
+    bm.wear('haaland', '9', shirt_name='Noa')        # any character that is already in the engine, any number of one or two digits, and the name for the back
     fig = bm.rn.Fig('haaland')     # draw the character as usual
 
 Use it instead of duel.ace, not together with it: duel.ace already holds this same kit.
@@ -16,7 +16,7 @@ from duel import ronaldo as rn, players                                         
 from jj import figure
 from jj.fig_body import MATS, SPEC, wrap, unit
 from jj.ink import spl
-PI = math.pi; KITS = {}; MUSCLE = set()                                                           # who wears the kit, with which number; whose arms are drawn with muscles
+PI = math.pi; KITS = {}; NAMES = {}; MUSCLE = set()                                                           # who wears the kit, with which number; whose arms are drawn with muscles
 FONT = '/usr/share/fonts/opentype/inter/InterDisplay-Black.otf'                       # any heavy sans-serif font file works
 
 # ---- colours: light, base, shadow, deepest
@@ -63,13 +63,13 @@ class AceBody(rn.KitBody):
         for d in self.deco:                                                                    # no crease may run through a print
             if d['kind'] == 'line' and self.c.lab[d['prim']] == 'torso':
                 x, z, y = self.loc(self.c.point(d['prim'], np.linspace(d['t'][0], d['t'][-1], 9), np.linspace(d['p'][0], d['p'][-1], 9))); x, z = np.abs(x) / self.k, z / self.k
-                if ((y > 0) & (x < .125) & (z > -.10) & (z < .15)).any() or ((y < 0) & (x < .075) & (z > -.06) & (z < .14)).any(): continue
+                if ((y > 0) & (x < .125) & (z > -.10) & (z < .15)).any() or ((y < 0) & (x < .115) & (z > -.08) & (z < .16)).any(): continue
             out.append(d)
         self.deco = out
 
     def collar(self): super().collar(); self.c.mat[self.prim['col']] = 'acecream'
 
-    def prints(self): return (1, FRONT), (-1, _n(KITS[self.char])[0])                          # front and back of the shirt
+    def prints(self): return (1, FRONT), (-1, _back(NAMES.get(self.char, ''), KITS[self.char], self.char in MUSCLE))                          # front and back of the shirt
     def leg_prints(self): return ('R', 1, CREST2), ('L', -1, _n(KITS[self.char])[1])
 
     def arm(self, s):
@@ -110,6 +110,13 @@ def _bars(cx, y1, k=1.): return [np.array(q, float) * k + [cx, y1] for q in ([(-
 
 _o, _i, _w = _shield(670, 330); FRONT = [(_bars(388, 350), 'aceblk'), ([_o], 'acecream'), ([_i], 'aceblk'), (_w, 'acecream'), (_sword(544, 340), 'acecream'), (_text('BAS', 387, 516, 501, 581), 'acecream'), (_text('ARD', 574, 708, 501, 581), 'acecream'), (_text('MUNCHEN', 472, 623, 598, 633), 'acecream')]
 _o2, _i2, _w2 = _shield(0, 0, .95); CREST2 = [([_o2], 'acetan'), ([_i2], 'aceshort'), (_w2, 'acetan')]; _n = functools.lru_cache(None)(lambda no: ([(_text(no, *((470, 626) if no == '11' or len(no) == 1 else (418, 678)), 330, 560), 'acecream')], [(_text(no, *((-27, 25) if no == '11' or len(no) == 1 else (-40, 38)), -62, 26), 'acetan'), (_bars(0, 74, .95), 'acetan')]))      # number on the back, on the shorts
+@functools.lru_cache(None)
+def _back(name, no, wide):
+    """the number, and over it the name; long names get narrower, then smaller"""
+    art = _n(no)[0]
+    if not name: return art
+    half, most = 23. * len(name), 132. if wide else 158.; k = min(1., most / half / .74) if half > most else 1.; half = min(half, most); y = 301.; h = 31. * k
+    return [(_text(name, 548 - half, 548 + half, y - h, y + h), 'acecream')] + [([q + [0, 34] for q in P_], c) for P_, c in art]
 
 
 class _AceDraw(rn._KitDraw):
@@ -167,7 +174,7 @@ class _AceDraw(rn._KitDraw):
 _BodyA = figure.Body; figure.Body = lambda char, *a, **k: (AceBody if char in KITS else _BodyA)(char, *a, **k); figure._Draw = _AceDraw
 
 
-def wear(name, number='11', muscles=False):
-    """dress a character of the engine in this kit"""
-    KITS[name] = str(number); SPEC[name] = {**SPEC[name], **CLOTHES}
+def wear(name, number='11', muscles=False, shirt_name=''):
+    """dress a character of the engine in this kit; shirt_name is printed over the number"""
+    KITS[name] = str(number); NAMES[name] = shirt_name.upper(); SPEC[name] = {**SPEC[name], **CLOTHES}
     if muscles: MUSCLE.add(name)

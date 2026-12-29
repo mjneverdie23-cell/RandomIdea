@@ -5,6 +5,7 @@ os.environ.setdefault('NUMBA_NUM_THREADS', '1'); os.environ.setdefault('OMP_NUM_
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 from duel.arena import *
+from duel import roster
 from jj import figure, comp, kit
 from jj.fig_body import table, wrap, unit
 from jj.paint import rgb
@@ -53,7 +54,7 @@ class AceBody(rn.KitBody):
         for d in self.deco:                                                                    # no crease may run through a print
             if d['kind'] == 'line' and self.c.lab[d['prim']] == 'torso':
                 x, z, y = self.loc(self.c.point(d['prim'], np.linspace(d['t'][0], d['t'][-1], 9), np.linspace(d['p'][0], d['p'][-1], 9))); x, z = np.abs(x) / self.k, z / self.k
-                if ((y > 0) & (x < .125) & (z > -.10) & (z < .15)).any() or ((y < 0) & (x < .075) & (z > -.06) & (z < .14)).any(): continue
+                if ((y > 0) & (x < .125) & (z > -.10) & (z < .15)).any() or ((y < 0) & (x < .115) & (z > -.06) & (z < .16)).any(): continue
             out.append(d)
         self.deco = out
 
@@ -139,6 +140,7 @@ class _AceDraw(rn._KitDraw):
         den = lambda P_: figure.resample2(np.vstack([P_, P_[:1]]), 5.)
         for side, art in B.prints():
             if (sk.Rc[:, 1] @ unit(s.cam.eye - sk.chest)) * side < .14: continue
+            if side < 0: art = roster.back(B.char, art)                                        # the name over the number
             for polys, col in art:
                 o = []
                 for q in polys: q = den(q); o.append(s.cam.project(B.at(-(q[:, 0] - 548) * U * side, (.098 - (q[:, 1] - 350) * .00060) * B.k, side))[0])
