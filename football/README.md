@@ -2,6 +2,8 @@
 
 Anime-style football characters, goal celebrations, 12 ways to score, and finished videos made with them.
 
+**Want to make your own video? Read the [manual](MANUAL.md).** It goes from installing to a finished film, with a starter film to copy.
+
 | Folder | What is inside |
 |---|---|
 | `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; plus the original players: Number 11 (sheet, expressions and a shot on the pitch), Numbers 50, 23 and 99, the white-haired Number 11, and a picture of all five |
@@ -22,7 +24,8 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 | `scoring_moves/` | A poster and one video with all 12 moves |
 | `goal_scene/` | An 11.5-second scene with sound: Ronaldo beats a defender, scores and celebrates |
 | `sounds/` | Crowd, kick, net, running and other sounds, plus the full sound of the goal scene |
-| `code/` | The code that draws the characters and movement |
+| `MANUAL.md` | How to make your own animation, step by step |
+| `code/` | The code that draws the characters and movement. `studio.py` is the simple way to make a film, `starter.py` is a film to copy |
 
 **Number 11** is an original character: slim build, a rounded dark mop of hair and a custom red, black and cream kit. The code is in `code/duel/ace.py`. Number 11 can play every move in the library.
 
