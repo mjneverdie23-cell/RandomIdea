@@ -124,7 +124,7 @@ class KitBody(Body):
 
     def legs(self):
         """shorts, bare knees, long socks"""
-        sk, c, sp, H_, m = self.sk, self.c, self.sp, self.H, self.m; b = self.b; lm = b['limb'] * m; hp = b['hips']; fwd, up = sk.Rp[:, 1], sk.Rp[:, 2]; sh, skin = sp.get('shorts', 'kitwhite'), sp['skin']
+        sk, c, sp, H_, m = self.sk, self.c, self.sp, self.H, self.m; b = self.b; lm = b['limb'] * m; hp = b['hips']; fwd, up = sk.Rp[:, 1], sk.Rp[:, 2]; sh, skin = sp.get('shorts', 'kitwhite'), sp['skin']; n_ = len(c.mat)
         a = sk.pel + up * .03 * H_; e = sk.pel - up * .045 * H_
         self.prim['pelv'] = c.loft(a, e, fwd, table([(0, .090 * hp, .126 * hp, .092 * hp, .126 * hp), (.6, .090 * hp, .134 * hp, .106 * hp, .134 * hp), (1, .076 * hp, .112 * hp, .095 * hp, .112 * hp)], 2.4) * m * 1.05, 'pelvis', 'pelvis', sh, cap=(1.3, 1.5), k=.05, side=-1, name='pelv')
         for s, sg in (('L', -1), ('R', 1)):
@@ -142,6 +142,10 @@ class KitBody(Body):
             if self.lod:
                 self.line(i, [.16, .34, .55], [-.5 * sg, -.2 * sg, .3 * sg], 1., pri=0); self.line(i, [.60, .80, .98], [.55, .48, .45], .9, pri=1); self.line(i, [.58, .82, .98], [-.6, -.5, -.48], .9, pri=1); self.blade(i, (.30, -.9), (.92, -.55), .10, .35, 0., 1, False); self.line(i, [.35, .6, .85], [PI + .3, PI + .2, PI + .3], .9, pri=1)
                 self.line(self.prim['sn' + s], [.045, .075, .06], [-.45, 0, .45], .8, pri=1); self.line(self.prim['sk' + s], [.14, .32, .50], [1.9, 2.15, 2.3], .8, pri=1); self.line(self.prim['th' + s], [.76, .88, .96], [.62, .58, .42], .8, pri=1)
+
+        if sp.get('over'):                                                                     # the shirt hangs over the shorts: what bulges through it above the hem is shirt
+            for i in range(n_, len(c.mat)):
+                if c.mat[i] == sh or (c.name[i] or '').startswith('th'): c.rule[i] = [(lambda t, p, q: ((q - sk.pel) @ up > -.055 * H_) & ((q - sk.pel) @ fwd < .012 * H_) & (np.abs((q - sk.pel) @ sk.Rp[:, 0]) < .118 * H_), sp['cloth'])] + list(c.rule[i] or [])
 
     def torso_folds(self):
         """a light shirt: keep the big pulls, drop the jacket's small creases; then the number"""

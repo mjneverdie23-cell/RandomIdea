@@ -7,7 +7,10 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 | `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; plus the original players: Number 11 (sheet, expressions and a shot on the pitch), Numbers 50, 23 and 9, the white-haired Number 11, and a picture of all five |
 | `teams/bastard_munchen/` | The whole Bastard Munchen squad: 20 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `videos/` | Three finished videos with sound: a 2v2 match (wide) and two upright Shorts, Ronaldo vs Number 11 and Messi vs the white-haired Number 11 |
-| `thumbnails/` | Upright thumbnails for the two Shorts |
+| `thumbnails/` | Upright thumbnails for the two Shorts, and an upright and a wide one for Old Gen v New Gen |
+| `storyboards/` | Old Gen v New Gen: 18 shots with times, action and words on screen |
+| `rig_motion/` | The movement of every player in Old Gen v New Gen, as data |
+| `kits/national/` | National kits for Ronaldo, Messi, Haaland and Mbappé: a preview and how to use them |
 | `kits/bastard_munchen/` | The red and black kit: its prints as vector art, and a preview |
 | `celebrations/` | Haaland's meditation, Mbappé's folded arms and Messi's point to the sky as GIF and HD video; Ronaldo's Siuuu as GIF |
 | `scoring_moves/clips/` | 12 HD clips, one for each way to score (no sound) |
@@ -24,6 +27,8 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 **Bastard Munchen squad:** 17 more players of medium build are in `munchen.py`; their hair is drawn by `hair.py`. See [`teams/bastard_munchen/`](teams/bastard_munchen/).
 
 **The red and black kit on its own:** `code/duel/bastard_munchen_kit.py` puts it on any character, with any number. How to use it is at the top of the file.
+
+**National kits:** `code/duel/national.py` puts Portugal, Argentina, Norway and France on the four stars. See [`kits/national/`](kits/national/).
 
 **Defending** (`code/duel/defend.py`): how defenders and goalkeepers move, such as shuffling back, tackling, diving and getting up again.
 
@@ -49,7 +54,7 @@ cd football/code/engine
 .mm/env/bin/python -m duel.moves sprites header
 ```
 
-Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`, `duel.ace sheet`, `duel.ace hero`, `duel.snow sheet`, `duel.nine sheet`. The videos are `duel.match`, `duel.short` and `duel.short2`: `list` shows the scenes and `render` draws them. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
+Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`, `duel.ace sheet`, `duel.ace hero`, `duel.snow sheet`, `duel.nine sheet`. The videos are `duel.match`, `duel.short`, `duel.short2` and `duel.short3` (Old Gen v New Gen): `list` shows the scenes and `render` draws them. The thumbnails of the last one are `duel.thumb3 up` and `duel.thumb3 wide`. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
 
 ## Credits
 

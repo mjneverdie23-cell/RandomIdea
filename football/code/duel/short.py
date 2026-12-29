@@ -2,11 +2,11 @@
   python -m duel.short sheet SHOT[:from:to:step] ... | render [SHOT ...] | join | list"""
 import os
 os.environ.setdefault('NUMBA_CACHE_DIR', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'cache', 'numba_short'))
-import jj; jj.W, jj.H = 1080, 1920                                                              # before anything else of the engine is loaded: every module takes its picture size from here
+import jj; jj.W, jj.H = getattr(jj, 'SIZE', (1080, 1920))                                                              # before anything else of the engine is loaded: every module takes its picture size from here
 from duel.match import *
 from duel import match as mt, ace as ac, strike, defend as df_
 import sys, math, time, subprocess
-assert (W, H) == (1080, 1920)
+assert (W, H) == getattr(jj, 'SIZE', (1080, 1920))
 CRIM, INKR, CREAM = '#d3202f', '#160a12', '#fff1c4'
 FIRE_T, INK_T = ('#e2461c', '#ffb52e', '#fff6d2'), (INKR, CRIM, CREAM)
 PAPER_R = (('#ef4351', '#b81a2a'), ('#fff1c4', '#e6cf96'), ('#ffffff', '#e6cf96'), '#1d0a14')
