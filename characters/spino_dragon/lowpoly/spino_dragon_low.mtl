@@ -1,0 +1,48 @@
+newmtl skin
+Kd 1 1 1
+Pr 0.61
+map_Kd spino_dragon_color.jpg
+norm spino_dragon_normal.jpg
+
+newmtl mouth
+Kd 1 1 1
+Pr 0.30
+map_Kd spino_dragon_color.jpg
+norm spino_dragon_normal.jpg
+
+newmtl tooth
+Kd 1 1 1
+Pr 0.26
+map_Kd spino_dragon_color.jpg
+norm spino_dragon_normal.jpg
+
+newmtl claw
+Kd 1 1 1
+Pr 0.32
+map_Kd spino_dragon_color.jpg
+norm spino_dragon_normal.jpg
+
+newmtl eye
+Kd 1 1 1
+Pr 0.06
+map_Kd spino_dragon_color.jpg
+norm spino_dragon_normal.jpg
+
+newmtl plate
+Kd 1 1 1
+Pr 0.44
+map_Kd spino_dragon_color.jpg
+norm spino_dragon_normal.jpg
+
+newmtl horn
+Kd 1 1 1
+Pr 0.36
+map_Kd spino_dragon_color.jpg
+norm spino_dragon_normal.jpg
+
+newmtl web
+Kd 1 1 1
+Pr 0.55
+map_Kd spino_dragon_color.jpg
+norm spino_dragon_normal.jpg
+

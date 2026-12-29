@@ -19,7 +19,7 @@ def bez(P, u): P = np.array(P, float); u = np.asarray(u)[:, None]; m = 1 - u; re
 def ring(p, d, x, r, K, phase):                                          # K points round p, first at the angle phase from x, right-handed about d
     x = unit(x - d * (x @ d)); y = np.cross(d, x); a = phase + 2 * np.pi * np.arange(K) / K; g = r / ((4 + 2 * np.cos(2 * np.pi / K)) / 6); return p + g * (np.cos(a)[:, None] * x + np.sin(a)[:, None] * y)
 class Skin:
-    def __init__(s, V, F): s.V, s.F = [np.array(v, float) for v in V], {i: list(f) for i, f in enumerate(F)}; s.n = len(F)
+    def __init__(s, V, F): s.charts = []; s.V, s.F = [np.array(v, float) for v in V], {i: list(f) for i, f in enumerate(F)}; s.n = len(F)
     def face(s, f): s.F[s.n] = [int(i) for i in f]; s.n += 1; return s.n - 1
     def loop(s, faces):                                                  # removes faces, returns their outline
         E = {(a, b) for f in faces for a, b in zip(s.F[f], s.F[f][1:] + s.F[f][:1])}; N = {a: b for a, b in E if (b, a) not in E}; [s.F.pop(f) for f in faces]; o = [next(iter(N))]
@@ -30,8 +30,9 @@ class Skin:
         a = np.unwrap(np.arctan2((L - c) @ y, (L - c) @ x)); ph = (a - 2 * np.pi * np.arange(K) / K).mean(); rows, old = [], loop
         for p, d, r in zip(P, D, R):
             x = unit(x - d * (x @ d)); q = ring(p, d, x, r, K, ph); new = list(range(len(s.V), len(s.V) + K)); s.V += list(q); rows.append([s.face([old[i], old[(i + 1) % K], new[(i + 1) % K], new[i]]) for i in range(K)]); old = new
-        if cap and K == 4: s.face(old)
-        elif cap: s.V.append(P[-1] + D[-1] * R[-1] * .9); [s.face([len(s.V) - 1, old[i], old[i + 1], old[(i + 2) % K]]) for i in range(0, K, 2)]
+        n = len(rows); chart = {f: [(r, i), (r, i + 1), (r + 1, i + 1), (r + 1, i)] for r, row in enumerate(rows) for i, f in enumerate(row)}; s.charts.append(chart)   # place of every face when the tube is unrolled
+        if cap and K == 4: s.charts.append({s.face(old): [(0, 0), (0, 1), (1, 1), (1, 0)]})
+        elif cap: s.V.append(P[-1] + D[-1] * R[-1] * .9); [chart.update({s.face([len(s.V) - 1, old[i], old[i + 1], old[(i + 2) % K]]): [(n + 1, i + 1), (n, i), (n, i + 1), (n, i + 2)]}) for i in range(0, K, 2)]
         return rows
     def done(s): F = list(s.F.values()); u, q = np.unique(np.concatenate([f for f in F]), return_inverse=True); k = np.cumsum([0] + [len(f) for f in F]); return np.array(s.V)[u], [q[a:b].tolist() for a, b in zip(k[:-1], k[1:])]
 def finger(P, r0, r1, n, skip): u = np.linspace(skip, 1, n); r = r0 + (r1 - r0) * u ** .75; r = r * (1 + .30 * np.exp(-((u - .40) / .035) ** 2) + .24 * np.exp(-((u - .72) / .03) ** 2)); return bez(P, u), r
@@ -90,8 +91,10 @@ def curves():
     arm = poly([F4[0]] + [p for p, _ in ARM[::-1]] + [FLANK[0]], 15); out = tab('ARMLINE', np.c_[np.arange(15), arm]); q = np.r_[bez(F1, np.linspace(0, 1, 9)), bez(F2, np.linspace(0, 1, 9)), bez(F3, np.linspace(0, 1, 9)), bez(F4, np.linspace(0, 1, 9)), arm]; n = np.linalg.svd(q - q.mean(0))[2][2]; n = n * np.sign(-n[1]); out += ''.join(f'N{k} = {x:.4f}\n' for k, x in zip('XYZ', n))
     for n, P in (('F1', F1), ('F2', F2), ('F3', F3), ('F4', F4), ('FLANK', FLANK), ('REAR', REAR), ('FRONT', FRONT)): out += ''.join(f"def {n}{c}(u) = bz({', '.join(str(p[k]) for p in P)}, u)\n" for k, c in enumerate('XYZ'))
     a, b = np.array(HAND[0][0]) - (.7, 1, 1) + (0, 3, 3), np.array(HAND[3][0]) - (0, .5, .5); return out + f"def palmline(x, ay, z) = cap(x, ay, z, {num(np.r_[a, b])[1:-1]}, 0, 0)\n"
+def winged(C=None):                                                      # the clone with its wings: points, faces, faces before renumbering, charts
+    V, F, _ = (C or cages(SRC))['skin']; S = Skin(V, F); [wing(S, s) for s in (-1, 1)]; return *S.done(), list(S.F), S.charts
 if __name__ == '__main__':
-    C = cages(SRC); V, F, mat = C['skin']; S = Skin(V, F); M0 = smooth(V, F); [wing(S, s) for s in (-1, 1)]; V, F = S.done(); 
+    C = cages(SRC); V, F, mat = C['skin']; M0 = smooth(V, F); V, F, _, _ = winged(C); 
     cage = lambda V, F: 'cage([' + ', '.join(map(num, V)) + '], [' + ', '.join(str(tuple(f)) for f in F) + '])'
     open('01_skin.sculta', 'w').write(f'# with: dragonskin places\n# The skin: the light Spinosaurus with wing arms pulled out of its shoulders, {len(F)} four-sided faces, smoothed and covered with dragon scales. Written by make.py.\nskin = {cage(V, F)} | subsurf(LEVEL) | relief("hide", FINE) | mat("skin", color=(.10, .12, .09), roughness=.55)\n')
     open('02_small.sculta', 'w').write('# Teeth, claws, eyes and tongue of the light Spinosaurus, smoothed. Written by make.py.\n' + ''.join(f'{k} = {cage(v, f)} | subsurf(2) | {m}\n' for k, (v, f, m) in C.items() if k != 'skin'))

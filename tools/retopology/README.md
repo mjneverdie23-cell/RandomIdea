@@ -22,6 +22,7 @@ Left: the detailed model. Middle: the light model with its textures. Right: its 
 | Triceratops | 1,002,038 triangles | 9,616 triangles | 104 times | 3,080 | 4,808 | 6.5 MB | 0.10 mm, 95 % within 0.60 mm |
 | Ankylosaurus | 1,347,520 triangles | 17,624 triangles | 76 times | 2,788 | 8,812 | 7.9 MB | 0.11 mm, 95 % within 0.50 mm |
 | Dragon | 2,047,754 triangles | 35,612 triangles | 58 times | 5,868 | 17,806 | 7.5 MB | 0.11 mm, 95 % within 0.46 mm |
+| [Spinosaurus dragon](../../characters/spino_dragon/lowpoly/) | 1,875,656 triangles | 23,504 triangles | 80 times | 5,630 | 11,752 | 7.6 MB | 0.13 mm, 95 % within 0.55 mm |
 
 "Off by" is the distance from the light skin to the detailed one, for the middle point and for 95 % of all points. The scales
 stand out more than that in places; the relief texture shows them instead.
@@ -69,6 +70,9 @@ cargo build --release --manifest-path sculta/Cargo.toml -p sculta-cli
 ```bash
 python3 retopo.py trex && SCULTA=$PWD/sculta/target/release/sculta ./build.sh trex && python3 bake.py trex
 ```
+
+The Spinosaurus dragon uses the faces of the light Spinosaurus, so `python3 retopo.py spinosaurus` comes first, then its own
+[`light.py`](../../characters/spino_dragon/light.py) in place of `retopo.py`.
 
 Python needs numpy, scipy, trimesh, embreex and Pillow.
 

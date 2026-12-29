@@ -3,6 +3,7 @@ relief of the detailed model in two textures. Writes into lowpoly/ of the animal
 import sys, os, io, json, struct, numpy as np; from PIL import Image; from scipy.spatial import cKDTree; from scipy.ndimage import distance_transform_edt
 from cage import normals, unit; from fit import Target; from retopo import detailed, home, HERE
 MORE = dict(eye=2.2, tooth=1.2, mouth=1.2, web=.8, scute=1.)              # finer texture than the body for these materials
+OUT = dict(spino_dragon=dict(ski=1.8, web=1.2, pla=.6))                 # mm outside the light model where the look at the detailed one starts, where its relief is high
 def obj(path):
     O, V, n = {}, [], 0
     for l in open(path):
@@ -67,7 +68,7 @@ def bake(name, W=4096, pad=10):
     owner = np.concatenate([np.full(2 * len(g['F']), i) for i, g in enumerate(G)]); part = [rows[g['row']]['part'] for g in G]; far = []
     TF = np.concatenate([np.stack([g['F'][:, [0, 1, 2]], g['F'][:, [0, 2, 3]]], 1).reshape(-1, 3) + o for g, o in zip(G, np.r_[0, np.cumsum([len(g['V']) for g in G])])]); AV, AN, AT = (np.concatenate([g[k] for g in G]) for k in 'VNT'); AW = np.array([g['w'] for g in G]); names = np.array(part)[owner[t]]
     for q in dict.fromkeys(part):
-        M = [D[n] for n in keep] if q == 'skin' else [D[q]]; o = np.r_[0, np.cumsum([len(m['v']) for m in M])]; v, f, c, nn = np.concatenate([m['v'] for m in M]), np.concatenate([m['f'] + k for m, k in zip(M, o)]), np.concatenate([m['c'] for m in M]), np.concatenate([m['n'] for m in M]); tar = Target(v, f); tree = None; I = np.where(names == q)[0]; out = .7 if q == 'skin' else .35
+        M = [D[n] for n in keep] if q == 'skin' else [D[q]]; o = np.r_[0, np.cumsum([len(m['v']) for m in M])]; v, f, c, nn = np.concatenate([m['v'] for m in M]), np.concatenate([m['f'] + k for m, k in zip(M, o)]), np.concatenate([m['c'] for m in M]), np.concatenate([m['n'] for m in M]); tar = Target(v, f); tree = None; I = np.where(names == q)[0]; out = OUT.get(name, {}).get(q[:3], .7 if q == 'skin' else .35)
         for J in np.array_split(I, max(1, len(I) // 700000)):
             w = np.stack([1 - b[J].sum(1), b[J, 0], b[J, 1]], 1)[..., None]; k = TF[t[J]]; p, n_, tn = (AV[k] * w).sum(1), unit((AN[k] * w).sum(1)), (AT[k] * w).sum(1); tn = unit(tn - n_ * (tn * n_).sum(1, keepdims=True)); hit = np.full(len(J), -1); at = p.copy()
             for sgn, d0, reach in ((-1, out, out + 1.6), (1, 0, 2.), (-1, 0, 2.)):

@@ -19,7 +19,8 @@ A dragon made from a copy of [the light Spinosaurus](../../dinosaurs/spinosaurus
 - **Tail spikes**: two pairs near the end of the tail, up to 31 mm long.
 
 299 × 313 × 164 mm, 131 closed parts, 1.88 million triangles. File: [`release/spino_dragon.glb`](release/spino_dragon.glb), coloured.
-It is made for pictures, films and games, not checked for 3D printing.
+It is made for pictures and films, not checked for 3D printing. For games, animation and phones there is a [light version](lowpoly/) with
+23,504 triangles.
 
 ## Build it again
 
@@ -36,3 +37,4 @@ python3 ../../dinosaurs/spinosaurus/studio.py main.png '{"npz": "out/model.npz",
 - `make.py`: copies the light model, pulls out the wings, finds the places for plates and spikes
 - `dragonskin.sculta`: the relief of the hide · `plate.sculta`: plates and spikes · `wing.sculta`: the skin of the wings
 - `paint.py`: the colours
+- `light.py`: the [light version](lowpoly/)

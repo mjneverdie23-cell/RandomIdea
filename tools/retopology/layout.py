@@ -1,7 +1,7 @@
 """Where the edge loops go. Uses the detailed models' own Sculta formulas (poses, outlines, muscle fields) to place every ring near its final spot."""
 import sys, os, re, numpy as np
 from cage import Cage, unit
-HERE = os.path.dirname(os.path.abspath(__file__)); home = lambda n: os.path.normpath(f"{HERE}/../../{'characters' if n == 'dragon' else 'dinosaurs'}/{n}"); N = 32                 # faces round the body
+HERE = os.path.dirname(os.path.abspath(__file__)); home = lambda n: os.path.normpath(f"{HERE}/../../{'characters' if n.endswith('dragon') else 'dinosaurs'}/{n}"); N = 32                 # faces round the body
 class Animal:
     def __init__(s, name):
         s.name = name; s.dir = home(name); sys.path.insert(0, s.dir); import preview; s.p = preview; s.c = Cage(); s.eyes = []
