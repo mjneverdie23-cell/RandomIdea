@@ -109,7 +109,7 @@ def _bars(cx, y1, k=1.): return [np.array(q, float) * k + [cx, y1] for q in ([(-
 
 
 _o, _i, _w = _shield(670, 330); FRONT = [(_bars(388, 350), 'aceblk'), ([_o], 'acecream'), ([_i], 'aceblk'), (_w, 'acecream'), (_sword(544, 340), 'acecream'), (_text('BAS', 387, 516, 501, 581), 'acecream'), (_text('ARD', 574, 708, 501, 581), 'acecream'), (_text('MUNCHEN', 472, 623, 598, 633), 'acecream')]
-_o2, _i2, _w2 = _shield(0, 0, .95); CREST2 = [([_o2], 'acetan'), ([_i2], 'aceshort'), (_w2, 'acetan')]; _n = functools.lru_cache(None)(lambda no: ([(_text(no, *((470, 626) if no == '11' else (418, 678)), 330, 560), 'acecream')], [(_text(no, *((-27, 25) if no == '11' else (-40, 38)), -62, 26), 'acetan'), (_bars(0, 74, .95), 'acetan')]))      # number on the back, on the shorts
+_o2, _i2, _w2 = _shield(0, 0, .95); CREST2 = [([_o2], 'acetan'), ([_i2], 'aceshort'), (_w2, 'acetan')]; _n = functools.lru_cache(None)(lambda no: ([(_text(no, *((470, 626) if no == '11' or len(no) == 1 else (418, 678)), 330, 560), 'acecream')], [(_text(no, *((-27, 25) if no == '11' or len(no) == 1 else (-40, 38)), -62, 26), 'acetan'), (_bars(0, 74, .95), 'acetan')]))      # number on the back, on the shorts
 
 
 class _AceDraw(rn._KitDraw):

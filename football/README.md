@@ -5,6 +5,7 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 | Folder | What is inside |
 |---|---|
 | `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; plus the original players: Number 11 (sheet, expressions and a shot on the pitch), Numbers 50, 23 and 9, the white-haired Number 11, and a picture of all five |
+| `teams/bastard_munchen/` | The whole Bastard Munchen squad: 20 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `videos/` | Three finished videos with sound: a 2v2 match (wide) and two upright Shorts, Ronaldo vs Number 11 and Messi vs the white-haired Number 11 |
 | `thumbnails/` | Upright thumbnails for the two Shorts |
 | `kits/bastard_munchen/` | The red and black kit: its prints as vector art, and a preview |
@@ -19,6 +20,8 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 **Number 11** is an original character: slim build, a rounded dark mop of hair and a custom red, black and cream kit. The code is in `code/duel/ace.py`. Number 11 can play every move in the library.
 
 **The other original players:** 50 (muscular, spiky mane) and 23 (slim, ice-blue bob) are in `mates.py`, 9 (medium build, blond and pink mane) is in `nine.py`, and the white-haired Number 11 with black gloves is in `snow.py`.
+
+**Bastard Munchen squad:** 17 more players of medium build are in `munchen.py`; their hair is drawn by `hair.py`. See [`teams/bastard_munchen/`](teams/bastard_munchen/).
 
 **The red and black kit on its own:** `code/duel/bastard_munchen_kit.py` puts it on any character, with any number. How to use it is at the top of the file.
 
