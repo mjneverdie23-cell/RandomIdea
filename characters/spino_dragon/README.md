@@ -20,7 +20,7 @@ A dragon made from a copy of [the light Spinosaurus](../../dinosaurs/spinosaurus
 
 299 × 313 × 164 mm, 131 closed parts, 1.88 million triangles. File: [`release/spino_dragon.glb`](release/spino_dragon.glb), coloured.
 It is made for pictures and films, not checked for 3D printing. For games, animation and phones there is a [light version](lowpoly/) with
-23,504 triangles, and a [rigged one](rigged/) that roars and flies.
+23,504 triangles, and a [rigged one](rigged/) that roars, flies and breathes fire.
 
 ## Build it again
 

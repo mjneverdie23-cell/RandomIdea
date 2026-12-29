@@ -67,7 +67,8 @@ def build():
         elif n.startswith('wing_claw'): rigid(n, one('winghand_' + n.split('_')[-1]))
         elif n.startswith('claws'): c = [b for b in R.name if re.match(r'(toe|finger)_\d_tip', b)]; rigid(n, one(min(c, key=lambda b: np.linalg.norm(v - R.end[R.i[b]], axis=1).min())))
         elif n.startswith('tongue'): w = follow(v, tongue, .45); out[n] = np.zeros((len(v), nb())); out[n][:, [R.i['tongue_1'], R.i['tongue_2']]] = w
-    webs = skins(C, R, out, body_weights, cols, lines); n = len(R.name); return C, R, {k: np.pad(w, ((0, 0), (0, n - w.shape[1]))) for k, w in out.items()}, webs
+    webs = skins(C, R, out, body_weights, cols, lines); m = unit((nose + chin) / 2 - hinge); g = hinge + 20 * m; R.bone('mouth_fire', 'head', g, g + 16 * unit(m + (0, 0, -.07))); n = len(R.name);   # mouth_fire moves no points, it marks where fire leaves the mouth and which way
+    return C, R, {k: np.pad(w, ((0, 0), (0, n - w.shape[1]))) for k, w in out.items()}, webs
 def curve(P, c, m): u = np.linspace(0, 1, 801); return u[cKDTree(bez(c, u) * m).query(P)[1]]
 def hats(x, nodes):                                                      # soft weights of the points x between the nodes, one column per node
     x = np.clip(x, nodes[0], nodes[-1]); W = np.zeros((len(x), len(nodes)))

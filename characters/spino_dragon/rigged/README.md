@@ -1,6 +1,8 @@
 # Spinosaurus dragon, rigged
 
-The [light dragon](../lowpoly/) with a skeleton and two motions.
+The [light dragon](../lowpoly/) with a skeleton and three motions.
+
+![Breathing fire](fire.gif)
 
 ![Roar](roar.gif)
 
@@ -8,11 +10,20 @@ The [light dragon](../lowpoly/) with a skeleton and two motions.
 
 | File | What it is |
 |---|---|
-| `spino_dragon_rigged.glb` | the light model (23,504 triangles, textures inside) with 124 bones and the motions `roar` and `fly`. For Blender, Unity, Unreal and Godot |
+| `spino_dragon_rigged.glb` | the light model (23,504 triangles, textures inside) with 125 bones and the motions `roar`, `fire` and `fly`. For Blender, Unity, Unreal and Godot |
+| `fire.gif`, `fire.mp4` | 5 seconds: it breathes in, thrusts its head forward and sweeps a jet of fire across the ground |
 | `roar.gif`, `roar.mp4` | 5 seconds: it watches, crouches, throws its wings open, beats them twice and roars, then settles |
 | `fly.gif`, `fly.mp4` | one wing beat of 1.2 seconds, on the spot |
 
-Both motions end where they begin, so they can repeat without a jump.
+All motions end where they begin, so they can repeat without a jump.
+
+## The fire
+
+The flames are in the pictures, not in the GLB: the format cannot hold burning gas. The GLB has the motion and the bone `mouth_fire`, which sits in the
+mouth and points along its y axis where the fire goes. In a game engine or in Blender, attach a fire effect to it and switch it on from 1.52 to 3.40 seconds.
+
+`flames.py` computes the fire as a gas on a grid of 3 million cells: it shoots out of the mouth, grows as it burns, rises, swirls, runs along the ground
+and burns out. Its light shines on the dragon and the ground.
 
 ## The skeleton
 
@@ -42,11 +53,12 @@ python3 rigged/rig.py rigged/spino_dragon_rigged.glb && python3 rigged/check.py 
 ```
 
 ```bash
-BPY=/path/to/python-with-bpy rigged/film.sh out/film
+BPY=/path/to/python-with-bpy rigged/film.sh out/film && BPY=/path/to/python-with-bpy rigged/fire.sh out/fire
 ```
 
 - `skeleton.py`: bones and weights. The regions of the light model say which face belongs to which limb
-- `motion.py`: the two motions. Feet stay planted, tail, neck and finger tips follow a little late, and the air pushes the wing skins back
-- `rig.py`: puts both into the light model · `render.py`, `film.sh`: pictures
+- `flames.py`, `fire.sh`: the fire and its film; needs numba
+- `motion.py`: the three motions. Feet stay planted, tail, neck and finger tips follow a little late, and the air pushes the wing skins back
+- `rig.py`: puts bones and motions into the light model · `render.py`, `film.sh`: pictures
 
 It needs the layout that `light.py` writes to `tools/retopology/out`.
