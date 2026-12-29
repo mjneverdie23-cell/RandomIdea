@@ -1,5 +1,5 @@
 """The Ubers squad: 16 players of medium build in the black and white cross kit with the golden U, hair read off the owner's pictures.
-  player('u13') -> Fig       names: u01 u02 u04 u05 u005 u06 u08 u10 u13 u013 u17 u18 u23 u25 u50 u55
+  player('u13') -> Fig       names: u01 u02 u04 u05 u06 u08 u10 u13 u17 u18 u19 u21 u23 u25 u50 u55
   python -m duel.ubers heads [NAME ...] | body NAME | sheets [NAME ...] | team"""
 import os, sys, math, functools
 os.environ.setdefault('NUMBA_NUM_THREADS', '1'); os.environ.setdefault('OMP_NUM_THREADS', '1')
@@ -186,8 +186,8 @@ def h05():
 new('5', ('#f6f2ea', '#d2ccc2', '#989086', '#2c2824'), '#8c8478', (PEAK[0][:-2] + [2.2, PI], PEAK[1][:-2] + [-.40, -.62]) if len(PEAK[0]) > 3 else PEAK, h05(), brow=.70, browcol='#a39b8e', eyes='liner', line=SHORT)
 
 
-# ---- 005: a great round afro, black with a grey fringe of curls, one brow up
-def h005():
+# ---- 19: a great round afro, black with a grey fringe of curls, one brow up
+def h19():
     S = Skull(table=[(-.62, .70, .60, .72), (-.35, 1.02, .80, 1.10), (0, 1.24, .92, 1.34), (.45, 1.36, 1.06, 1.46), (.9, 1.32, 1.10, 1.42), (1.3, 1.12, .96, 1.18), (1.62, .76, .66, .80), (1.80, .40, .34, .42), (1.88, .02, .02, .02)]); C = curls(S, mu.HAFRO, 640, -.60, 1.86, .125, seed=505, edge='#77777c', hi=9.)
     def extra(s, c, stage):
         C(s, c, stage)
@@ -197,7 +197,7 @@ def h005():
     return dict(S=S, locks=[], extra=extra)
 
 
-new('005', ('#3a393d', '#151416', '#0b0a0c', '#040405'), '#1c1a1a', mu.HAFRO, h005(), brow=.02, browcol='#f8d6ba', line=SHORT)
+new('19', ('#3a393d', '#151416', '#0b0a0c', '#040405'), '#1c1a1a', mu.HAFRO, h19(), brow=.02, browcol='#f8d6ba', line=SHORT)
 
 
 # ---- 6: a thick brown thatch of soft curls, low over the brow
@@ -272,9 +272,9 @@ def h13():
 new('13', ('#5c5658', '#262224', '#141113', '#060506'), '#b02228', H13, h13(), brow=1.15, browcol='#1a1718', eyes='liner', line=SHORT)
 
 
-# ---- 013: one smooth black pyramid with pale edges and a deep point on the brow
-H013 = ([0, .14, .30, .46, .60, .74, .86, .98, 1.10, 1.20, 1.34, 1.5, 1.8, 2.3, 2.8, PI], [.32, .46, .57, .60, .57, .46, .36, .06, -.42, -.10, .10, .10, -.10, -.42, -.56, -.72])
-def h013():
+# ---- 21: one smooth black pyramid with pale edges and a deep point on the brow
+H21 = ([0, .14, .30, .46, .60, .74, .86, .98, 1.10, 1.20, 1.34, 1.5, 1.8, 2.3, 2.8, PI], [.32, .46, .57, .60, .57, .46, .36, .06, -.42, -.10, .10, .10, -.10, -.42, -.56, -.72])
+def h21():
     S = Leaning(Skull(table=[(-.75, .52, .50, .74), (-.45, .72, .62, .94), (0, .88, .84, 1.08), (.35, .97, .95, 1.20), (.60, .97, .99, 1.20), (.85, .85, .92, 1.04), (1.15, .66, .76, .82), (1.45, .47, .55, .58), (1.75, .29, .34, .36), (2.0, .12, .15, .15), (2.16, .01, .01, .01)]), [.6, .85, 1.15, 1.45, 1.75, 2.0, 2.16], [0, .07, .18, .27, .33, .36, .37]); j, r = R(5013); L = []; GY = ('#a09ea6', '#77757c', '#55535a')
     for sg in (-1, 1):
         for t, y, ln, w in ((1.45, 1.00, .40, .18), (1.5, 1.26, .40, .17), (1.55, 1.50, .36, .15), (1.6, 1.72, .30, .12)): L.append(thorn(S, sg * t, y - .10, ln, w, .06, o=4, col=GY, hl=0))
@@ -296,7 +296,7 @@ def h013():
     return dict(S=S, locks=L, upright=1, extra=extra, rim=.10, teeth=0.)
 
 
-new('013', ('#8a888e', '#2f2d31', '#1a181b', '#070607'), '#8c8a92', H013, h013(), brow=1.1, browcol='#232125', eyes='liner', line=SHORT)
+new('21', ('#8a888e', '#2f2d31', '#1a181b', '#070607'), '#8c8a92', H21, h21(), brow=1.1, browcol='#232125', eyes='liner', line=SHORT)
 
 
 # ---- 17: very long straight black-brown hair, a few strands down the middle of the face
