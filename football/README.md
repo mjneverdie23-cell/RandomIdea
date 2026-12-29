@@ -8,6 +8,8 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 | `teams/bastard_munchen/` | The whole Bastard Munchen squad: 20 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `teams/paris_x_gen/` | The Paris X Gen squad: 15 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `teams/manshine_city/` | The Manshine City squad: 18 character sheets named by shirt number, team pictures from the front and back, and a player list |
+| `teams/fc_barcha/` | The FC Barcha squad: 20 character sheets named by shirt number, team pictures from the front and back, and a player list |
+| `teams/ubers/` | The Ubers squad: 16 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `videos/` | Three finished videos with sound: a 2v2 match (wide) and two upright Shorts, Ronaldo vs Number 11 and Messi vs the white-haired Number 11 |
 | `thumbnails/` | Upright thumbnails for the two Shorts, and an upright and a wide one for Old Gen v New Gen |
 | `storyboards/` | Old Gen v New Gen: 18 shots with times, action and words on screen |
@@ -31,6 +33,10 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 **Paris X Gen squad:** 14 more players of medium build in the blue kit are in `pxg.py`; with Number 99 that makes 15. See [`teams/paris_x_gen/`](teams/paris_x_gen/).
 
 **Manshine City squad:** 17 more players of medium build in the teal and blue kit are in `city.py`; with the white-haired Number 11 that makes 18. See [`teams/manshine_city/`](teams/manshine_city/).
+
+**FC Barcha squad:** 20 players of medium build in the red and black hooped kit are in `barcha.py`, with the kit. See [`teams/fc_barcha/`](teams/fc_barcha/).
+
+**Ubers squad:** 16 players of medium build in the black and white cross kit are in `ubers.py`, with the kit. See [`teams/ubers/`](teams/ubers/).
 
 **The red and black kit on its own:** `code/duel/bastard_munchen_kit.py` puts it on any character, with any number. How to use it is at the top of the file.
 

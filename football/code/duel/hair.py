@@ -117,7 +117,7 @@ def _hide(s, B, back=True):
 
 def _front(s, A):
     """tell the figure that the chest and shoulders lie behind this hair"""
-    D = s.D; x0, y0, x1, y1 = D.box; X0, Y0, *_ = s.roi; a = cv2.resize(A[y0 - Y0:y1 - Y0, x0 - X0:x1 - X0], D.Z.shape[::-1], interpolation=cv2.INTER_AREA) > .3; ids = [i for i, n in enumerate(D.lname) if n in ('torso', 'collar', 'neck', 'uarmL', 'uarmR', 'sleeveL', 'sleeveR')]; m = a & np.isin(D.lab, ids) & (D.Z > s.hi['z'] - 1.15 * s.hi['u']); D.Z = np.where(m, D.Z + 9., D.Z)
+    D = s.D; x0, y0, x1, y1 = D.box; X0, Y0, *_ = s.roi; a = cv2.resize(A[y0 - Y0:y1 - Y0, x0 - X0:x1 - X0], D.Z.shape[::-1], interpolation=cv2.INTER_AREA) > (.02 if 'reach' in s.st else .3); a = cv2.dilate(a.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0 if 'reach' in s.st else a; ids = [i for i, n in enumerate(D.lname) if n in ('torso', 'collar', 'neck', 'uarmL', 'uarmR', 'sleeveL', 'sleeveR')]; m = a & np.isin(D.lab, ids) & (D.Z > s.hi['z'] - np.where(np.isin(D.lab, [i for i, n in enumerate(D.lname) if n in ('torso', 'collar')]), s.st.get('reach', 1.15), 1.15) * s.hi['u']); D.Z = np.where(m, D.Z + 9., D.Z)
 
 
 def draw(char, hi, roi, D, L):
@@ -138,7 +138,7 @@ def draw(char, hi, roi, D, L):
     if 'shaved' in st:                                                                          # cropped to the skin round the sides and back
         (T0, k0), sk = st['shaved'], s.pal(D.B.sp['skin']); H_ = s.H; low = lambda t: float(np.interp(abs(math.atan2(math.sin(t), math.cos(t))), *T0)); dark = s.R[2, 2] < .2
         for q in fh.cap(H_, low, .012, True): f.fill(q, (sk[2] if dark else sk[1]) * (1 - k0) + (s.flat(st['shavecol']) if 'shavecol' in st else s.cols[1]) * k0)
-        if s.s > 14:
+        if s.s > 14 and st.get('strokes', 1):
             for i, t in enumerate(np.linspace(-PI, PI, 60)[:-1]):
                 y0 = low(t) + .03; y1 = float(hem(t)); s.stroke(f, H_ and np.array([[math.sin(t + d) * float(np.interp(y, H_.yy, H_.A)) * 1.02, y, math.cos(t + d) * float(np.interp(y, H_.yy, H_.F if math.cos(t) > 0 else H_.B)) * 1.02] for y, d in zip(np.linspace(y1, y0, 6), np.linspace(0, .06, 6))]), s.lf * .8, s.hk, (.2, .5), .12, .55) if y1 - y0 > .08 else None
     X(s, f, 'face'); f = f.rgba(); L = f + L * (1 - f[..., 3:])
