@@ -88,6 +88,7 @@ class Draw:
         c.ctx.save(); c._path([P_]); c.ctx.set_fill_rule(0); c.ctx.clip(); w = t['W'].max(); j = int(N * .18); g = (.58 * np.clip((np.arange(N) - j) / (N * .30), 0, 1))[:, None]; c.grad([np.vstack([b[j:], (b * (1 - g) + q * g)[j:-2][::-1]])], q[0], q[-1], sh)
         if s.s > 13 and w > .10 and t.get('hl', 1) and t['lit'] > -.05:
             e = q + (a - q) * .55; i = int(N * (.30 + .12 * math.sin(q[0, 0] * .7))); c.line(e[i:i + 5 + int(w * 8)], s.lf * (1.3 + 2.2 * w), li[1][1], taper=(.45, .5), alpha=.9)
+        if t.get('edge'): c.line(a[int(N * .45):], s.lf * 3.2, s.flat(t['edge']), taper=(.5, .05), press=.1)
         if s.s > 24 and w > .15: e = q + (b - q) * .15; c.line(e[int(N * .5):int(N * .88)], s.lf * .75, s.hk, taper=(.7, .3), tmin=.06, alpha=.8)
         c.ctx.restore()
 
@@ -136,7 +137,7 @@ def draw(char, hi, roi, D, L):
     f = s.new()
     if 'shaved' in st:                                                                          # cropped to the skin round the sides and back
         (T0, k0), sk = st['shaved'], s.pal(D.B.sp['skin']); H_ = s.H; low = lambda t: float(np.interp(abs(math.atan2(math.sin(t), math.cos(t))), *T0)); dark = s.R[2, 2] < .2
-        for q in fh.cap(H_, low, .012, True): f.fill(q, (sk[2] if dark else sk[1]) * (1 - k0) + s.cols[1] * k0)
+        for q in fh.cap(H_, low, .012, True): f.fill(q, (sk[2] if dark else sk[1]) * (1 - k0) + (s.flat(st['shavecol']) if 'shavecol' in st else s.cols[1]) * k0)
         if s.s > 14:
             for i, t in enumerate(np.linspace(-PI, PI, 60)[:-1]):
                 y0 = low(t) + .03; y1 = float(hem(t)); s.stroke(f, H_ and np.array([[math.sin(t + d) * float(np.interp(y, H_.yy, H_.A)) * 1.02, y, math.cos(t + d) * float(np.interp(y, H_.yy, H_.F if math.cos(t) > 0 else H_.B)) * 1.02] for y, d in zip(np.linspace(y1, y0, 6), np.linspace(0, .06, 6))]), s.lf * .8, s.hk, (.2, .5), .12, .55) if y1 - y0 > .08 else None
