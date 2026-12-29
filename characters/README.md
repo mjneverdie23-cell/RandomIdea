@@ -2,7 +2,7 @@
 
 | | What | Versions |
 |---|---|---|
-| [![Spino dragon](spino_dragon/release/images/main.jpg)](spino_dragon/) | **[Spinosaurus dragon](spino_dragon/)**, made from a copy of the light Spinosaurus | detailed, [light](spino_dragon/lowpoly/) |
+| [![Spino dragon](spino_dragon/release/images/main.jpg)](spino_dragon/) | **[Spinosaurus dragon](spino_dragon/)**, made from a copy of the light Spinosaurus | detailed, [light](spino_dragon/lowpoly/), [rigged with two motions](spino_dragon/rigged/) |
 | [![Dragon](dragon/release/images/main.jpg)](dragon/) | **[Medieval dragon](dragon/)** | detailed, [light](dragon/lowpoly/) |
 | [![Knight](knight_templar/realistic/out/hero.png)](knight_templar/) | **[Knight Templar](knight_templar/)** | [realistic](knight_templar/realistic/), [light](knight_templar/lowpoly/), [rigged with a short motion](knight_templar/rigged/) |
 | [![Titan](samurai_titan/out/hero.png)](samurai_titan/) | **[Samurai titan](samurai_titan/)** | detailed, [light](samurai_titan/lowpoly/) |

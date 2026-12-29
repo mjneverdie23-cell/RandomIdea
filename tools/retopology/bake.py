@@ -62,7 +62,7 @@ def bake(name, W=4096, pad=10):
         # direction of the texture on the surface, averaged per point of the chart
         V, F, uv = g['V'], g['F'], g['uv']; tan = np.zeros((len(V), 3)); sg = 0
         for k in T: e1, e2, d1, d2 = V[F[:, k[1]]] - V[F[:, k[0]]], V[F[:, k[2]]] - V[F[:, k[0]]], uv[:, k[1]] - uv[:, k[0]], uv[:, k[2]] - uv[:, k[0]]; det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; t = unit((e1 * d2[:, 1:] - e2 * d1[:, 1:]) * np.sign(det)[:, None]); b_ = unit((e2 * d1[:, :1] - e1 * d2[:, :1]) * np.sign(det)[:, None]); [np.add.at(tan, F[:, q], t) for q in k]; sg += np.sign((np.cross(g['N'][F[:, k[0]]], t) * b_).sum(1)).sum()
-        g['T'] = unit(tan - g['N'] * (tan * g['N']).sum(1, keepdims=True)); g['w'] = 1. if sg > 0 else -1.          # +1: the bitangent is N x T in the direction of growing v (downwards in the picture)
+        t = tan - g['N'] * (tan * g['N']).sum(1, keepdims=True); t = np.where(np.linalg.norm(t, axis=1, keepdims=True) > 1e-6, t, np.cross(g['N'], np.where(abs(g['N'][:, :1]) < .9, [[1., 0, 0]], [[0, 1., 0]]))); g['T'] = unit(t); g['w'] = 1. if sg > 0 else -1.          # +1: the bitangent is N x T in the direction of growing v (downwards in the picture)
     # every pixel: look from just outside straight down onto the detailed model
     y, x = np.where(ti >= 0); t = ti[y, x]; b = tb[y, x].astype(float); col, nrm = np.zeros((W, W, 3), 'f4'), np.zeros((W, W, 3), 'f4'); col[:] = .2; nrm[:] = (0, 0, 1); keep = json.loads(str(Z['keep'])); tg = {}; miss = 0
     owner = np.concatenate([np.full(2 * len(g['F']), i) for i, g in enumerate(G)]); part = [rows[g['row']]['part'] for g in G]; far = []

@@ -10,7 +10,7 @@ A light copy of [the detailed model](..): one closed skin of 5,630 four-sided fa
 - `spino_dragon_low.sculta`: the model as Sculta builds it
 
 The scales stand out in the light but not in the outline: from very close, the edges of the body and the sail are smoother than on the detailed model.
-There is no skeleton inside, and it is not a print file.
+There is no skeleton inside; the [rigged version](../rigged/) has one. It is not a print file.
 
 ## Build it again
 
