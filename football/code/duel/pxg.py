@@ -1,5 +1,5 @@
-"""The Paris X Gen squad: 14 players of medium build in the blue kit with the red and white cross, hair read off the owner's pictures.
-  player('p09') -> Fig       names: p01 p03 p04 p06 p08 p09 p10 p20 p27 p29 p33 p59 p77 p98
+"""The Paris X Gen squad: 15 players of medium build in the blue kit with the red and white cross, hair read off the owner's pictures.
+  player('p09') -> Fig       names: p01 p03 p04 p06 p08 p09 p10 p20 p27 p29 p33 p59 p77 p98, and m9 (number 99, from duel.nine)
   python -m duel.pxg heads [NAME ...] | sheets [NAME ...] | team"""
 import os, sys, math, functools
 os.environ.setdefault('NUMBA_NUM_THREADS', '1'); os.environ.setdefault('OMP_NUM_THREADS', '1')
@@ -7,26 +7,13 @@ import numpy as np, cv2
 from duel import munchen as mu, nine as nn
 from duel.munchen import *
 from duel.hair import C0, _w
-NUM = {}; GRID = 7
+NUM = {}; GRID = 8
 KITP = dict(cloth='pxnavy', shorts='pxblue', trim='pxwhite', sock='pxblue', boot='kitwhite', snug=.94)
-
-
-# ---- the kit: number 9's, with anybody's number
-def _outer(cs): return [c for i, c in enumerate(cs) if not any(j != i and cv2.pointPolygonTest(o.astype(np.float32).reshape(-1, 1, 2), tuple(map(float, c[0])), False) > 0 for j, o in enumerate(cs))]
-@functools.lru_cache(None)
-def _back(no): x0, x1 = (107, 147) if len(no) == 1 else (91, 163); return [([nn._k(q) for q in _outer(nn._mask(no, x0, x1, 78, 146, 1.8))], 'pxink'), ([nn._k(q) for q in nn._mask(no, x0, x1, 78, 146)], 'pxwhite')]
-@functools.lru_cache(None)
-def _legno(no): w, dx = (6.5, -4) if len(no) == 1 else (9.5, 18); return nn._leg([(nn._mask(no, -w, w, -17, 15, 0, nn.THIN), 'pxwhite')], dx, 4)
-
-
-class PxgBody(nn.NineBody):
-    def prints(self): return (1, nn.FRONT9), (-1, _back(ac.KITS[self.char]))
-    def leg_prints(self): return ('R', 1, _legno(ac.KITS[self.char])), ('L', -1, nn.LEG_L)
 
 
 def new(no, cols, iris, hem, hair, skin='skina', brow=.75, browcol=None, eyes=None, line=None, nose=(.105, -.06, -.40, -.46, .15), **who):
     n = 'p%02d' % int(no); NUM[n] = str(no); add(n, BODY, dict(a=FACE, nose=nose, ear=(.715, .10, -.32, -.10)), cols, iris, lambda r: [], dict(KITP, skin=skin), no=str(no), ink='pxwhite', cheek=0, brow=brow, browcol=browcol or cols[2], line=line or hem, eyes=eyes, **who)
-    ac.KITS[n] = str(no); ac.BODY[n] = PxgBody; SEED[n] = 160 + int(no) % 37; SPECS[n] = {}; HAIR3[n] = dict(hair, hem=tab(hem))
+    ac.KITS[n] = str(no); ac.BODY[n] = nn.NineBody; SEED[n] = 160 + int(no) % 37; SPECS[n] = {}; HAIR3[n] = dict(hair, hem=tab(hem))
 
 
 # ---- ropes of hair: thick round locks, twisted or woolly
@@ -356,7 +343,7 @@ def _marks(cel, H_, char, s, li, lf, ink, skin, hi, pal, expr, sd):
 fh.face_marks = _marks
 
 
-def player(n, **sp): return rn.Fig(n, spec=sp or None, seed=SEED[n])
+def player(n, **sp): return nn.nine(**sp) if n == nn.NAME else rn.Fig(n, spec=sp or None, seed=SEED[n])
 ALL = {n: functools.partial(player, n) for n in NUM}; mt_.ALL.update(ALL); mt_.OWN.update({n: mu.REST for n in NUM})
 
 
@@ -373,10 +360,10 @@ def heads(*names):
     comp.save('qa/duel/pxg_heads_%s.jpg' % names[0], cv2.resize(comp.to8(np.vstack(rows), 0), None, fx=.75, fy=.75, interpolation=cv2.INTER_AREA), 92)
 
 
-OUT = 'out/paris_x_gen'
-def fname(n): return '%s/number%s_sheet.png' % (OUT, NUM[n].zfill(2))
+OUT = 'out/paris_x_gen'; SQUAD = (*NUM, nn.NAME)
+def fname(n): return '%s/number%s_sheet.png' % (OUT, ac.KITS[n].zfill(2))
 def _sheet(n): cv2.setNumThreads(1); rn.sheet(player(n), fname(n), 'stand', ('calm', 'angry'), ('#5b86c8', '#26304e'), face=(4700, .085)); return n
-def sheets(*names): os.makedirs(OUT, exist_ok=True); print('made', _pool(names or tuple(NUM), '_sheet'))
+def sheets(*names): os.makedirs(OUT, exist_ok=True); print('made', _pool(names or SQUAD, '_sheet'))
 
 
 def _one(n): cv2.setNumThreads(1); F = player(n); return [[rn.shot(F, 'stand', h, 1.04, 6., 2350, w=460, hh=1080, bg=b) for b in ('#000000', '#ffffff')] for h in (PI * .95, 0.)]
@@ -384,10 +371,10 @@ def _one(n): cv2.setNumThreads(1); F = player(n); return [[rn.shot(F, 'stand', h
 
 def team():
     """the whole squad, front and back, in rising order of number"""
-    sq = sorted(NUM, key=lambda n: int(NUM[n])); A = [[(b, np.clip(1 - (w - b).mean(-1, keepdims=True), 0, 1)) for b, w in q] for q in _pool(sq, '_one')]; os.makedirs(OUT, exist_ok=True); st = (3840 - 460) / (GRID - 1.); y = np.linspace(0, 1, 2160)[:, None, None]
+    sq = sorted(SQUAD, key=lambda n: int(ac.KITS[n])); A = [[(b, np.clip(1 - (w - b).mean(-1, keepdims=True), 0, 1)) for b, w in q] for q in _pool(sq, '_one')]; os.makedirs(OUT, exist_ok=True); st = (3840 - 460) / (GRID - 1.); y = np.linspace(0, 1, 2160)[:, None, None]
     for k, (name, bg) in enumerate((('team', rgb('#6fa8dc') * (1 - y) + rgb('#1b2450') * y), ('team_backs', rgb('#c4c8d8') + 0 * y))):
         im = np.broadcast_to(bg, (2160, 3840, 3)).astype(np.float32).copy()
-        for i, q in enumerate(A): c, a = q[k]; x, yy = int(round((i % GRID) * st)), 1080 * (i // GRID); im[yy:yy + 1080, x:x + 460] = c + im[yy:yy + 1080, x:x + 460] * (1 - a)
+        for i, q in enumerate(A): c, a = q[k]; row = i // GRID; x, yy = int(round((i % GRID + (GRID - min(GRID, len(sq) - row * GRID)) / 2.) * st)), 1080 * row; im[yy:yy + 1080, x:x + 460] = c + im[yy:yy + 1080, x:x + 460] * (1 - a)
         comp.save(OUT + '/%s.png' % name, comp.to8(im if not k else cv2.resize(im, (1920, 1080), interpolation=cv2.INTER_AREA), 0))
 
 

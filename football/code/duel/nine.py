@@ -1,7 +1,7 @@
-"""Number 9: medium build, a mane swept back in flame-shaped tufts, blond to pink with white edges, two long strands before the face;
+"""Number 99 of Paris X Gen: medium build, a mane swept back in flame-shaped tufts, blond to pink with white edges, two long strands before the face;
 blue kit with a red and white cross and long undersleeves, traced from the owner's pictures.
   nine() -> Fig        python -m duel.nine faces | sheet | team"""
-import os, sys, math
+import os, sys, math, functools
 os.environ.setdefault('NUMBA_NUM_THREADS', '1'); os.environ.setdefault('OMP_NUM_THREADS', '1')
 import numpy as np, cv2
 from duel import ace as ac, mates as mt_
@@ -14,7 +14,7 @@ figure.DARK = type(figure.DARK)(list(figure.DARK) + ['pxnavy'])
 add(NAME, dict(H=1.82, heads=7.35, mass=.97, sw=.100, limb=.99, chest=1.01, waist=.93, neck=.96, hips=.97, foot=.98),
     dict(a=[(-1.0, .13), (-.96, .21), (-.86, .36), (-.72, .49), (-.56, .59), (-.36, .65), (-.12, .69), (.12, .71), (.35, .72), (.6, .69), (.8, .55), (.93, .34), (1.0, .05)], nose=(.110, -.06, -.41, -.47, .16), ear=(.715, .10, -.32, -.10)),
     ('#fff0c8', '#f0cd94', '#b98d50', '#2a1712'), '#f0509a', lambda r: [], dict(skin='skinc', cloth='pxnavy', shorts='pxblue', trim='pxwhite', sock='pxblue', boot='kitwhite', snug=.94),
-    no='9', ink='pxwhite', cheek=0, clean=True, brow=.80, browcol='#e2bd62', line=([0, .18, .45, .72, .90, 1.05, 1.25, 1.45, 1.7, 2.2, PI], [.62, .67, .70, .74, .60, .44, .26, .12, -.04, -.20, -.36]))
+    no='99', ink='pxwhite', cheek=0, clean=True, brow=.80, browcol='#e2bd62', line=([0, .18, .45, .72, .90, 1.05, 1.25, 1.45, 1.7, 2.2, PI], [.62, .67, .70, .74, .60, .44, .26, .12, -.04, -.20, -.36]))
 
 
 # ---- the kit, in pixels of the owner's photo (centre x = 127, four of our print units to a pixel)
@@ -55,10 +55,15 @@ def _tri(x, y, k=1.):
 
 _front = [([_band(q, w)], c) for w, c in ((_W, 'pxwhite'), (_R, 'pxred')) for q in (_A1, _B1)] + _tri(74, 99) + _crest(181, 96, 10.5)
 _front += [(sum([_mask(*q, grow=1.5)[:1] if q[0] == 'X' else [max(_mask(*q, grow=1.5), key=len)] for q in _PXG], []) + [_sq(*q, 1.4) for q in _DOT], 'pxink')] + [(_mask(*q), 'pxwhite') for q in _PXG] + [([_sq(*q) for q in _DOT], 'pxwhite'), (_mask('FOOTBALL', 87, 138, 168, 180), 'pxwhite'), (_mask('CLUB', 144, 167, 168, 180), 'pxwhite')]
-FRONT9 = [([_k(q) for q in P_], c) for P_, c in _front]; BACK9 = [([_k(q) for q in _mask('9', 107, 147, 78, 146, 1.8)[:1]], 'pxink'), ([_k(q) for q in _mask('9', 107, 147, 78, 146)], 'pxwhite')]
+FRONT9 = [([_k(q) for q in P_], c) for P_, c in _front]
+def _outer(cs): return [c for i, c in enumerate(cs) if not any(j != i and cv2.pointPolygonTest(o.astype(np.float32).reshape(-1, 1, 2), tuple(map(float, c[0])), False) > 0 for j, o in enumerate(cs))]
+@functools.lru_cache(None)
+def back(no): x0, x1 = (107, 147) if len(no) == 1 else (91, 163); return [([_k(q) for q in _outer(_mask(no, x0, x1, 78, 146, 1.8))], 'pxink'), ([_k(q) for q in _mask(no, x0, x1, 78, 146)], 'pxwhite')]
 _leg = lambda art, dx=0, dy=0: [([q * 4 + [dx, dy] for q in P_], c) for P_, c in art]
 THIN = '/usr/share/fonts/opentype/inter/InterDisplay-Regular.otf'; THIN = THIN if os.path.exists(THIN) else ac.FONT
-LEG_R = _leg([(_mask('9', -6.5, 6.5, -17, 15, 0, THIN), 'pxwhite')], -4, 4); LEG_L = _leg(_crest(0, -6, 9.5) + _tri(0, 13, .62), 14, 0)
+LEG_L = _leg(_crest(0, -6, 9.5) + _tri(0, 13, .62), 14, 0)
+@functools.lru_cache(None)
+def legno(no): w, dx = (6.5, -4) if len(no) == 1 else (9.5, 18); return _leg([(_mask(no, -w, w, -17, 15, 0, THIN), 'pxwhite')], dx, 4)
 
 
 class NineBody(AceBody):
@@ -93,11 +98,11 @@ class NineBody(AceBody):
         super().legs()
         for s in 'LR': i = self.prim['st' + s]; self.c.rule[i] = self.c.rule[i][:1]
 
-    def prints(self): return (1, FRONT9), (-1, BACK9)
-    def leg_prints(self): return ('R', 1, LEG_R), ('L', -1, LEG_L)
+    def prints(self): return (1, FRONT9), (-1, back(ac.KITS[self.char]))
+    def leg_prints(self): return ('R', 1, legno(ac.KITS[self.char])), ('L', -1, LEG_L)
 
 
-ac.KITS[NAME] = '9'; ac.BODY[NAME] = NineBody
+ac.KITS[NAME] = '99'; ac.BODY[NAME] = NineBody
 
 
 # ---- the hair: tufts root -> tip in head units (x to the viewer's right, y up from the eyes, z forward), read off the picture at 88 px a unit
@@ -233,7 +238,7 @@ def faces():
 def body(): comp.save('qa/duel/nine_body.jpg', cv2.resize(comp.to8(np.hstack(_pool([(NAME, (HIP if i == 1 else 'stand', h), dict(w=480)) for i, h in enumerate((PI, PI * .86, PI * .5, 0.))])), 0), None, fx=.8, fy=.8, interpolation=cv2.INTER_AREA), 92)
 
 
-def sheet(): rn.sheet(nine(), 'out/number9_sheet.png', HIP, ('calm', 'firm'), ('#e8a0c0', '#8fb8dc'), (4300, .10))
+def sheet(): rn.sheet(nine(), 'out/number99_sheet.png', HIP, ('calm', 'firm'), ('#e8a0c0', '#8fb8dc'), (4300, .10))
 
 
 def team(dst='out/team_11_9_23_50.png'):

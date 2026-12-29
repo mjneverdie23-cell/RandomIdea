@@ -6,7 +6,7 @@ The squad in the blue kit with the red and white cross. Each sheet shows the pla
 - `team_backs.png`: the whole squad from the back, with numbers
 - `numberNN_sheet.png`: one sheet per player
 
-All 14 players have the same medium build.
+All 15 players have the same medium build.
 
 | Number | Look |
 |---|---|
@@ -24,8 +24,7 @@ All 14 players have the same medium build.
 | 59 | black spikes, orange flame above the brow, orange eyelids, a star in each eye |
 | 77 | dark centre-parted bob over a white headband with a blue cherry blossom |
 | 98 | blunt cream bob with straight green ends |
-
-An earlier player in this kit, with a blond and pink mane, also wears number 9. That sheet is in [`../../characters/`](../../characters/).
+| 99 | blond mane swept back in flames, pink tips with white edges, two long strands in front |
 
 ## Code
 
@@ -39,4 +38,4 @@ After `code/setup.sh`, inside the engine folder:
 .mm/env/bin/python -m duel.pxg team
 ```
 
-The players are named `p01`, `p03`, `p04` and so on in `code/duel/pxg.py`. To change a shirt number, edit the first value in that player's `new(...)` line. The kit comes from `nine.py` and the hair system from `hair.py`.
+The players are named `p01`, `p03`, `p04` and so on in `code/duel/pxg.py`. To change a shirt number, edit the first value in that player's `new(...)` line. Number 99 is named `m9` and comes from `nine.py`. The kit also comes from `nine.py`, and the hair system from `hair.py`.
