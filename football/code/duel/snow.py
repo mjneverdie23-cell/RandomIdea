@@ -1,6 +1,6 @@
 """The other number 11: number 11's slim build, tousled white hair, a teal and blue kit with black piping and white shorts, traced from the owner's pictures.
   snow() -> Fig        python -m duel.snow faces | body | sheet | team"""
-import os, sys, math
+import os, sys, math, functools
 os.environ.setdefault('NUMBA_NUM_THREADS', '1'); os.environ.setdefault('OMP_NUM_THREADS', '1')
 import numpy as np, cv2
 from duel import ace as ac, mates as mt_, nine as nn
@@ -28,9 +28,12 @@ def _badge(x, y, r):
 
 
 FRONT11 = [([_k(q) for q in P_], c) for P_, c in [([_W], 'msblack')] + _badge(217.5, 152.5, 15) + [(_mask(t, a, b, c, d, 0, _f('SemiBold')), 'msblue') for t, a, b, c, d in (('MAN', 145, 197, 186, 197.5), ('SHINE', 106, 231, 201, 220), ('CITY', 137, 201, 224, 235.5))]]
-BACK11 = [(ac._text('11', 470, 626, 330, 560), 'pxwhite')]
+@functools.lru_cache(None)
+def back(no): x0, x1 = (470, 626) if no == '11' else {1: (502, 594), 2: (452, 644), 3: (410, 686)}[len(no)]; return [(ac._text(no, x0, x1, 330, 560), 'pxwhite')]
 _s = lambda art, dx, dy, k=3.: [([q * k + [dx, dy] for q in P_], c) for P_, c in art]
-LEG_R = _s(_badge(0, 0, 19), 3, 20); LEG_L = _s([(_mask('11', -15, 15, -20, 17, 0, _f('Medium')), 'msblue'), ([(_W - [119, 153]) * .95 + [1, 29]], 'msblack')], -5, 0, 2.6)
+LEG_R = _s(_badge(0, 0, 19), 3, 20); _SW = [(_W - [119, 153]) * .95 + [1, 29]]
+@functools.lru_cache(None)
+def legno(no): w = {1: 9, 2: 15, 3: 21}[len(no)]; return _s([(_mask(no, -w, w, -20, 17, 0, _f('Medium')), 'msblue'), (_SW, 'msblack')], -5 if no == '11' else {1: -9, 2: -17, 3: -27}[len(no)], 0, 2.6)
 
 
 class CityBody(NineBody):
@@ -50,7 +53,8 @@ class CityBody(NineBody):
     def notch(self, t, p, q): x, z, y = self.loc(q); z = z / self.k; return (y > 0) & (np.abs(x) / self.k < .024 + .5 * np.maximum(z - .243, 0)) & (z >= .243)
 
     def arm(self, s):
-        AceBody.arm(self, s); i = self.prim['sl' + s]; self.c.rule[i] = [(lambda t, p, q: t > 1.0005, 'inside')]; j = self.prim['fa' + s]; self.c.rule[j] = [(lambda t, p, q: t > .84, self.sp['glove'])] + list(self.c.rule[j] or [])                            # the cuff
+        AceBody.arm(self, s); i = self.prim['sl' + s]; self.c.rule[i] = [(lambda t, p, q: t > 1.0005, 'inside')]; j = self.prim['fa' + s]
+        if self.sp.get('glove'): self.c.rule[j] = [(lambda t, p, q: t > .84, self.sp['glove'])] + list(self.c.rule[j] or [])                            # the cuff
 
     def legs(self):
         AceBody.legs(self); i = self.prim['pelv']; self.c.rule[i] = [(lambda t, p, q: self.loc(q)[1] / self.k > -.415, 'msteal')] + list(self.c.rule[i] or [])      # under the shirt the shorts take its colour: nothing white shows through when he bends
@@ -58,8 +62,8 @@ class CityBody(NineBody):
             if self.c.mat[i] == self.sp['shorts'] and i != self.prim['pelv']: self.c.rule[i] = [(lambda t, p, q: (lambda x, z, y: (z / self.k > -.405) & (y < .02))(*self.loc(q)), 'msteal')] + list(self.c.rule[i] or [])
         for s in 'LR': i = self.prim['st' + s]; self.c.rule[i] = self.c.rule[i][:1] + [(lambda t, p, q: np.abs(wrap(p - PI / 2)) < .40, 'msblack'), (lambda t, p, q: np.abs(wrap(p - PI / 2)) < .32, 'msblue')]
 
-    def prints(self): return (1, FRONT11), (-1, BACK11)
-    def leg_prints(self): return ('R', 1, LEG_R), ('L', -1, LEG_L)
+    def prints(self): return (1, FRONT11), (-1, back(ac.KITS[self.char]))
+    def leg_prints(self): return ('R', 1, LEG_R), ('L', -1, legno(ac.KITS[self.char]))
 
 
 ac.KITS[NAME] = '11'; ac.BODY[NAME] = CityBody

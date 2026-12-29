@@ -328,7 +328,7 @@ def _star(cel, H_, e, s, ink, iris, *a, **k):
 mu.EYES['huge'] = mu._round(.172, .118)
 _marksP = fh.face_marks
 def _marks(cel, H_, char, s, li, lf, ink, skin, hi, pal, expr, sd):
-    kind = WHO.get(char, {}).get('eyes') if char in NUM else None; keep = fh.eye, fh.eye_sharp; off = any(expr.get(k) for k in ('shut', 'wide', 'dead'))
+    kind = WHO.get(char, {}).get('eyes') if char in NUM or WHO.get(char, {}).get('city') else None; keep = fh.eye, fh.eye_sharp; off = any(expr.get(k) for k in ('shut', 'wide', 'dead'))
     if kind in mu.EYES and not off: fh.eye = fh.eye_sharp = mu.EYES[kind]
     try: _marksP(cel, H_, char, s, li, lf, ink, skin, hi, pal, expr, sd)
     finally: fh.eye, fh.eye_sharp = keep
