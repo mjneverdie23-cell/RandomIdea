@@ -25,7 +25,8 @@ import math, time, subprocess, multiprocessing
 from duel import ace as _ace
 if not os.path.exists(_ace.FONT): sys.exit('The lettering font is missing. Install it with:  sudo apt install -y fonts-inter')
 from duel.match import *
-from duel import match as _mt, defend as _df, arena as _ar, mates, nine, snow, munchen, pxg, city, barcha, ubers, roster, manager
+from duel import match as _mt, defend as _df, arena as _ar, mates, nine, snow, munchen, pxg, city, barcha, ubers, roster, manager, faces
+from duel.faces import EMOTIONS, EYES, MOUTHS, BROWS, MARKS, blink, talk, feel
 from duel.celebrate import RISE
 from duel.moves import ball_a
 from scipy.interpolate import PchipInterpolator
@@ -274,4 +275,6 @@ if __name__ == '__main__':
         for t_ in STARS: print(f"cast('{t_}')")
     elif sys.argv[1:2] == ['moves']:
         print('Shots:        ' + ', '.join(MOVES)); print('Celebrations: ' + ', '.join(CELEBRATIONS)); print('Poses:        ' + ', '.join(POSES))
+    elif sys.argv[1:2] == ['faces']:
+        for t_, d_ in (('mood', EMOTIONS), ('eyes', EYES), ('mouth', MOUTHS), ('brows', BROWS), ('marks', MARKS)): print(f'{t_}=\n  ' + ', '.join(d_) + '\n')
     else: print(__doc__)

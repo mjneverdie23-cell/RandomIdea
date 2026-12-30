@@ -7,6 +7,7 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 | Folder | What is inside |
 |---|---|
 | `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; the manager (skinny, bowl haircut, black glasses, black shirt, golden tie, white belt); plus the original players: Number 11 (sheet, expressions and a shot on the pitch), Numbers 50, 23 and 99, the white-haired Number 11, and a picture of all five |
+| `faces/` | Eyes, mouths, brows, comic symbols and 58 emotions that every character can use, a short clip of them moving, and the research behind them |
 | `teams/bastard_munchen/` | The whole Bastard Munchen squad: 22 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `teams/paris_x_gen/` | The Paris X Gen squad: 15 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `teams/manshine_city/` | The Manshine City squad: 18 character sheets named by shirt number, team pictures from the front and back, and a player list |
@@ -42,6 +43,8 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 **Ubers squad:** 16 players of medium build in the black and white cross kit are in `ubers.py`, with the kit. See [`teams/ubers/`](teams/ubers/).
 
 **Names, positions and goalkeepers:** `code/duel/roster.py` lists the name and position of all 91 club players. The name is printed over the number on every shirt. Goalkeepers wear a kit of one colour with the club's crest (`keeper.py`): green for Bastard Munchen, yellow for Paris X Gen, purple for Manshine City, orange for Ubers and pink for FC Barcha.
+
+**Faces** (`code/duel/faces.py`): 27 eyes, 33 mouths, 11 brows, 24 symbols and 58 emotions for every character, plus blinking, talking and changing from one feeling to the next. See [`faces/`](faces/).
 
 **The red and black kit on its own:** `code/duel/bastard_munchen_kit.py` puts it on any character, with any number and name. How to use it is at the top of the file.
 

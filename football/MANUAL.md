@@ -213,7 +213,38 @@ Directions: `CAMERA`, `AWAY`, `GOALWARD`, `BACKWARD`.
 
 Celebrations: `siu`, `meditate`, `knee_slide`, `sky`, `arms_folded`. Give them 3 to 3.5 seconds. `siu` jumps high, so point the camera a little higher or stand further back.
 
-Faces: add `mood='shout'` to `runner`, `defender`, `celebrate` or `s.player`. The moods are `calm`, `firm`, `smile`, `grin`, `shout`, `rage`, `sad`. Add `wide=1` for big shocked eyes, or `shut=1` for closed eyes.
+### Faces and emotions
+
+Pictures of everything below are in [`faces/`](faces/). This command prints all the names:
+
+```bash
+.mm/env/bin/python -m duel.studio faces
+```
+
+**A whole emotion.** Add `mood='laugh'` to `runner`, `defender`, `celebrate` or `s.player`:
+
+| Feeling | `mood=` |
+|---|---|
+| Basic | `calm` `firm` `smile` `grin` `shout` `rage` `sad` |
+| Happy | `happy` `laugh` `tears_of_joy` `excited` `proud` `relieved` `playful` `in_love` `smitten` |
+| Sure of themselves | `confident` `smug` `cocky` `determined` `focused` `flow` (burning eyes) `hungry` `evil` |
+| Angry | `annoyed` `angry` `furious` `battle_cry` `straining` `cold` `disgusted` |
+| Surprised or afraid | `surprised` `shocked` `stunned` `scared` `panic` `nervous` `confused` `awkward` |
+| Shy | `embarrassed` `shy` `pouting` |
+| Sad or hurt | `disappointed` `teary` `crying` `sobbing` `despair` `empty` `hurt` `knocked_out` |
+| Everyday | `bored` `tired` `sleepy` `deadpan` `thinking` `sceptical` `greedy` `winded` |
+
+**Your own mix.** Change any part: `mood='smile', eyes='heart', mouth='cat', brows='worried', marks='blush sweat'`. `look=(1, 0)` turns the eyes to the right of the picture, `(-1, 0)` left, `(0, 1)` up.
+
+**Movement.** `f` is the frame of the scene:
+
+| Write | What happens |
+|---|---|
+| `blink=blink(f)` | blinks every few seconds. Give two players different rhythms with `blink(f, seed=2)` |
+| `talk=talk(f, 'pasu wo dase!', 12)` | says the line from frame 12, three frames for each sound. The vowels are read as in Japanese; without a text the mouth just moves |
+| `**feel(f, (0, 'calm'), (20, 'shocked'), (50, 'laugh'))` | goes from one emotion to the next, with the change drawn in between. Blinks by itself. Use it in place of `mood` |
+
+The seven basic moods look a little different once you add one of these, so use the same words for the whole scene. Small symbols such as sweat drops need a close camera. `wide=1` (big shocked eyes) and `shut=1` (closed eyes) from earlier films still work.
 
 ### Shots and saves
 
@@ -346,6 +377,17 @@ def touchline(f):
     return s.render()
 ```
 
+**A reaction, close up.** Calm, then shocked, then the eyes catch fire, while the other player talks:
+
+```python
+@scene(4)
+def reaction(f):
+    s = Arena(camera((-20, lerp(f, (0, -3.6), (96, -3.0)), 1.68), (-20, 0, 1.66), 3), f)
+    s.player(HERO, 'stand', -20.4, 0, 0, CAMERA + 0.3, **feel(f, (0, 'calm'), (36, 'shocked'), (66, 'flow')))
+    s.player(RIVAL, 'stand', -19.6, 0, 0, CAMERA - 0.3, mood='smug', talk=talk(f, 'kimi ni wa muri da!', 6), blink=blink(f, seed=2))
+    return s.render()
+```
+
 **The whole team celebrates.** Everybody a little later than the one before:
 
 ```python
@@ -379,6 +421,7 @@ def team_party(f):
 | Black pictures, and `5 pictures failed` in the terminal | A mistake in that scene. Look for the line starting with `---`, which names the scene. The last line under it says what is wrong. Fix it, then run only that scene again |
 | A player is missing | They are outside the picture. Zoom out, or compare their `x` with the camera's |
 | The head is cut off | Raise the second place in `camera` a little, or zoom out |
+| `There is no emotion called ...` | Choose one of the names it lists |
 | Legs run on the spot, or slide | The path is too slow or too fast. Aim for 7 metres a second |
 
 To get a newer version, run `git pull` in the `RandomIdea` folder and then `setup.sh` again. Your own films stay, as long as they have their own names. `starter.py` is replaced.
