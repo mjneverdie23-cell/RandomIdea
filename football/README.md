@@ -47,7 +47,9 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 
 **Faces** (`code/duel/faces.py`): 27 eyes, 33 mouths, 11 brows, 24 symbols and 58 emotions for every character, plus blinking, talking and changing from one feeling to the next. See [`faces/`](faces/).
 
-**The four real players** (`code/duel/likeness.py`): their heads, hair and faces, drawn to be recognised at a glance. Films load them by themselves. The finished videos, thumbnails, storyboard, goal scene and scoring clips were made before this, so they still show the older faces. See [`real_faces/`](real_faces/).
+**The four real players** (`code/duel/likeness.py`): their heads, hair and faces, drawn to be recognised at a glance. Films load them by themselves. The finished videos, thumbnails, storyboard and scoring clips were made before this, so they still show the older faces. See [`real_faces/`](real_faces/).
+
+**The Siuuu** (`siu_move` in `code/duel/goal.py`): Ronaldo runs away from the camera, jumps, turns half way round (180 degrees, not a full turn) and lands facing us.
 
 **The red and black kit on its own:** `code/duel/bastard_munchen_kit.py` puts it on any character, with any number and name. How to use it is at the top of the file.
 

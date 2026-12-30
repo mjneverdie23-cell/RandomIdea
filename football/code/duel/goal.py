@@ -247,13 +247,25 @@ def shout(t, h=520, w=92, base=690, cx=W / 2, hx=378):
     return c.layer()
 
 
+def siu_move(f, land, way=((1.9, -3.9), (0., -1.7)), side=1):
+    """the Siuuu, measured from the spot where he lands (x to the right, y away from the camera).  He runs away from us, takes off 20 frames
+    before `land`, turns HALF way round (180 degrees, never a full turn) with the arms up, and lands facing us with the arms thrown down.
+    way: where the run starts and where it straightens out; None = from standing, back to us.  side = -1 mirrors the run  ->  pose, x, y, height, heading"""
+    a = land - 20; t = max(0., min(1., (f - a) / 20.)); x, y, h, run_ = 0., 0., 0., P(LANDS)
+    if way:
+        u = np.linspace(0, 1, 80)[:, None]; A, B, C_ = (np.array(q, float) * [side, 1] for q in (*way, (0., -.55))); K = (1 - u) ** 2 * A + 2 * u * (1 - u) * B + u ** 2 * C_
+        d = np.diff(K, axis=0); L = np.r_[0, np.cumsum(np.hypot(*d.T))]; q = L[-1] * max(0., min(1., f / a)); x, y = (float(np.interp(q, L, K[:, i])) for i in (0, 1)); k = min(78, int(np.searchsorted(L, q))); h = math.atan2(-d[k, 0], d[k, 1]) if f < a else 0.; run_ = P(sprint(q / 3.1)); y *= 1 - t
+    if f >= a: h = -PI * ease((f - a) / 16.)
+    if f < a - 4: return run_, x, y, 0., h
+    pose = idle(SIU, f * 2, 1.6) if f > land + 5 else seq(f, [(a - 4, run_, 'io'), (a, P(LANDS, hL=(.3, -.3, -.5), hR=(.3, -.3, -.5)), 'out'), (a + 6, JUMP, 'hold'), (a + 14, JUMP, 'in'), (land, LANDS, 'out'), (land + 5, SIU, 'hold')])
+    return pose, x, y, 4. * t * (1 - t), h
+
+
 LAND = 54
 def siu(f):
-    cxx = -7.; y = float(np.interp(f, [0, 32, LAND, 114], [5.8, .55, 0, 0])); cam = Camera3D((cxx - .35 + .004 * f, -5.3 + .5 * ease((f - LAND) / 50.), .80), (cxx, 0, 1.32 - .14 * ease((f - LAND + 2) / 6.) + .22 * (math.sin(min(1, max(0, (f - 32) / 22.)) * PI))), 1560 + 420 * ease((f - LAND + 2) / 6.)); s = Pitch(cam, f + 162, 1.); A = ronaldo(**RED); t = max(0., min(1., (f - 34) / (LAND - 34.))); z = 1.0 * 4 * t * (1 - t); h = PI - 2 * PI * ease((f - 33) / 19.)
-    if f < 30: pose = P(sprint((8.4 - y) / 3.1))
-    else: pose = seq(f, [(30, sprint((8.4 - y) / 3.1), 'io'), (34, P(LANDS, hL=(.3, -.3, -.5), hR=(.3, -.3, -.5)), 'out'), (40, JUMP, 'hold'), (48, JUMP, 'in'), (LAND, LANDS, 'out'), (LAND + 5, SIU, 'hold')])
-    if f > LAND + 5: pose = idle(SIU, f * 2, 1.6)
-    s.fighter(A, pose, cxx, y, z, h, 'grin' if f < 34 else 'shout'); dust(s, cxx - .4, y, (f - LAND) / 24., 26, 2, 0, 1.); dust(s, cxx + .4, y, (f - LAND) / 24., 26, 5, 0, 1.); u = f - LAND; under = shout(u - 1) if u >= 1 else None; im = s.render(under)
+    cxx = -7.; near = 1 - ease(f / 32.); cam = Camera3D((cxx - .35 + .004 * f, -5.3 - 2.6 * near + .5 * ease((f - LAND) / 50.), .80 + .35 * near), (cxx, 0, 1.32 - .26 * near - .14 * ease((f - LAND + 2) / 6.) + .40 * (math.sin(min(1, max(0, (f - 32) / 22.)) * PI))), 1560 + 420 * ease((f - LAND + 2) / 6.)); s = Pitch(cam, f + 162, 1.); A = ronaldo(**RED)
+    pose, x, y, z, h = siu_move(f, LAND, ((2.1, -4.6), (0, -2.0)))
+    s.fighter(A, pose, cxx + x, y, z, h, 'grin' if f < 34 else 'shout'); dust(s, cxx - .4, y, (f - LAND) / 24., 26, 2, 0, 1.); dust(s, cxx + .4, y, (f - LAND) / 24., 26, 5, 0, 1.); u = f - LAND; under = shout(u - 1) if u >= 1 else None; im = s.render(under)
     if u >= 0:
         q = cam.project(V(cxx, 0, .05)[None])[0][0]; im = burst(im, W / 2, H * .55, 760, 60, '#fff6dc', f // 2, 7, .75 * math.exp(-u * .02)); c = Cel(W, H); r = np.random.default_rng(8)
         for i in range(120):                                                      # paper confetti

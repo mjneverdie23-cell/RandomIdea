@@ -248,8 +248,8 @@ def s_net2(f):
 def s_siu(f):
     land = 24; x0 = -8.; u = f - land; cam = Camera3D((x0 - .20, -5.3 + .45 * ease(u / 30.), .52), (x0, 0, 1.30 - .12 * ease((u + 2) / 6.) + .42 * math.sin(min(1, max(0, (f - 5) / 19.)) * PI)), 1830 + 170 * ease((u + 2) / 6.)); s = Arena(cam, f + 660, 1., 3.4); t = f / 24.
     if 0 <= u < 20: q, zz = cam.project(np.array([(x0, .1, 0)], float)); sc = cam.f / zz[0]; e = max(0, 1 - u / 20.); L = Cel(W, H); flame_ring(L, q[0, 0], q[0, 1], sc * (.8 + .9 * out(u / 12., 3)), sc * (.10 + .20 * out(u / 12., 3)), sc * .60 * e, t, 5, n=34); s.items.append((float(zz[0]) + .9, L.layer()))
-    for n, xo, yo, d in (('ronaldo', -.56, .12, 0), ('messi', .62, -.06, 2)):
-        fy = f - d; y = yo + lerp(fy, (0, 2.2), (4, 1.4), (land, 0), (99, 0)); pose, z, h = mt.siu_pose(fy, land, sprint((7.2 - y) / 3.1), y); s.player(n, pose, x0 + xo, y, z, h, 'grin' if f < 8 else 'shout', **(CLOSED if n == 'messi' and 24 <= f < 40 else {})); [dust(s, x0 + xo + o, y, (fy - land) / 24., 20, 2 + i, 0, .9) for i, o in enumerate((-.3, .3))]
+    for n, xo, yo, d, sd in (('ronaldo', -.56, .12, 0, -1), ('messi', .62, -.06, 2, 1)):
+        fy = f - d; pose, x, y, z, h = mt.siu_move(max(0, fy), land, ((.45, -1.35), (0, -.9)), sd); y += yo; s.player(n, pose, x0 + xo + x, y, z, h, 'grin' if f < 8 else 'shout', **(CLOSED if n == 'messi' and 24 <= f < 40 else {})); [dust(s, x0 + xo + o, y, (fy - land) / 24., 20, 2 + i, 0, .9) for i, o in enumerate((-.3, .3))]
     im = s.render(paper('SIUUU!', u - 1, 330, 58, 480, W / 2, 192, SUN, step=1.4) if u >= 1 else None)
     if u >= 0: im = burst(im, W / 2, H * .55, 800, 60, '#fff6dc', f // 2, 7, .7 * math.exp(-u * .03)); im = ce.bits(im, u, 90, 8, (GOLD, '#fff6e6', '#7fc0ea', '#ffd05a'))
     if u in (0, 2): im = burst(gold(im, u // 2), W / 2, H * .6, 330, 90, '#fff7e4' if u else '#1c0d18', f, 12)

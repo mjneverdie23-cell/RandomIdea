@@ -161,9 +161,9 @@ def s_net1(f):
 
 # ------------------------------------------------------------------ 6  you know the word
 def s_siu7(f):
-    land = 26; x0 = -8.; y = lerp(f, (0, 2.4), (6, 1.3), (land, 0), (99, 0)); u = f - land; cam = Camera3D((x0 - .30, -5.0 + .5 * ease(u / 30.), .55), (x0, 0, 1.36 - .16 * ease((u + 2) / 6.) + .42 * math.sin(min(1, max(0, (f - 6) / 20.)) * PI)), 2250 + 420 * ease((u + 2) / 6.)); s = Arena(cam, f + 210, 1., 3.4); pose, z, h = mt.siu_pose(f, land, sprint((7.2 - y) / 3.1), y); t = f / 24.
+    land = 26; x0 = -8.; u = f - land; near = 1 - ease(f / 9.); cam = Camera3D((x0 - .30, -5.0 - .9 * near + .5 * ease(u / 30.), .55 + .25 * near), (x0, 0, 1.36 - .20 * near - .16 * ease((u + 2) / 6.) + .42 * math.sin(min(1, max(0, (f - 6) / 20.)) * PI)), 2250 + 420 * ease((u + 2) / 6.)); s = Arena(cam, f + 210, 1., 3.4); pose, x, y, z, h = mt.siu_move(f, land, ((.75, -1.75), (0, -1.1))); t = f / 24.
     if 0 <= u < 20: q, zz = cam.project(np.array([(x0, 0, 0)], float)); sc = cam.f / zz[0]; e = max(0, 1 - u / 20.); L = Cel(W, H); flame_ring(L, q[0, 0], q[0, 1], sc * (.6 + 1.0 * out(u / 12., 3)), sc * (.10 + .20 * out(u / 12., 3)), sc * .62 * e, t, 5, n=34); s.items.append((float(zz[0]) + .8, L.layer()))
-    s.player('ronaldo', pose, x0, y, z, h, 'grin' if f < 8 else 'shout'); [dust(s, x0 + o, y, u / 24., 26, 2 + i, 0, 1.) for i, o in enumerate((-.4, .4))]; im = s.render(paper('SIUUU!', u - 1, 330, 58, 480, W / 2, 192, SUN, step=1.4) if u >= 1 else None)
+    s.player('ronaldo', pose, x0 + x, y, z, h, 'grin' if f < 8 else 'shout'); [dust(s, x0 + o, y, u / 24., 26, 2 + i, 0, 1.) for i, o in enumerate((-.4, .4))]; im = s.render(paper('SIUUU!', u - 1, 330, 58, 480, W / 2, 192, SUN, step=1.4) if u >= 1 else None)
     if u >= 0: im = burst(im, W / 2, H * .55, 800, 60, '#fff6dc', f // 2, 7, .75 * math.exp(-u * .03)); im = ce.bits(im, u, 90, 8, (GOLD, '#fff6e6', '#f0584a', '#ffd05a'))
     if u in (0, 2): im = burst(gold(im, u // 2), W / 2, H * .6, 330, 90, '#fff7e4' if u else '#1c0d18', f, 12)
     return shot_move(im, f, mt.shake_in(u), 1.04, seed=6)

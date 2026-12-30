@@ -145,10 +145,9 @@ class Shot:
         sc.player(who_, pose, x, y, z, W_, 'firm' if g < 3 else 'shout', **dict(dict(look=(0, .3)), **face)); dust(sc, x, y0 + sd * .1, (g - 7) / 24., 12, 5, 0, .8); dust(sc, x, y + sd * .5, (g - 20.5) / 24., 22, 6, 0, .9)
 
 
-def _siu(f): p, z, h = siu_pose(f, 40, sprint(f * .085), 0); return p, z, h - PI
 _run = lambda f: sprint(f * .085)
 CELEBRATIONS = dict(                                             # name -> (where he comes from: frame, metres; pose at frame f)
-    siu=([(0, 4.6), (19, .5), (40, 0)], _siu),
+    siu=(None, lambda f: siu_move(f, 40, ((1.3, -3.7), (0, -1.7)))),                          # runs up with his back to `direction`, jumps, turns half way round and lands facing it
     meditate=([(0, 3.6), (22, .15), (28, 0)], lambda f: (_run(f) if f < 20 else seq(f, [(20, _run(20), 'io'), (26, SITTING, 'in'), (32, P(LOTUS, root=(0, 0, -.462), pel=(6, 0, 0), hed=(6, 0, 0)), 'out'), (38, LOTUS, 'hold')]), 0, 0)),
     knee_slide=([(0, 6.6), (12, 2.9), (16, 1.95), (22, .85), (28, .28), (34, .05), (40, 0)], lambda f: (_run(f) if f < 12 else seq(f, [(12, _run(12), 'in'), (17, KNEES, 'io'), (24, KNEES, 'io'), (32, KFOLD, 'hold'), (42, KFOLD, 'io'), (48, RISE, 'io'), (55, PROUD, 'hold')]), 0, 0)),
     sky=([(0, 3.3), (18, .35), (28, 0)], lambda f: (_run(f) if f < 18 else seq(f, [(18, _run(18), 'io'), (27, KISS, 'io'), (40, SKYPT, 'hold')]), 0, 0)),
@@ -158,7 +157,10 @@ CELEBRATIONS = dict(                                             # name -> (wher
 def celebrate(s, who_, f, name, at, direction=PI, mood=None, **face):
     """comes running to the spot `at` and celebrates; the names are in CELEBRATIONS"""
     if name not in CELEBRATIONS: raise SystemExit(f'No celebration called {name!r}. There are: ' + ', '.join(CELEBRATIONS))
-    way, fn = CELEBRATIONS[name]; k = lerp(f, *way); pose, z, turn = fn(f); x, y = at[0] + math.sin(direction) * k, at[1] - math.cos(direction) * k; calm = name == 'meditate' and f >= 30
+    way, fn = CELEBRATIONS[name]; S_, C_ = math.sin(direction), math.cos(direction)
+    if way: k = lerp(f, *way); pose, z, turn = fn(f); x, y = at[0] + S_ * k, at[1] - C_ * k
+    else: pose, r, k, z, turn = fn(f); x, y, turn = at[0] - C_ * r + S_ * k, at[1] - S_ * r - C_ * k, turn + PI
+    calm = name == 'meditate' and f >= 30
     s.player(who_, pose, x, y, z, direction + turn, mood or ('calm' if calm else 'grin' if f < 26 else 'shout' if name in ('siu', 'knee_slide') and f < 60 else 'smile'), **dict(dict(shut=1) if calm else {}, **face)); land = dict(siu=40, knee_slide=17, meditate=31).get(name)
     if land: [dust(s, x + o, y, (f - land) / 24., 22, 2 + i, 0, 1.) for i, o in enumerate((-.4, .4))]
 

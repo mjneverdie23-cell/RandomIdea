@@ -558,20 +558,13 @@ def s_winner(f):
 
 
 # ------------------------------------------------------------------ 17  the celebration
-def siu_pose(f, land, run_, y_, x=0.):
-    """run, leap, full turn, landing: pose, height and heading around the landing frame"""
-    a = land - 20; t = max(0., min(1., (f - a) / 20.)); h = PI - 2 * PI * ease((f - a + 1) / 18.); z = 1.0 * 4 * t * (1 - t)
-    if f < a - 4: return run_, z, PI
-    return seq(f, [(a - 4, run_, 'io'), (a, P(LANDS, hL=(.3, -.3, -.5), hR=(.3, -.3, -.5)), 'out'), (a + 6, JUMP, 'hold'), (a + 14, JUMP, 'in'), (land, LANDS, 'out'), (land + 5, SIU, 'hold')]) if f <= land + 5 else idle(SIU, f * 2, 1.6), z, h
-
-
 def shake_in(u, a=15, d=.16): return a * math.exp(-u * d) if u >= 0 else 2
 
 
 def s_siu(f):
-    land = 40; x0 = -8.; y = lerp(f, (0, 4.6), (19, .5), (land, 0), (99, 0)); u = f - land; cam = Camera3D((x0 - .30 + .004 * f, -5.2 + .5 * ease(u / 40.), .78), (x0, 0, 1.30 - .12 * ease((u + 2) / 6.) + .22 * math.sin(min(1, max(0, (f - 20) / 20.)) * PI)), 1560 + 360 * ease((u + 2) / 6.)); s = Arena(cam, f + 960, 1., 3.4); pose, z, h = siu_pose(f, land, sprint((7.2 - y) / 3.1), y); t = f / 24.
+    land = 40; x0 = -8.; u = f - land; near = 1 - ease(f / 19.); cam = Camera3D((x0 - .30 + .004 * f, -5.2 - 2.3 * near + .5 * ease(u / 40.), .78 + .35 * near), (x0, 0, 1.30 - .24 * near - .12 * ease((u + 2) / 6.) + .40 * math.sin(min(1, max(0, (f - 20) / 20.)) * PI)), 1560 + 360 * ease((u + 2) / 6.)); s = Arena(cam, f + 960, 1., 3.4); pose, x, y, z, h = siu_move(f, land); t = f / 24.
     if u >= 0 and u < 20: q, zz = cam.project(np.array([(x0, 0, 0)], float)); sc = cam.f / zz[0]; e = max(0, 1 - u / 20.); L = Cel(W, H); flame_ring(L, q[0, 0], q[0, 1], sc * (.7 + 1.5 * out(u / 12., 3)), sc * (.10 + .20 * out(u / 12., 3)), sc * .62 * e, t, 5, n=34); s.items.append((float(zz[0]) + .8, L.layer()))
-    s.player('ronaldo', pose, x0, y, z, h, 'grin' if f < 20 else 'shout'); [dust(s, x0 + o, y, u / 24., 26, 2 + i, 0, 1.) for i, o in enumerate((-.4, .4))]; im = s.render(paper('SIUUU!', u - 1, 470, 88, 445, W / 2, 360, SUN, step=1.6) if u >= 1 else None)
+    s.player('ronaldo', pose, x0 + x, y, z, h, 'grin' if f < 20 else 'shout'); [dust(s, x0 + o, y, u / 24., 26, 2 + i, 0, 1.) for i, o in enumerate((-.4, .4))]; im = s.render(paper('SIUUU!', u - 1, 470, 88, 445, W / 2, 360, SUN, step=1.6) if u >= 1 else None)
     if u >= 0: im = burst(im, W / 2, H * .55, 760, 60, '#fff6dc', f // 2, 7, .75 * math.exp(-u * .03)); im = ce.bits(im, u, 110, 8, (GOLD, '#fff6e6', '#f0584a', '#ffd05a'))
     if u in (0, 2): im = burst(gold(im, u // 2), W / 2, H * .6, 330, 90, '#fff7e4' if u else '#1c0d18', f, 12)
     return shot_move(im, f, shake_in(u), 1.04, seed=36)
@@ -582,7 +575,7 @@ def s_all(f):
     """even the other side cannot help it"""
     land = 26; x0 = -10.; u = f - land; cam = Camera3D((x0 + .2 - .004 * f, -6.9 + .5 * ease(u / 30.), .70), (x0, 0, 1.40 - .1 * ease((u + 2) / 6.) + .25 * math.sin(min(1, max(0, (f - 6) / 20.)) * PI)), 1440 + 90 * ease((u + 2) / 6.)); s = Arena(cam, f + 1030, 1., 3.4)
     for i, (n, x, y, _k) in enumerate(CREW):
-        d = 0 if n == 'ronaldo' else (1 if n in ('messi', 'vet') else 2) * (f < land); pose, z, h = siu_pose(f - d, land, P(LANDS), 0); s.player(n, pose, x0 + x, y, z * (1.5 if n == 'kid' else 1.), h, 'shout' if f > 8 or n in ('ronaldo', 'kid') else 'grin'); dust(s, x0 + x, y, u / 24., 16, i, 0, .9)
+        d = 0 if n == 'ronaldo' else (1 if n in ('messi', 'vet') else 2) * (f < land); pose, _x, _y, z, h = siu_move(f - d, land, None); s.player(n, pose, x0 + x, y, z * (1.5 if n == 'kid' else 1.), h, 'shout' if f > 8 or n in ('ronaldo', 'kid') else 'grin'); dust(s, x0 + x, y, u / 24., 16, i, 0, .9)
     im = s.render(paper('SIUUUUU!', u - 1, 280, 58, 292, W / 2, 246, SUN, step=1.1) if u >= 1 else None)
     if f < 20: a, o = slam(f - 1, 1.8, 5); im = word(im, 'EVERYBODY!', W / 2, 200, 170, '#ffffff', k=a, a=o * (1 - ease((f - 15) / 5.)), rot=3, low='#ffd35a')
     if u >= 0:

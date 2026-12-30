@@ -211,7 +211,7 @@ The manager has poses for the side of the pitch: `boss_stand`, `boss_hip` (hand 
 
 Directions: `CAMERA`, `AWAY`, `GOALWARD`, `BACKWARD`.
 
-Celebrations: `siu`, `meditate`, `knee_slide`, `sky`, `arms_folded`. Give them 3 to 3.5 seconds. `siu` jumps high, so point the camera a little higher or stand further back.
+Celebrations: `siu`, `meditate`, `knee_slide`, `sky`, `arms_folded`. Give them 3 to 3.5 seconds. `siu` runs up with the back to the camera, jumps, turns half way round (180 degrees) and lands facing us. The run starts about 4 metres nearer the camera than `at`, so stand at least 7 metres away. It also jumps high, so point the camera a little higher.
 
 ### Faces and emotions
 
