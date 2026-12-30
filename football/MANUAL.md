@@ -185,7 +185,7 @@ go()                                          # always the last line
 | `cast('messi')` | also `ronaldo`, `haaland`, `mbappe`, `keeper_old`, `keeper_young` |
 | `cast('manager')` | the manager in black with the golden tie, for any team |
 
-Pictures of everybody are in [`teams/`](teams/) and [`characters/`](characters/). Write number 00 with quotes: `cast('munchen', '00')`.
+Pictures of everybody are in [`teams/`](teams/), [`characters/`](characters/) and, for the four real players, [`real_faces/`](real_faces/). Write number 00 with quotes: `cast('munchen', '00')`.
 
 Names work too: `cast('ubers', 'Barou')` is the same as `cast('ubers', 13)`. The command above lists every name and position.
 

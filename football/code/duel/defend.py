@@ -70,4 +70,6 @@ def main():
     g = [np.hstack(r) for r in g]; comp.save('qa/duel/defend.jpg', cv2.resize(comp.to8(np.vstack([r[:, :4340] for r in g]), 0), None, fx=.42, fy=.42, interpolation=cv2.INTER_AREA), 90)
 
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    from duel import likeness
+    main()

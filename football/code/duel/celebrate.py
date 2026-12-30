@@ -94,6 +94,7 @@ def job(a):
 
 if __name__ == '__main__':
     from multiprocessing import Pool
+    from duel import likeness
     st.sky('sunset'); mode, a = sys.argv[1], sys.argv[2:]; FF = '.mm/env/bin/ffmpeg'
     if mode == 'poses': poses(); sys.exit()
     n = a[0]; t0 = time.time(); step = 6 if mode == 'sheet' else 2; ims = []

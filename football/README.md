@@ -7,6 +7,7 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 | Folder | What is inside |
 |---|---|
 | `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; the manager (skinny, bowl haircut, black glasses, black shirt, golden tie, white belt); plus the original players: Number 11 (sheet, expressions and a shot on the pitch), Numbers 50, 23 and 99, the white-haired Number 11, and a picture of all five |
+| `real_faces/` | The new faces of Ronaldo, Messi, Haaland and Mbappé: portraits, all angles, 58 emotions each, before and after, and what makes each one recognisable |
 | `faces/` | Eyes, mouths, brows, comic symbols and 58 emotions that every character can use, a short clip of them moving, and the research behind them |
 | `teams/bastard_munchen/` | The whole Bastard Munchen squad: 22 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `teams/paris_x_gen/` | The Paris X Gen squad: 15 character sheets named by shirt number, team pictures from the front and back, and a player list |
@@ -46,6 +47,8 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 
 **Faces** (`code/duel/faces.py`): 27 eyes, 33 mouths, 11 brows, 24 symbols and 58 emotions for every character, plus blinking, talking and changing from one feeling to the next. See [`faces/`](faces/).
 
+**The four real players** (`code/duel/likeness.py`): their heads, hair and faces, drawn to be recognised at a glance. Films load them by themselves. The finished videos, thumbnails, storyboard, goal scene and scoring clips were made before this, so they still show the older faces. See [`real_faces/`](real_faces/).
+
 **The red and black kit on its own:** `code/duel/bastard_munchen_kit.py` puts it on any character, with any number and name. How to use it is at the top of the file.
 
 **National kits:** `code/duel/national.py` puts Portugal, Argentina, Norway and France on the four stars. See [`kits/national/`](kits/national/).
@@ -74,7 +77,7 @@ cd football/code/engine
 .mm/env/bin/python -m duel.moves sprites header
 ```
 
-Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`, `duel.ace sheet`, `duel.ace hero`, `duel.snow sheet`, `duel.nine sheet`. The videos are `duel.match`, `duel.short`, `duel.short2` and `duel.short3` (Old Gen v New Gen): `list` shows the scenes and `render` draws them. The thumbnails of the last one are `duel.thumb3 up` and `duel.thumb3 wide`. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
+Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`, `duel.likeness card messi`, `duel.ace sheet`, `duel.ace hero`, `duel.snow sheet`, `duel.nine sheet`. The videos are `duel.match`, `duel.short`, `duel.short2` and `duel.short3` (Old Gen v New Gen): `list` shows the scenes and `render` draws them. The thumbnails of the last one are `duel.thumb3 up` and `duel.thumb3 wide`. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
 
 ## Credits
 

@@ -25,7 +25,7 @@ import math, time, subprocess, multiprocessing
 from duel import ace as _ace
 if not os.path.exists(_ace.FONT): sys.exit('The lettering font is missing. Install it with:  sudo apt install -y fonts-inter')
 from duel.match import *
-from duel import match as _mt, defend as _df, arena as _ar, mates, nine, snow, munchen, pxg, city, barcha, ubers, roster, manager, faces
+from duel import match as _mt, defend as _df, arena as _ar, mates, nine, snow, munchen, pxg, city, barcha, ubers, roster, manager, faces, likeness
 from duel.faces import EMOTIONS, EYES, MOUTHS, BROWS, MARKS, blink, talk, feel
 from duel.celebrate import RISE
 from duel.moves import ball_a

@@ -209,5 +209,5 @@ def _t(i):
 
 
 if __name__ == '__main__':
-    from duel import arena as me
+    from duel import arena as me, likeness
     st.sky('sunset'); me.test()

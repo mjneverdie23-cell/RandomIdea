@@ -280,6 +280,7 @@ def _one(F):
 
 if __name__ == '__main__':
     from multiprocessing import Pool
+    from duel import likeness
     mode, a = sys.argv[1], sys.argv[2:]; os.makedirs('qa/duel', exist_ok=True); st.sky('sunset')
     if mode == 'poses': poses()
     elif mode == 'sheet':

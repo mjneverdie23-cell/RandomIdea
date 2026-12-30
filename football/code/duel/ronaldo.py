@@ -279,4 +279,4 @@ def hero():
 
 
 if __name__ == '__main__':
-    from duel import ronaldo as me; getattr(me, sys.argv[1])()
+    from duel import ronaldo as me, likeness; getattr(me, sys.argv[1])()

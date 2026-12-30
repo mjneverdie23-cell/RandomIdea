@@ -272,7 +272,7 @@ def draw_mouth(c, H, F, s, ink, skin, li, lf, tone, f=0):
         if F['smile'] > .02 or F['smile'] < -.02 or F['grit'] > .5:                             # corners bite into the cheek
             for i, j in ((0, -1), (-1, 1)): c.line(P([x[i], x[i] + j * .018], [(a[i] + b[i]) / 2, (a[i] + b[i]) / 2 + np.sign(F['smile']) * .012]), lw, ink, taper=(.1, .6))
     if F['out'] > .3: r = .048 * F['out']; y0 = float((b[16])) + .006; T = np.array([(-1, .3), (-1.02, -.5), (-.75, -1.25), (0, -1.55), (.75, -1.25), (1.02, -.5), (1, .3)]) * [r, r] + [F['cx'] + .045, y0]; T = spl(T, n=5); c.fill(P(*T.T), tone('#e0707a')); c.line(P(*T.T), lw * .8, ink, taper=(.05, .05)); s > 16 and c.line(P([F['cx'] + .045] * 2, [y0 - .002, y0 - r * .9]), lf * .8, tone('#a83e4c'), taper=(.1, .5))
-    if s > 22 and F['w'] > .05: y = float(b.min()) - .062; F['out'] < .3 and y > -.955 and c.line(P([F['cx'] - .050, F['cx'] + .055], [y, y]), lf, ink, taper=(.5, .5))
+    if s > 22 and F['w'] > .05 and F.get('lipline', True): y = float(b.min()) - .062; F['out'] < .3 and y > -.955 and c.line(P([F['cx'] - .050, F['cx'] + .055], [y, y]), lf, ink, taper=(.5, .5))
     if F['fold'] > .1 and s > 15:
         for e in (-1, 1):
             if H.facing(.27 * e, -.5) > .08: q = F['w'] * .5 + .150; c.line(H.P(spl(np.array([(e * .185, -.405), (e * (q + .03), -.52), (e * (q + .045), -.665)]), n=5), .006), lf * (.8 + .5 * F['fold']), skin[3], taper=(.35, .5))

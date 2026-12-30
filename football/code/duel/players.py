@@ -130,5 +130,5 @@ def lineup():
 
 
 if __name__ == '__main__':
-    from duel import players as me
+    from duel import players as me, likeness
     getattr(me, sys.argv[1])(*sys.argv[2:])

@@ -185,6 +185,7 @@ KEYS = {n: [-12, -6, -2, 0, 5, 11] for n in MOVES}; KEYS['bicycle_kick'] = [-12,
 
 if __name__ == '__main__':
     from multiprocessing import Pool
+    from duel import likeness
     st.sky('sunset'); mode, a = sys.argv[1], sys.argv[2:]; t0 = time.time(); os.makedirs('out/moves', exist_ok=True)
     if mode == 'poses':
         names = a or list(MOVES)

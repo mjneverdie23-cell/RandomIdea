@@ -671,6 +671,7 @@ def main():
         subprocess.run([FF, '-y', '-v', 'error', '-f', 'concat', '-i', 'out/match/list.txt'] + (['-i', snd, '-c:a', 'aac', '-b:a', '256k', '-ar', '48000'] if has else []) + ['-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-t', '%.3f' % (N / 24.), out], check=True); print(out, '%.1f MB' % (os.path.getsize(out) / 1e6), 'with sound' if has else 'silent')
 
 
+from duel import likeness                                      # the real faces of the four real players
 if __name__ == '__main__':
     from duel import match as me
     me.main()
