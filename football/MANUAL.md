@@ -183,6 +183,7 @@ go()                                          # always the last line
 | `cast('barcha', 10)` | 1 2 3 4 5 6 7 8 9 10 13 16 19 20 22 31 32 33 35 87 |
 | `cast('ubers', 19)` | 1 2 4 5 6 8 10 13 17 18 19 21 23 25 50 55 |
 | `cast('messi')` | also `ronaldo`, `haaland`, `mbappe`, `keeper_old`, `keeper_young` |
+| `cast('manager')` | the manager in black with the golden tie, for any team |
 
 Pictures of everybody are in [`teams/`](teams/) and [`characters/`](characters/). Write number 00 with quotes: `cast('munchen', '00')`.
 
@@ -205,6 +206,8 @@ Write `national_kits()` on its own line under the import, and Ronaldo, Messi, Ha
 | `s.ball((x, y, 0.125), 0)` | a ball on the grass |
 
 A `path` is a list of `(frame, x, y)`. A good sprint is about 7 metres a second: `[(0, -20, 0), (48, -6, 0)]`.
+
+The manager has poses for the side of the pitch: `boss_stand`, `boss_hip` (hand on hip), `boss_point`, `boss_folded` (arms folded), `boss_shout` (both hands up) and `boss_fist`.
 
 Directions: `CAMERA`, `AWAY`, `GOALWARD`, `BACKWARD`.
 
@@ -330,6 +333,17 @@ def face_off(f):
     s.player(HERO, 'stand', -20.6, 0, 0, GOALWARD - 0.5, mood='firm')
     s.player(RIVAL, 'stand', -19.4, 0, 0, BACKWARD + 0.5, mood='rage')
     return title(s.render(), 'FACE OFF', f - 10, y=H * 0.82)
+```
+
+**The manager reacts.** Arms folded, then pointing and shouting, then a fist in the air:
+
+```python
+@scene(3, sounds=[(50, 'crowd_goal_roar')])
+def touchline(f):
+    s = Arena(camera((-20, lerp(f, (0, -5.2), (72, -4.4)), 1.3), (-20, 0, 1.15), 1.2), f)
+    pose, mood = ('boss_folded', 'firm') if f < 26 else ('boss_point', 'shout') if f < 50 else ('boss_fist', 'grin')
+    s.player(cast('manager'), pose, -20, 0, 0, CAMERA - 0.4, mood=mood)
+    return s.render()
 ```
 
 **The whole team celebrates.** Everybody a little later than the one before:

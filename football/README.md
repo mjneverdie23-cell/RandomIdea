@@ -6,7 +6,7 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 
 | Folder | What is inside |
 |---|---|
-| `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; plus the original players: Number 11 (sheet, expressions and a shot on the pitch), Numbers 50, 23 and 99, the white-haired Number 11, and a picture of all five |
+| `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; the manager (skinny, bowl haircut, black glasses, black shirt, golden tie, white belt); plus the original players: Number 11 (sheet, expressions and a shot on the pitch), Numbers 50, 23 and 99, the white-haired Number 11, and a picture of all five |
 | `teams/bastard_munchen/` | The whole Bastard Munchen squad: 22 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `teams/paris_x_gen/` | The Paris X Gen squad: 15 character sheets named by shirt number, team pictures from the front and back, and a player list |
 | `teams/manshine_city/` | The Manshine City squad: 18 character sheets named by shirt number, team pictures from the front and back, and a player list |

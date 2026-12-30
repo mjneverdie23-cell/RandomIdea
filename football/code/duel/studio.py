@@ -25,7 +25,7 @@ import math, time, subprocess, multiprocessing
 from duel import ace as _ace
 if not os.path.exists(_ace.FONT): sys.exit('The lettering font is missing. Install it with:  sudo apt install -y fonts-inter')
 from duel.match import *
-from duel import match as _mt, defend as _df, arena as _ar, mates, nine, snow, munchen, pxg, city, barcha, ubers, roster
+from duel import match as _mt, defend as _df, arena as _ar, mates, nine, snow, munchen, pxg, city, barcha, ubers, roster, manager
 from duel.celebrate import RISE
 from duel.moves import ball_a
 from scipy.interpolate import PchipInterpolator
@@ -36,7 +36,7 @@ SOUND_DIRS = [os.path.join(ROOT, '..', '..', 'sounds'), os.path.join(ROOT, 'out'
 
 
 # ------------------------------------------------------------------ the players
-STARS = dict(ronaldo='ronaldo', messi='messi', haaland='haaland', mbappe='mbappe', keeper_old='vet', keeper_young='kid')
+STARS = dict(ronaldo='ronaldo', messi='messi', haaland='haaland', mbappe='mbappe', keeper_old='vet', keeper_young='kid', manager='manager')
 _nums = lambda M, **extra: dict({v: k for k, v in M.NUM.items()}, **{k.strip('n'): v for k, v in extra.items()})
 TEAMS = dict(munchen=_nums(munchen, n11='ace', n23='m23', n50='m50'), pxg=_nums(pxg, n99='m9'), city=_nums(city, n11='m11'), barcha=_nums(barcha), ubers=_nums(ubers))
 
