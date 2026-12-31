@@ -7,6 +7,7 @@ Anime-style football characters, goal celebrations, 12 ways to score, and finish
 | Folder | What is inside |
 |---|---|
 | `characters/` | Character sheets for Ronaldo, Haaland, Mbappé and Messi, a Ronaldo hero picture and a group picture; the manager (skinny, bowl haircut, black glasses, black shirt, golden tie, white belt); plus the original players: Number 11 (sheet, expressions and a shot on the pitch), Numbers 50, 23 and 99, the white-haired Number 11, and a picture of all five |
+| `characters/kimmich_and_person_sheet.jpg` | A normal person in an orange hoodie, Kimmich in a red Bayern-style kit, and Haaland in sky blue and in yellow and black. No club badges |
 | `real_faces/` | The new faces of Ronaldo, Messi, Haaland and Mbappé: portraits, all angles, 58 emotions each, before and after, and what makes each one recognisable |
 | `faces/` | Eyes, mouths, brows, comic symbols and 58 emotions that every character can use, a short clip of them moving, and the research behind them |
 | `teams/bastard_munchen/` | The whole Bastard Munchen squad: 22 character sheets named by shirt number, team pictures from the front and back, and a player list |
@@ -79,7 +80,7 @@ cd football/code/engine
 .mm/env/bin/python -m duel.moves sprites header
 ```
 
-Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`, `duel.likeness card messi`, `duel.ace sheet`, `duel.ace hero`, `duel.snow sheet`, `duel.nine sheet`. The videos are `duel.match`, `duel.short`, `duel.short2` and `duel.short3` (Old Gen v New Gen): `list` shows the scenes and `render` draws them. The thumbnails of the last one are `duel.thumb3 up` and `duel.thumb3 wide`. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
+Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`, `duel.likeness card messi`, `duel.ace sheet`, `duel.ace hero`, `duel.snow sheet`, `duel.nine sheet`. The videos are `duel.match`, `duel.short`, `duel.short2` and `duel.short3` (Old Gen v New Gen): `list` shows the scenes and `render` draws them. The thumbnails of the last one are `duel.thumb3 up` and `duel.thumb3 wide`. `duel.kimmich sheet` draws Kimmich, the normal person and Haaland's club kits. `duel.haaland2 look` shows a contact sheet of the looping Haaland Short and `duel.haaland2 render` draws its pictures; `duel.haaland2_sound` mixes its sound, but needs your own voice recording and sound effects. To put a badge on a shirt, save your own picture as `.mm/badges/bayern.png` or `.mm/badges/man_city.png` in the engine folder. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
 
 ## Credits
 
