@@ -82,6 +82,17 @@ cd football/code/engine
 
 Other commands: `duel.moves render NAME`, `duel.celebrate render haaland`, `duel.players sheet messi`, `duel.likeness card messi`, `duel.ace sheet`, `duel.ace hero`, `duel.snow sheet`, `duel.nine sheet`. The videos are `duel.match`, `duel.short`, `duel.short2` and `duel.short3` (Old Gen v New Gen): `list` shows the scenes and `render` draws them. The thumbnails of the last one are `duel.thumb3 up` and `duel.thumb3 wide`. `duel.kimmich sheet` draws Kimmich, the normal person and Haaland's club kits. `duel.haaland2 look` shows a contact sheet of the looping Haaland Short and `duel.haaland2 render` draws its pictures; `duel.haaland2_sound` mixes its sound, but needs your own voice recording and sound effects. To put a badge on a shirt, save your own picture as `.mm/badges/bayern.png` or `.mm/badges/man_city.png` in the engine folder. The sounds need Node 24 or newer: `node duel/goal.mjs plain`.
 
+**Looping Shorts** (upright, about 30 seconds, the end leads back into the first picture): `duel.haaland2` (run into Haaland), `duel.mbappe1` (faster than the speed limit in Paris; the street is `paris.py`), `duel.ronaldo1` (scoring in the dark, with a Siuuu) and `duel.messi1` (why he walks). Each one takes the same words:
+
+| Word | What it does |
+|---|---|
+| `words` | Prints when each word and each moment comes |
+| `look` | A sheet with one picture every two seconds |
+| `big 2.0 5.5 9` | Larger pictures at these seconds |
+| `render` | Draws the whole film without sound, into `out/NAME/` |
+
+The voice recording is not included. Without it the films use the timing written in the script; with your own voice, put the time of every word in `out/NAME/voice.json` and the pictures follow. The sound needs your own folder with effects (WAV) and your own voice: `SFX=folder VOICE=voice.wav .mm/env/bin/python -m duel.ronaldo1_sound mux`. To make a new film of this kind, start from `looper.py` and `looper_sound.py`.
+
 ## Credits
 
 The pictures, clips and sounds here were made with ChetasLua's engine. This is unofficial fan art: it is not made or endorsed by the players, their clubs or their national teams. Some kits carry team names from the manga Blue Lock; this is not made or endorsed by its creators or publisher either.
